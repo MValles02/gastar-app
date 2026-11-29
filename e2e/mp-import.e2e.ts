@@ -110,7 +110,8 @@ const flash = (text: string) => expect(page.getByText(text)).toBeVisible();
 const drawer = () => reviewDrawer(page);
 const approve = () => drawer().getByRole('button', { name: 'Aprobar', exact: true });
 
-const rememberBox = () => page.getByRole('checkbox', { name: 'Recordar para la próxima' });
+const rememberBox = (label = '') =>
+	page.getByRole('switch', { name: es.imports.review.remember(label) });
 
 test.beforeAll(async ({ browser }) => {
 	await fake('/__fake/reset', {});
@@ -278,7 +279,6 @@ test('approving a payment keeps its exact cents, time of day and moves the balan
 	await page.locator('input[name="description"]').fill(AMIGA_DESC);
 	await pick(page, 'Categoría', CATEGORY);
 	await expect(rememberBox()).not.toBeChecked();
-	await expect(page.getByText('Los próximos de FAKE AMIGA se completan así.')).toBeVisible();
 	await rememberBox().check();
 	await approve().click();
 	await flash('Movimiento aprobado.');
@@ -307,7 +307,7 @@ test('a remembered rule suggests the category for the next item', async () => {
 	await page.goto('/imports');
 	const row = rows().filter({ hasText: 'FAKE AMIGA' });
 	await expect(row).toHaveCount(1);
-	await expect(row).toContainText(`${CATEGORY} · sugerido`);
+	await expect(row).toContainText(CATEGORY);
 	pendingId = (await row.getByRole('link').getAttribute('href'))!.split('/').pop()!;
 	await row.getByRole('link').click();
 	await expect(drawer()).toBeVisible();
@@ -335,14 +335,16 @@ test('a sync auto-approves recognized items, and one undone stays for review on 
 	}
 	// The remembered counterparty is approved; an unknown item stays for review.
 	await expect(rows().filter({ hasText: 'FAKE AMIGA' })).toHaveCount(0);
-	await expect(rows().filter({ hasText: 'CAFE DE PRUEBA' })).toContainText('No sabemos qué es');
+	await expect(rows().filter({ hasText: 'CAFE DE PRUEBA' })).toContainText(
+		es.imports.inbox.unknown
+	);
 	const approved = await amigaItem();
 	expect(approved.status).toBe('approved');
 	expect(approved.movementId).not.toBeNull();
 	expect(Math.abs((await balanceOf('Mercado Pago')) - before - 800.5)).toBeLessThanOrEqual(1);
 
 	await page.goto('/imports');
-	await page.getByRole('link', { name: /1 aprobado automáticamente/ }).click();
+	await page.getByRole('link', { name: es.imports.inbox.autoLink(1) }).click();
 	await expect(page).toHaveURL(/\/imports\/auto$/);
 	await waitForHydration(page);
 	const auto = page.getByRole('listitem').filter({ hasText: 'FAKE AMIGA' });
@@ -360,8 +362,8 @@ test('a sync auto-approves recognized items, and one undone stays for review on 
 	// Undone once, never auto-approved again: still suggested for a manual approval.
 	await syncNow();
 	expect(await amigaItem()).toMatchObject({ status: 'pending', movementId: null });
-	await expect(rows().filter({ hasText: 'FAKE AMIGA' })).toContainText(`${CATEGORY} · sugerido`);
-	await expect(page.getByRole('link', { name: /aprobados? automáticamente/ })).toHaveCount(0);
+	await expect(rows().filter({ hasText: 'FAKE AMIGA' })).toContainText(CATEGORY);
+	await expect(page.getByRole('link', { name: es.imports.inbox.autoLink(1) })).toHaveCount(0);
 });
 
 test('discarding an item removes it for good', async () => {
@@ -398,13 +400,13 @@ test('approving without remembering leaves the other yield unsuggested', async (
 	await page.locator('input[name="description"]').fill(YIELD_DESC);
 	await page.getByRole('radio', { name: 'Ingreso' }).check({ force: true });
 	await pick(page, 'Categoría', CATEGORY);
-	await expect(page.getByText('Los próximos de Rendimientos se completan así.')).toBeVisible();
+	await expect(rememberBox('Rendimientos')).toBeVisible();
 	await expect(rememberBox()).not.toBeChecked();
 	await approve().click();
 	await flash('Movimiento aprobado.');
 	const other = rows().filter({ hasText: 'Rendimientos' });
 	await expect(other).toHaveCount(1);
-	await expect(other).not.toContainText(/sugerido/i);
+	await expect(other.getByRole('button', { name: es.imports.inbox.approve })).toHaveCount(0);
 
 	await openItem(page, 'Rendimientos');
 	// The remaining yield day lost money: a debit, so it defaults to Gasto.

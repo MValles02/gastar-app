@@ -143,9 +143,9 @@
 	{:else if linked}
 		<div class="messages">
 			<p class="status" class:error={data.needsReconnect || !!data.lastError} role="status">
-				{status}
-				{#if data.needsReconnect}<a class="reconnect" href={resolve('profile/mercado-pago')}
-						>{t.reconnect}</a
+				{status}{#if data.needsReconnect}&#32;<a
+						class="reconnect"
+						href={resolve('profile/mercado-pago')}>{t.reconnect}</a
 					>{/if}
 			</p>
 			{#if gmailStatus}<p class="status error" role="status">{gmailStatus}</p>{/if}
