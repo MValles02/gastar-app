@@ -99,7 +99,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		const category = ctx.categories.find((c) => c.id === prefill.categoryId);
 		const look = category
 			? { category: { icon: category.icon, color: category.color } }
-			: prefill.type === 'transfer'
+			: suggestion !== null && prefill.type === 'transfer'
 				? { transfer: true as const }
 				: null;
 		group.items.push({

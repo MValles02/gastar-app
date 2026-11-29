@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { formatMoney } from '#lib/money.ts';
 	import { es } from '#lib/copy/es.ts';
-	import { cssVars } from '#lib/css-vars.ts';
 
 	/** Month spend (running total per day, `points[0]` = 0) against an even pace of `budget`, in plan pesos. `tone` colours the line: ok (--link), warning or bad. */
 	let {
@@ -46,14 +45,10 @@
 		/>
 		<polyline class="spend" points={line} vector-effect="non-scaling-stroke" />
 	</svg>
-	<span
-		class="dot"
-		aria-hidden="true"
-		{@attach cssVars({
-			'--x': `${(today / days) * 100}%`,
-			'--y': `${(y(points[today]) / H) * 100}%`
-		})}
-	></span>
+	<!-- No viewBox, so the dot stays round while the chart stretches; cx/cy are percentages. -->
+	<svg class="dot" aria-hidden="true">
+		<circle cx="{(today / days) * 100}%" cy="{(y(points[today]) / H) * 100}%" />
+	</svg>
 	<p class="visually-hidden">{text}</p>
 </div>
 
@@ -99,15 +94,16 @@
 
 	.dot {
 		position: absolute;
-		left: var(--x);
-		top: var(--y);
-		width: 0.75rem;
-		height: 0.75rem;
-		box-sizing: border-box;
-		transform: translate(-50%, -50%);
-		border: 3px solid var(--surface);
-		border-radius: 50%;
-		background: var(--pace);
-		outline: 1.5px solid var(--pace);
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	.dot circle {
+		r: 0.375rem;
+		fill: var(--pace);
+		stroke: var(--surface);
+		stroke-width: 3;
 	}
 </style>

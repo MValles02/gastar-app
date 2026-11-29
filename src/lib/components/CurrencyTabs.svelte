@@ -50,7 +50,7 @@
 					reset: false
 				});
 				form
-					.querySelector<HTMLElement>('[role="radio"][aria-checked="true"], [aria-pressed="true"]')
+					?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"], [aria-pressed="true"]')
 					?.focus();
 			} else {
 				await update({ reset: false });

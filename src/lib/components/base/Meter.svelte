@@ -24,7 +24,7 @@
 
 {#if shape === 'ring'}
 	<svg
-		class="ring"
+		class="meter-ring"
 		data-tone={tone}
 		viewBox="0 0 36 36"
 		role={label ? 'meter' : undefined}
@@ -59,7 +59,7 @@
 	></meter>{/if}
 
 <style>
-	.ring {
+	.meter-ring {
 		display: block;
 		flex: none;
 		width: var(--size-control);
@@ -67,11 +67,11 @@
 		transform: rotate(-90deg);
 	}
 
-	.ring .track {
+	.meter-ring .track {
 		stroke: var(--muted);
 	}
 
-	.ring .arc {
+	.meter-ring .arc {
 		stroke: var(--tone);
 	}
 

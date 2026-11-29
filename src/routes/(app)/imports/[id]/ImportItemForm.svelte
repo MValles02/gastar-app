@@ -224,6 +224,10 @@
 		text-align: center;
 	}
 
+	.hero > :global(.amount) {
+		align-self: stretch;
+	}
+
 	.original {
 		margin: 0;
 		max-width: 100%;

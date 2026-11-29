@@ -41,20 +41,18 @@
 			</a>
 		{/if}
 
+		<CurrencyTabs value={data.currency} variant="text" />
+
 		{#if !data.hasCurrencyAccount}
-			<CurrencyTabs value={data.currency} variant="text" />
 			<EmptyState icon="accounts" text={es.home.noCurrencyAccounts(data.currencyWord)} />
 		{:else}
 			{#if data.plan?.summary}
 				<section aria-labelledby="available-heading">
-					<SectionLabel id="available-heading" text={es.home.available}>
-						{#snippet aside()}<CurrencyTabs value={data.currency} variant="text" />{/snippet}
-					</SectionLabel>
+					<SectionLabel id="available-heading" text={es.home.available} />
 					<Amount size="hero" as="p" cents={data.plan.summary.available} currency="ARS" />
 					{#if data.plan.pace}<PaceChart {...data.plan.pace} />{/if}
 				</section>
 			{:else}
-				<CurrencyTabs value={data.currency} variant="text" />
 				<Tile eyebrow={es.home.available}><p class="muted">{es.home.noPlan}</p></Tile>
 			{/if}
 
