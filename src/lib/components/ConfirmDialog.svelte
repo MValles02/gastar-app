@@ -4,12 +4,16 @@
 	import { enhance } from '$app/forms';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { followRedirect } from '#lib/nav-stack.svelte.ts';
+	import { es } from '#lib/copy/es.ts';
+	import CircleButton from '#lib/components/base/CircleButton.svelte';
+	import type { IconName } from '#lib/components/Icon.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 
 	let {
 		triggerLabel,
 		triggerVariant = 'outline',
+		triggerIcon,
 		title,
 		confirmLabel,
 		confirmVariant = 'destructive',
@@ -22,6 +26,8 @@
 	}: {
 		triggerLabel: string;
 		triggerVariant?: 'default' | 'outline' | 'destructive';
+		/** Renders the trigger as a danger CircleButton with this icon (`triggerLabel` is its accessible name). */
+		triggerIcon?: IconName;
 		title: string;
 		confirmLabel: string;
 		confirmVariant?: 'default' | 'destructive';
@@ -45,7 +51,11 @@
 	<AlertDialog.Root bind:open>
 		<AlertDialog.Trigger>
 			{#snippet child({ props })}
-				<Button {...props} variant={triggerVariant} class={triggerClass}>{triggerLabel}</Button>
+				{#if triggerIcon}
+					<CircleButton {...props} icon={triggerIcon} tone="danger" label={triggerLabel} />
+				{:else}
+					<Button {...props} variant={triggerVariant} class={triggerClass}>{triggerLabel}</Button>
+				{/if}
 			{/snippet}
 		</AlertDialog.Trigger>
 		<AlertDialog.Content>
@@ -67,7 +77,7 @@
 				}}
 			>
 				<AlertDialog.Footer>
-					<AlertDialog.Cancel type="button">Cancelar</AlertDialog.Cancel>
+					<AlertDialog.Cancel type="button">{es.ui.cancel}</AlertDialog.Cancel>
 					<AlertDialog.Action type="submit" variant={confirmVariant}
 						>{confirmLabel}</AlertDialog.Action
 					>

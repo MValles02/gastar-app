@@ -32,6 +32,15 @@
 		item?: boolean;
 	} = $props();
 
+	const subtitle = $derived(
+		[
+			m.type === 'transfer' ? null : m.categoryName,
+			m.type === 'transfer' ? `${m.accountName} → ${m.destinationAccountName}` : m.accountName,
+			date
+		]
+			.filter(Boolean)
+			.join(' · ')
+	);
 	const highlighted = $derived(highlight.id === m.id);
 
 	// Only a click on the link opens the detail drawer over the list.
@@ -51,7 +60,7 @@
 	{/if}
 {/snippet}
 
-<!-- Canvas: "Cuenta · día" on the left, the amount alone on the right. -->
+<!-- "Categoría · Cuenta · día" on the left, the amount alone on the right. -->
 <Row
 	{item}
 	class={highlighted ? 'movement highlighted' : 'movement'}
@@ -66,13 +75,8 @@
 						: null
 			}}
 	title={m.description}
-	status={m.categoryName && m.type !== 'transfer'
-		? { tone: 'neutral', label: m.categoryName }
-		: undefined}
 	{trailing}
-	subtitle={(m.type === 'transfer'
-		? `${m.accountName} → ${m.destinationAccountName}`
-		: m.accountName) + (date ? ` · ${date}` : '')}
+	{subtitle}
 />
 
 <style>

@@ -107,7 +107,116 @@ const plan = {
 	}
 } as const;
 
+const notifications = {
+	title: 'Avisos',
+	back: 'Volver al inicio',
+	empty: 'Todo en orden',
+	/** Amount arrives formatted. */
+	limit: (amount: FormattedAmount) => `Límite ${amount}`,
+	planAvailable: 'Gastos sobre lo disponible',
+	planIncome: 'Ahorro y pagos fijos sobre tus ingresos',
+	planFast: 'Gastando rápido lo disponible'
+} as const;
+
 const imports = {
+	/** Pendientes (/imports). */
+	inbox: {
+		title: 'Pendientes',
+		back: 'Volver al inicio',
+		sync: 'Sincronizar',
+		reconnect: 'Reconectar',
+		syncing: 'Sincronizando…',
+		neverSynced: 'Todavía no se sincronizó',
+		reconnectMp: 'Hay que volver a vincular Mercado Pago.',
+		syncFailed: (error: string) => `No se pudo sincronizar (${error})`,
+		gmailSyncFailed: (error: string) => `No se pudo sincronizar Gmail (${error})`,
+		done: (newLabel: string, autoLabel: string | null) =>
+			`Listo. ${newLabel}${autoLabel ? `, ${autoLabel}` : ''}.`,
+		newLabel: (n: number) =>
+			n === 0 ? 'Sin movimientos nuevos' : countOf(n, 'movimiento nuevo', 'movimientos nuevos'),
+		/** Toast and status sentences: "aprobados automáticamente". */
+		autoLabel: (n: number) => countOf(n, 'aprobado automáticamente', 'aprobados automáticamente'),
+		uploadMessage: (newLabel: string, autoLabel: string | null) =>
+			`${newLabel}${autoLabel ? `, ${autoLabel}` : ''}.`,
+		approved: 'Movimiento aprobado.',
+		rejected: 'Movimiento descartado.',
+		kept: 'Listo.',
+		bulkApproved: (n: number) =>
+			n === 1 ? 'Se aprobó 1 movimiento.' : `Se aprobaron ${n} movimientos.`,
+		bulkSkipped: (n: number) => (n === 1 ? '1 quedó pendiente.' : `${n} quedaron pendientes.`),
+		cardsLabel: 'Tarjetas por definir',
+		/** "Visa ••4821". */
+		cardTitle: (network: string, last4: string) => `${network} ••${last4}`,
+		pickCard: 'Elegir',
+		unmatched: 'No está en el resumen',
+		discard: 'Descartar',
+		keep: 'Dejar',
+		unknown: '¿Qué es?',
+		review: 'Revisar',
+		approve: 'Aprobar',
+		cuotas: (n: number, amount: FormattedAmount) => `${n} cuotas de ${amount}`,
+		/** The quiet link to /imports/auto ("aprobados solos"). */
+		autoLink: (n: number) => countOf(n, 'aprobado solo', 'aprobados solos'),
+		approveSuggested: (n: number) => `Aprobar ${countOf(n, 'sugerido', 'sugeridos')}`,
+		approveSuggestedTitle: (n: number) =>
+			`¿Aprobar ${countOf(n, 'movimiento sugerido', 'movimientos sugeridos')}?`,
+		approveSuggestedBody:
+			'Se crean con la categoría o cuenta sugerida. Los que no tienen sugerencia quedan para revisar.',
+		empty: 'No hay movimientos para revisar.',
+		/** Relative time of the last sync. */
+		ago: {
+			now: 'Recién',
+			min: (n: number) => `Hace ${n} min`,
+			hour: (n: number) => `Hace ${n} h`,
+			day: (n: number) => `Hace ${n} d`
+		}
+	},
+	/** Aprobados solos (/imports/auto). */
+	auto: {
+		title: 'Aprobados solos',
+		back: 'Volver a Pendientes',
+		empty: 'Nada aprobado automáticamente en los últimos 30 días.',
+		undone: 'Aprobación deshecha. Quedó para revisar.',
+		undo: (title: string) => `Deshacer ${title}`,
+		/** "Categoría · fecha". */
+		meta: (target: string, date: string) => `${target} · ${date}`
+	},
+	/** The review drawer (/imports/[id]). */
+	review: {
+		title: 'Revisar movimiento',
+		regionLabel: 'Movimiento a revisar',
+		/** "Hoy · TRANSF J PEREZ". */
+		original: (dateLabel: string, raw: string) => `${dateLabel} · ${raw}`,
+		unknown: 'No sabemos qué es: elegí el tipo.',
+		type: 'Tipo',
+		income: 'Ingreso',
+		outcome: 'Gasto',
+		transfer: 'Transf.',
+		description: 'Descripción',
+		add: 'Agregar',
+		pick: 'Elegir',
+		origin: 'Origen',
+		destination: 'Destino',
+		pickOrigin: 'Elegí la cuenta de origen',
+		pickDestination: 'Elegí la cuenta de destino',
+		needAccount: 'Necesitás otra cuenta en pesos.',
+		createAccount: 'Crear cuenta',
+		category: 'Categoría',
+		pickCategory: 'Elegí la categoría',
+		noCategories: 'Todavía no tenés categorías.',
+		createCategory: 'Crear categoría',
+		fixedIncome: 'Es el ingreso fijo',
+		fixedOutcome: 'Es el pago fijo',
+		none: 'Ninguno',
+		noOptions: 'Todavía no hay opciones.',
+		remember: (label: string) => `Recordar para ${label}`,
+		approve: 'Aprobar',
+		approveFailed: 'No se pudo aprobar.',
+		discardFailed: 'No se pudo descartar.',
+		discard: 'Descartar',
+		discardTitle: '¿Descartar movimiento?',
+		discardBody: 'No se importa a tus movimientos y no vuelve a aparecer.'
+	},
 	errors: {
 		undoFailed: 'No se pudo deshacer.',
 		undoChanged: 'No se pudo deshacer: el movimiento ya cambió.',
@@ -225,12 +334,39 @@ export const es = {
 	common,
 	ui,
 	auth,
-	home: {},
+	home: {
+		docTitle: 'Gastar',
+		greeting: (name: string) => `Hola, ${name}`,
+		pending: (n: number) => countOf(n, 'movimiento pendiente', 'movimientos pendientes'),
+		available: 'Disponible',
+		noPlan: 'Sin plan este mes',
+		balance: 'Saldo total',
+		result: 'Resultado',
+		bills: 'Pagos fijos',
+		/** Both amounts arrive formatted: "$1.500 de $12.500". */
+		billsValue: (paid: FormattedAmount, total: FormattedAmount) => `${paid} de ${total}`,
+		spending: (monthName: string) => `Gastos de ${monthName}`,
+		reports: 'Reportes',
+		recent: 'Últimos movimientos',
+		seeAll: 'Ver todos',
+		empty: 'Todavía no hay información',
+		noCurrencyAccounts: (currencyWord: string) => `Sin cuentas en ${currencyWord}.`,
+		/** Screen-reader sentence of the pace chart; amounts arrive formatted. */
+		paceSummary: (
+			spent: FormattedAmount,
+			budget: FormattedAmount,
+			day: number,
+			days: number,
+			ideal: FormattedAmount
+		) =>
+			`Gastaste ${spent} de ${budget} al día ${day} de ${days}; el ritmo ideal a hoy es ${ideal}.`
+	},
 	movements,
 	accounts,
 	categories,
 	plan,
 	reports: {},
+	notifications,
 	imports,
 	profile,
 	emails: {}

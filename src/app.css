@@ -390,6 +390,8 @@
 	--size-sheet: 35rem;
 	--size-sheet-auto: 85dvh;
 	--size-sheet-tall: 92dvh;
+	/* Inicio with no accounts: the empty state centres in about this much room. */
+	--size-empty-fill: 60dvh;
 	/* Hero amount fit factor: Geist Mono advance per glyph with its tracking, plus a hair of margin. */
 	--hero-advance: 0.59;
 	--tracking-label: 0.06em;

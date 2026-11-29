@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 
-	/** Centred empty message: a muted icon, one line of text, then an optional action (a button or link). */
+	/** Centred empty message: a muted icon in a circle, one line of text, then an optional action (a button or link). */
 	let {
 		icon,
 		text,
@@ -33,6 +33,12 @@
 
 	.icon {
 		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--size-hero);
+		height: var(--size-hero);
+		border-radius: 50%;
+		background: var(--muted);
 		color: var(--text-muted);
 	}
 

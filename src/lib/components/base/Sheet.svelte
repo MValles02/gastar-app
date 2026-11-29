@@ -23,6 +23,7 @@
 		hideTitle = false,
 		bare = false,
 		initialFocus,
+		action,
 		footer,
 		children
 	}: {
@@ -41,6 +42,8 @@
 		bare?: boolean;
 		/** CSS selector of the element inside the sheet to focus when it opens (default: the dialog's own choice). */
 		initialFocus?: string;
+		/** A control in the header, right before the X (e.g. a delete circle). */
+		action?: Snippet;
 		/** Pinned below the scrolling body (the filter sheets' Limpiar / Ver N buttons). */
 		footer?: Snippet;
 		children: Snippet;
@@ -108,6 +111,7 @@
 {/snippet}
 
 {#snippet close()}
+	{#if action}{@render action()}{/if}
 	<Drawer.Close>
 		{#snippet child({ props })}
 			<CircleButton {...props} icon="close" tone="ghost" label={es.ui.close} />

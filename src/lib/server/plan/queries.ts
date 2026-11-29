@@ -7,21 +7,11 @@ import {
 	planCategoryLimits,
 	spendingPlans
 } from '../db/schema';
-import { exists, inRange, localDate, type Range } from '../db/sql';
+import { inRange, localDate, type Range } from '../db/sql';
 import { canAccessMovement, canAccessOwn, userOwned } from '../access';
 import type { Currency } from '#lib/money.ts';
 import { PLAN_CURRENCY, type PlanSavings } from '#lib/plan.ts';
 import { localDay } from '../month';
-
-/** Whether the user has a spending plan (first-run checklist); legacy USD rows do not count. */
-export function hasAnyPlan(userId: string) {
-	return exists(
-		db
-			.select({ id: spendingPlans.id })
-			.from(spendingPlans)
-			.where(and(canAccessOwn(userId, spendingPlans), eq(spendingPlans.currency, PLAN_CURRENCY)))
-	);
-}
 
 /** The plan is the user's `PLAN_CURRENCY` row; legacy USD rows are never read. */
 export function getPlan(userId: string) {

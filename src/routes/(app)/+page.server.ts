@@ -6,10 +6,10 @@ import { importsPending } from '#lib/server/imports/connections.ts';
 
 export const load: PageServerLoad = async ({ locals, cookies }) => {
 	const userId = requireUser(locals).id;
-	const [view, mpPending] = await Promise.all([
+	const [view, pendingImports] = await Promise.all([
 		homeView(userId, preferredCurrency(cookies), new Date()),
 		importsPending(userId)
 	]);
-	// Pending Mercado Pago items; null when not linked or the feature is off.
-	return { ...view, mpPending };
+	// Pending imports; null when not linked or the feature is off.
+	return { ...view, pendingImports };
 };

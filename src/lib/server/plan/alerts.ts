@@ -1,11 +1,12 @@
-import { PLAN_CURRENCY, PLAN_STATUS_LABEL, PLAN_TONE, type StatusTone } from '#lib/plan.ts';
+import { PLAN_CURRENCY } from '#lib/plan.ts';
 import {
 	toCategoryIconKey,
 	toSwatchKey,
 	type CategoryIconKey,
 	type SwatchKey
 } from '#lib/appearance.ts';
-import { formatMoney } from '#lib/money.ts';
+import { es } from '#lib/copy/es.ts';
+import type { Currency } from '#lib/money.ts';
 import { accountSummary } from '../accounts/queries';
 import { memoPerRequest } from '../request-memo';
 import { monthPlan, type MonthPlan } from './month-plan';
@@ -15,9 +16,14 @@ export type AlertItem = {
 	kind: 'plan' | 'limit';
 	/** Short display name: "Plan" or the category name. */
 	name: string;
-	status: { label: string; tone: StatusTone };
-	/** One self-explanatory sentence (amounts inside). */
-	message: string;
+	/** Over the limit or the plan ('over'), or going fast ('warn'). */
+	tone: 'over' | 'warn';
+	/** What the alert is about: a limit (its amount) or one of the plan's three reasons. */
+	reference:
+		| { type: 'limit'; amount: number; currency: Currency }
+		| { type: 'planAvailable' | 'planIncome' | 'planFast' };
+	/** The number shown: money over the limit or the plan, or the share spent (a fraction, 0.82). */
+	figure: { cents: number; currency: Currency } | { percent: number };
 	/** App path the row opens. */
 	href: string;
 	/** The category's icon (limits); null when it has none. */
@@ -43,32 +49,30 @@ async function computeAlerts(userId: string): Promise<AlertItem[]> {
 	return [planAlert(m.summary), ...limitAlerts(m.summary)].filter((a) => a !== null);
 }
 
-const days = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`;
-const percent = (share: number) => `${Math.round(share * 100)}%`;
-
 function planAlert(plan: PlanSummary): AlertItem | null {
 	const base = {
 		id: 'plan',
 		kind: 'plan',
-		name: 'Plan',
+		name: es.ui.tabs.plan,
 		href: '/plan',
 		icon: null,
 		color: null
 	} as const;
-	if (plan.status === 'over')
+	if (plan.status === 'over') {
+		const income = plan.forSpending <= 0;
 		return {
 			...base,
-			status: { label: PLAN_STATUS_LABEL.over, tone: PLAN_TONE.over },
-			message:
-				plan.forSpending <= 0
-					? `Tu ahorro y tus pagos fijos superan tus ingresos por ${formatMoney(-plan.forSpending, PLAN_CURRENCY)}`
-					: `Tus gastos y pagos fijos pendientes superan lo que tenés por ${formatMoney(-plan.available, PLAN_CURRENCY)}`
+			tone: 'over',
+			reference: { type: income ? 'planIncome' : 'planAvailable' },
+			figure: { cents: income ? -plan.forSpending : -plan.available, currency: PLAN_CURRENCY }
 		};
+	}
 	if (plan.status === 'warn')
 		return {
 			...base,
-			status: { label: PLAN_STATUS_LABEL.warn, tone: PLAN_TONE.warn },
-			message: `Gastaste ${percent(plan.spentShare)} de lo que tenés para gastar y quedan ${days(plan.daysLeft)}`
+			tone: 'warn',
+			reference: { type: 'planFast' },
+			figure: { percent: plan.spentShare }
 		};
 	return null;
 }
@@ -80,12 +84,9 @@ function limitAlerts(plan: PlanSummary): AlertItem[] {
 			id: `limit-${l.categoryId}`,
 			kind: 'limit',
 			name: l.name,
-			status: l.over
-				? { label: PLAN_STATUS_LABEL.over, tone: PLAN_TONE.over }
-				: { label: PLAN_STATUS_LABEL.warn, tone: PLAN_TONE.warn },
-			message: l.over
-				? `${formatMoney(l.spent - l.amount, l.currency)} sobre el límite de ${formatMoney(l.amount, l.currency)}`
-				: `Gastaste ${percent(l.share)} del límite y quedan ${days(plan.daysLeft)}`,
+			tone: l.over ? 'over' : 'warn',
+			reference: { type: 'limit', amount: l.amount, currency: l.currency },
+			figure: l.over ? { cents: l.spent - l.amount, currency: l.currency } : { percent: l.share },
 			href: `/plan?limit=${l.categoryId}`,
 			icon: toCategoryIconKey(l.icon),
 			color: toSwatchKey(l.color)

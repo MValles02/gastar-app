@@ -1,38 +1,52 @@
 <script lang="ts">
-	import Group from '#lib/components/base/Group.svelte';
-	import Row from '#lib/components/base/Row.svelte';
+	import Amount from '#lib/components/base/Amount.svelte';
 	import EmptyState from '#lib/components/base/EmptyState.svelte';
+	import Group from '#lib/components/base/Group.svelte';
 	import Header from '#lib/components/base/Header.svelte';
+	import Row from '#lib/components/base/Row.svelte';
+	import { es } from '#lib/copy/es.ts';
+	import { formatMoney } from '#lib/money.ts';
 	import { resolve } from '$app/paths';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
+
+	type Item = PageData['items'][number];
+
+	const reference = (r: Item['reference']) =>
+		r.type === 'limit'
+			? es.notifications.limit(formatMoney(r.amount, r.currency))
+			: es.notifications[r.type];
 </script>
 
 <svelte:head>
-	<title>Avisos · Gastar</title>
+	<title>{es.ui.docTitle(es.notifications.title)}</title>
 </svelte:head>
 
-<Header title="Avisos" back={{ href: resolve(''), label: 'Volver al inicio' }} />
+<Header title={es.notifications.title} back={{ href: resolve(''), label: es.notifications.back }} />
 
 <div class="page">
 	{#if data.items.length === 0}
-		<EmptyState
-			icon="bell"
-			text="Estás al día. Acá vas a ver los límites o el plan cuando vayan rápido o se pasen."
-		/>
+		<EmptyState icon="check" text={es.notifications.empty} />
 	{:else}
 		<Group>
 			{#each data.items as n (n.id)}
-				{#snippet message()}<p class="message">{n.message}</p>{/snippet}
+				{#snippet figure()}
+					{#if 'cents' in n.figure}
+						<Amount cents={n.figure.cents} currency={n.figure.currency} tone="expense" />
+					{:else}
+						<span class="percent" data-tone="warning">{Math.round(n.figure.percent * 100)}%</span>
+					{/if}
+				{/snippet}
 				<Row
 					href={n.href}
 					glyph={n.kind === 'plan'
 						? { icon: 'plan', tone: 'neutral' }
 						: { category: { icon: n.icon, color: n.color } }}
 					title={n.name}
-					status={n.status}
-					footer={message}
+					subtitle={reference(n.reference)}
+					trailing={figure}
+					chevron
 				/>
 			{/each}
 		</Group>
@@ -46,11 +60,7 @@
 		gap: var(--space-5);
 	}
 
-	/* The whole alert, wrapped under the pill: it is the reason the row is here. */
-	.message {
-		/* Under the title: the 36px badge plus the row's 10px gap. */
-		padding-inline-start: 2.875rem;
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
+	.percent {
+		color: var(--tone);
 	}
 </style>

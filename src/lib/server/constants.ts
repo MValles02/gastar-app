@@ -52,7 +52,7 @@ export const STATEMENT_MAX_PAGES = 20;
 export const MOVEMENTS_PAGE_SIZE = 50;
 export const MOVEMENTS_MAX_PAGE = 10000;
 /** Latest movements shown on a short list. */
-export const RECENT_MOVEMENTS_LIMIT = 10;
+export const RECENT_MOVEMENTS_LIMIT = 6;
 
 /** Full months of history behind suggested rules and limits; a suggested rule appears in each of them. */
 export const HISTORY_MONTHS = 3;
