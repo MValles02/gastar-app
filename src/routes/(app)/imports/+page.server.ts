@@ -31,10 +31,10 @@ import { importBulkHref, readImportFlags } from '#lib/toast-flags.ts';
 /** "Recién", "Hace 5 min", "Hace 2 h", "Hace 3 d". */
 function agoLabel(at: Date, now: Date): string {
 	const min = Math.max(0, Math.floor((now.getTime() - at.getTime()) / 60_000));
-	if (min < 1) return 'Recién';
-	if (min < 60) return `Hace ${min} min`;
-	if (min < 24 * 60) return `Hace ${Math.floor(min / 60)} h`;
-	return `Hace ${Math.floor(min / (24 * 60))} d`;
+	if (min < 1) return es.imports.inbox.ago.now;
+	if (min < 60) return es.imports.inbox.ago.min(min);
+	if (min < 24 * 60) return es.imports.inbox.ago.hour(Math.floor(min / 60));
+	return es.imports.inbox.ago.day(Math.floor(min / (24 * 60)));
 }
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -73,6 +73,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			currency: Currency;
 			isCredit: boolean;
 			suggestion: string | null;
+			/** The suggestion's category look, a transfer, or null when there is none. */
+			look: { category: { icon: string | null; color: string | null } } | { transfer: true } | null;
 			source: string | null;
 			/** Cuotas of an installment purchase and the fixed payment amount of each; null otherwise. */
 			cuotas: { n: number; amount: number } | null;
@@ -85,14 +87,21 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			group = { day, heading: dayHeading(day, today), items: [] };
 			groups.push(group);
 		}
-		const suggestion = importPrefill(
+		const prefill = importPrefill(
 			i,
 			ctx.rules,
 			ctx.categories,
 			counterAccountsOf(ctx.accounts, i),
 			ctx.fixed
-		).suggestion;
+		);
+		const suggestion = prefill.suggestion;
 		if (suggestion !== null) suggested++;
+		const category = ctx.categories.find((c) => c.id === prefill.categoryId);
+		const look = category
+			? { category: { icon: category.icon, color: category.color } }
+			: suggestion !== null && prefill.type === 'transfer'
+				? { transfer: true as const }
+				: null;
 		group.items.push({
 			id: i.id,
 			title: importTitle(i),
@@ -100,6 +109,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			currency: i.currency,
 			isCredit: i.isCredit,
 			suggestion,
+			look,
 			source: mixed ? importSource(i.source).label : null,
 			cuotas:
 				i.installments && i.installmentTotal

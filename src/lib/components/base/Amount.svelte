@@ -88,14 +88,6 @@
 		line-height: 1.1;
 	}
 
-	/* Raised, half-size currency symbol; the text stays "$1.234" for screen readers. */
-	.amount[data-size='hero'] .sym {
-		font-size: 0.5em;
-		vertical-align: 0.8em;
-		line-height: 0;
-		margin-right: 0.06em;
-	}
-
 	.fit {
 		font-size: min(var(--font-size-hero), calc(100cqi / (var(--chars) * var(--hero-advance))));
 	}

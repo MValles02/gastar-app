@@ -2,7 +2,7 @@ import { and, desc, eq, gte, ilike, inArray, isNotNull, lt, or, sql } from 'driz
 import type { Currency } from '#lib/money.ts';
 import { db, type Tx } from '../db';
 import { categories, financialAccounts, movements } from '../db/schema';
-import { dest, exists, localDate, sumOfType, total } from '../db/sql';
+import { dest, localDate, sumOfType, total } from '../db/sql';
 import { canAccessMovement, canAccessOwn, ownedDestination, userOwned } from '../access';
 import { categoryFields } from '../categories/queries';
 import { linkRuleFor, lockRules, unlinkRevert } from '../recurring/link';
@@ -11,16 +11,6 @@ import { MOVEMENTS_PAGE_SIZE, RECENT_MOVEMENTS_LIMIT } from '#lib/server/constan
 import { dayStart, nextDay } from '../month';
 import type { MovementFilterQuery } from './filters';
 import type { MovementRow } from './form';
-
-export function hasAnyMovement(userId: string) {
-	return exists(
-		db
-			.select({ id: movements.id })
-			.from(movements)
-			.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
-			.where(canAccessMovement(userId))
-	);
-}
 
 /**
  * Inserts an income/outcome/transfer. The link to a fixed-payment rule is decided first (explicit

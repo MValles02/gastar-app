@@ -4,7 +4,8 @@
 
 	/**
 	 * Round icon control (--size-control) with an accessible `label`, as a link (`href`) or a button.
-	 * `badge` is a count pill at the top right (hidden from assistive technology: put it in `label`).
+	 * `badge` is a count pill at the top right and `dot` a small `--link` dot there (both hidden from
+	 * assistive technology: put it in `label`). `primary` is filled; `danger` has a `--negative` icon.
 	 * A `disabled` one always renders a disabled `<button>`.
 	 */
 	let {
@@ -14,6 +15,7 @@
 		type = 'button',
 		tone = 'surface',
 		badge,
+		dot = false,
 		disabled = false,
 		...rest
 	}: (HTMLAnchorAttributes & HTMLButtonAttributes) & {
@@ -21,8 +23,9 @@
 		label: string;
 		href?: string;
 		type?: 'button' | 'submit';
-		tone?: 'surface' | 'ghost' | 'on-primary';
+		tone?: 'surface' | 'ghost' | 'on-primary' | 'primary' | 'danger';
 		badge?: string | number;
+		dot?: boolean;
 		disabled?: boolean;
 	} = $props();
 </script>
@@ -30,6 +33,7 @@
 {#snippet content()}
 	<Icon name={icon} size="md" />
 	{#if badge !== undefined}<span class="badge" aria-hidden="true">{badge}</span>{/if}
+	{#if dot}<span class="dot" aria-hidden="true"></span>{/if}
 {/snippet}
 
 {#if disabled}
@@ -81,6 +85,16 @@
 		color: var(--on-primary);
 	}
 
+	.circle[data-tone='primary'] {
+		border-color: var(--primary);
+		background: var(--primary);
+		color: var(--on-primary);
+	}
+
+	.circle[data-tone='danger'] {
+		color: var(--negative);
+	}
+
 	.circle:disabled {
 		opacity: 0.4;
 		cursor: not-allowed;
@@ -109,6 +123,16 @@
 		font-weight: 600;
 		line-height: 1.25rem;
 		text-align: center;
+	}
+
+	.dot {
+		position: absolute;
+		top: var(--space-2);
+		right: var(--space-2);
+		width: var(--space-2);
+		height: var(--space-2);
+		border-radius: 50%;
+		background: var(--link);
 	}
 
 	.circle[data-tone='on-primary'] .badge {

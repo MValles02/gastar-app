@@ -1,8 +1,14 @@
 <script lang="ts">
 	import { formatMoney } from '#lib/money.ts';
+	import { es } from '#lib/copy/es.ts';
 
-	/** Month spend (running total per day, `points[0]` = 0) against an even pace of `budget`, in plan pesos. */
-	let { points, days, budget }: { points: number[]; days: number; budget: number } = $props();
+	/** Month spend (running total per day, `points[0]` = 0) against an even pace of `budget`, in plan pesos. `tone` colours the line: ok (--link), warning or bad. */
+	let {
+		points,
+		days,
+		budget,
+		tone
+	}: { points: number[]; days: number; budget: number; tone: 'ok' | 'warning' | 'bad' } = $props();
 
 	const W = 300;
 	const H = 88;
@@ -14,11 +20,17 @@
 	let line = $derived(points.map((v, d) => `${x(d)},${y(v)}`).join(' '));
 	let area = $derived(`0,${H} ${line} ${x(today)},${H}`);
 	let text = $derived(
-		`Gastaste ${formatMoney(points[today], 'ARS')} de ${formatMoney(budget, 'ARS')} al día ${today} de ${days}; el ritmo ideal a hoy es ${formatMoney(Math.round((budget * today) / days), 'ARS')}.`
+		es.home.paceSummary(
+			formatMoney(points[today], 'ARS'),
+			formatMoney(budget, 'ARS'),
+			today,
+			days,
+			formatMoney(Math.round((budget * today) / days), 'ARS')
+		)
 	);
 </script>
 
-<div class="chart">
+<div class="chart" data-tone={tone}>
 	<svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true">
 		<polygon class="area" points={area} />
 		<line
@@ -33,21 +45,27 @@
 		/>
 		<polyline class="spend" points={line} vector-effect="non-scaling-stroke" />
 	</svg>
-	<span
-		class="dot"
-		aria-hidden="true"
-		style:left="{(today / days) * 100}%"
-		style:top="{(y(points[today]) / H) * 100}%"
-	></span>
+	<!-- No viewBox, so the dot stays round while the chart stretches; cx/cy are percentages. -->
+	<svg class="dot" aria-hidden="true">
+		<circle cx="{(today / days) * 100}%" cy="{(y(points[today]) / H) * 100}%" />
+	</svg>
 	<p class="visually-hidden">{text}</p>
 </div>
 
 <style>
 	.chart {
-		/* Dark --primary is 2.3:1 on the card; a lighter emerald keeps the line at 3:1+. */
-		--pace: light-dark(var(--primary), oklch(0.72 0.12 166.913));
+		/* --link, not --primary: the dark primary is 2.3:1 on the card. */
+		--pace: var(--link);
 		position: relative;
 		height: 5.5rem;
+	}
+
+	.chart[data-tone='warning'] {
+		--pace: var(--warning);
+	}
+
+	.chart[data-tone='bad'] {
+		--pace: var(--negative);
 	}
 
 	svg {
@@ -76,13 +94,16 @@
 
 	.dot {
 		position: absolute;
-		width: 0.75rem;
-		height: 0.75rem;
-		box-sizing: border-box;
-		transform: translate(-50%, -50%);
-		border: 3px solid var(--surface);
-		border-radius: 50%;
-		background: var(--pace);
-		outline: 1.5px solid var(--pace);
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	.dot circle {
+		r: 0.375rem;
+		fill: var(--pace);
+		stroke: var(--surface);
+		stroke-width: 3;
 	}
 </style>

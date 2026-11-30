@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { es } from '../src/lib/copy/es';
 import { visaStatement } from './galicia-pdf';
 import {
 	GALICIA_EMAIL,
@@ -162,7 +163,7 @@ test('a remembered merchant matches the same merchant with another reference cod
 	const drawer = page.getByRole('dialog', { name: 'Revisar movimiento' });
 	await expect(drawer).toBeVisible();
 	await pick(page, 'Categoría', category);
-	await page.getByRole('checkbox', { name: 'Recordar para la próxima' }).check();
+	await page.getByRole('switch', { name: es.imports.review.remember('') }).check();
 	await drawer.getByRole('button', { name: 'Aprobar', exact: true }).click();
 	await expect(drawer).toHaveCount(0);
 

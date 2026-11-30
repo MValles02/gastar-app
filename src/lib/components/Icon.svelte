@@ -27,7 +27,11 @@
 		| 'mail'
 		| 'clock'
 		| 'file-up'
-		| 'lock';
+		| 'lock'
+		| 'refresh'
+		| 'trash'
+		| 'undo'
+		| 'arrow-up-right';
 </script>
 
 <script lang="ts">
@@ -49,6 +53,10 @@
 	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
 	import Shirt from '@lucide/svelte/icons/shirt';
 	import Utensils from '@lucide/svelte/icons/utensils';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import Trash from '@lucide/svelte/icons/trash';
+	import Undo2 from '@lucide/svelte/icons/undo-2';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import Zap from '@lucide/svelte/icons/zap';
 	import Bell from '@lucide/svelte/icons/bell';
 	import Briefcase from '@lucide/svelte/icons/briefcase';
@@ -109,6 +117,10 @@
 		clock: Clock,
 		'file-up': FileUp,
 		lock: Lock,
+		refresh: RefreshCw,
+		trash: Trash,
+		undo: Undo2,
+		'arrow-up-right': ArrowUpRight,
 		tag: Tag,
 		search: Search,
 		close: X,

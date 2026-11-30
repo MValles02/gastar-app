@@ -12,7 +12,8 @@
 	 * Sticky top bar. Home (no `back`, no `close`; the 4 tab pages): [eyebrow + title] [avisos]
 	 * [profile], the eyebrow defaulting to today's date. Page with `back`: a round chevron on its own
 	 * row above the full-size title (and `action`). Page with `close`: round X + one-line title; `close`
-	 * wins over `back`. Sheet: [start] [centred heading] [end] (`heading` replaces the default h2).
+	 * wins over `back`. `variant="home"` (Inicio): [profile] [greeting `title`, date under it] [avisos
+	 * with a dot, no count]. Sheet: [start] [centred heading] [end] (`heading` replaces the default h2).
 	 */
 	let {
 		variant = 'page',
@@ -43,6 +44,7 @@
 		end?: Snippet;
 	} = $props();
 
+	const inicio = $derived(variant === 'home');
 	const home = $derived(variant === 'home' || (variant === 'page' && !back && !close));
 
 	// From the (app) layout load; missing only if that load failed (error page).
@@ -51,6 +53,17 @@
 	const kicker = $derived(eyebrow ?? header?.date);
 	const barTone = $derived(tone === 'primary' ? 'on-primary' : 'surface');
 </script>
+
+{#snippet avatar(initials: string)}
+	<a
+		class="avatar"
+		href={resolve('profile')}
+		aria-current={page.url.pathname === '/profile' ? 'page' : undefined}
+		aria-label={es.ui.profile}
+	>
+		<Avatar.Root class="size-full"><Avatar.Fallback>{initials}</Avatar.Fallback></Avatar.Root>
+	</a>
+{/snippet}
 
 {#if variant === 'sheet'}
 	<header class="top-bar sheet" bind:this={ref}>
@@ -69,6 +82,7 @@
 		class:stacked={back && !close}
 		class:primary={tone === 'primary'}
 	>
+		{#if inicio && header}{@render avatar(header.initials)}{/if}
 		{#if close}
 			<CircleButton
 				icon="close"
@@ -91,8 +105,13 @@
 			</div>
 		{/if}
 		<div class="titles">
-			{#if kicker && home}<p class="eyebrow">{kicker}</p>{/if}
-			<h1 class:compact={!!close}>{title}</h1>
+			{#if inicio}
+				<h1>{title}</h1>
+				{#if kicker}<p class="eyebrow">{kicker}</p>{/if}
+			{:else}
+				{#if kicker && home}<p class="eyebrow">{kicker}</p>{/if}
+				<h1 class:compact={!!close}>{title}</h1>
+			{/if}
 		</div>
 		{#if action && !home}{@render action()}{/if}
 		{#if header && home}
@@ -101,23 +120,15 @@
 				tone={barTone}
 				href={resolve('notifications')}
 				label={alertCount > 0 ? es.ui.alertsCount(alertCount) : es.ui.alerts}
-				badge={alertCount > 0
+				badge={!inicio && alertCount > 0
 					? alertCount > MAX_BADGE_COUNT
 						? es.ui.badgeOverflow(MAX_BADGE_COUNT)
 						: alertCount
 					: undefined}
+				dot={inicio && alertCount > 0}
 				aria-current={page.url.pathname === '/notifications' ? 'page' : undefined}
 			/>
-			<a
-				class="avatar"
-				href={resolve('profile')}
-				aria-current={page.url.pathname === '/profile' ? 'page' : undefined}
-				aria-label={es.ui.profile}
-			>
-				<Avatar.Root class="size-full"
-					><Avatar.Fallback>{header.initials}</Avatar.Fallback></Avatar.Root
-				>
-			</a>
+			{#if !inicio}{@render avatar(header.initials)}{/if}
 		{/if}
 	</header>
 {/if}
@@ -168,6 +179,7 @@
 	.sheet .end {
 		display: flex;
 		justify-content: flex-end;
+		gap: var(--space-1);
 	}
 
 	/* Wraps below the buttons at large text instead of breaking the title per character. */

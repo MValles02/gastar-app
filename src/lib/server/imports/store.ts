@@ -339,6 +339,8 @@ export function listAutoApproved(userId: string) {
 			currency: itemAccount.currency,
 			autoApprovedAt: importItems.autoApprovedAt,
 			category: categories.name,
+			categoryIcon: categories.icon,
+			categoryColor: categories.color,
 			counterAccount: counter.name
 		})
 		.from(importItems)
