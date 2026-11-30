@@ -14,7 +14,7 @@ import {
 } from '#lib/server/categories/queries.ts';
 import { toCurrencyNets } from '#lib/server/categories/view.ts';
 import { archiveActions, deleteUnlessReferenced, lifecycleState } from '#lib/server/lifecycle.ts';
-import { monthLabel, monthParam, monthRange } from '#lib/server/month.ts';
+import { monthLabel, monthNav, monthParam, monthRange } from '#lib/server/month.ts';
 import { notFoundHelpers, requireUser } from '#lib/server/guards.ts';
 import { CATEGORY_KINDS } from '#lib/movement.ts';
 
@@ -37,7 +37,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	requireId(params.id);
 	const detail = await categoryOf(userId, params.id);
 
-	const month = monthParam(url, { clamp: false });
+	const now = new Date();
+	const month = monthParam(url, { clamp: false }, now);
 	const [rows, referenced] = await Promise.all([
 		categoryMonthNet(userId, params.id, monthRange(month)),
 		isCategoryReferenced(userId, params.id)
@@ -46,6 +47,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	return {
 		...detail,
 		month: { label: monthLabel(month) },
+		nav: monthNav(month, now),
 		nets: toCurrencyNets(rows),
 		actions: lifecycleState({ referenced, archived: detail.category.archived })
 	};

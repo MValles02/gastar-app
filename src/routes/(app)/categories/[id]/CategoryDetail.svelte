@@ -3,16 +3,17 @@
 	import { CATEGORY_ICONS, toCategoryIconKey, toneOf, toSwatchKey } from '#lib/appearance.ts';
 	import { autosaveChanged } from '#lib/autosave.ts';
 	import { NAME_MAX_LENGTH } from '#lib/constants.ts';
-	import { ARCHIVED_LABEL } from '#lib/movement.ts';
+	import { signTone } from '#lib/money.ts';
+	import { openShallow } from '#lib/open-shallow.ts';
 	import CategoryKindRow from '#lib/components/categories/CategoryKindRow.svelte';
-	import CategoryMonthHero from '#lib/components/categories/CategoryMonthHero.svelte';
 	import DetailLifecycle from '#lib/components/DetailLifecycle.svelte';
 	import IconColorDrawer from '#lib/components/IconColorDrawer.svelte';
 	import InlineText from '#lib/components/InlineText.svelte';
+	import Amount from '#lib/components/base/Amount.svelte';
+	import CircleButton from '#lib/components/base/CircleButton.svelte';
 	import Glyph from '#lib/components/base/Glyph.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
-	import Status from '#lib/components/base/Status.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import type { PageData } from './$types';
 
@@ -21,24 +22,22 @@
 	/**
 	 * A category's detail and edit in one: tapping a row changes it and every change saves on its own
 	 * (`?/update`) with a Deshacer toast. Archivar / Desarchivar and Eliminar (with confirm) sit below.
-	 * Lives over the screen it was opened from as a drawer (shallow route) or as the full
-	 * /categories/<id> page (the enclosing FormScreen).
+	 * Lives over the screen it was opened from as a drawer (shallow route).
 	 */
 	let {
 		data,
 		detail,
-		formError,
 		onsaved
 	}: {
 		data: PageData;
 		detail: Detail;
-		formError?: string | null;
 		/** A save's (or undo's) stored category. */
 		onsaved: (next: Detail) => void;
 	} = $props();
 
 	const c = $derived(detail.category);
 	const path = $derived(resolve(`categories/${c.id}`));
+	const monthHref = (ym: string) => resolve(`categories/${c.id}?month=${ym}`);
 
 	// What the update action stores, as the strings it takes.
 	const values = $derived<Record<string, string>>({
@@ -55,13 +54,50 @@
 </script>
 
 <div class="detail">
-	<CategoryMonthHero label={data.month.label} nets={data.nets} />
+	<section class="hero" class:archived={c.archived} aria-label={es.categories.hero.label}>
+		<Glyph icon={toCategoryIconKey(c.icon) ?? 'categories'} tone={toneOf(c.color)} size="hero" />
+		<p class="name">{c.name}</p>
+		{#if data.nets.length === 0}
+			<p class="name">{es.categories.hero.empty}</p>
+		{:else}
+			{#each data.nets as n (n.currency)}
+				<Amount
+					size={data.nets.length === 1 ? 'hero' : 'row'}
+					as="p"
+					cents={-n.net}
+					currency={n.currency}
+					tone={signTone(-n.net)}
+				/>
+			{/each}
+		{/if}
+	</section>
+
+	<!-- Without JS the arrows are plain links to the page's own month. -->
+	<div class="months">
+		<CircleButton
+			icon="chevron-left"
+			label={es.ui.prevMonth}
+			href={monthHref(data.nav.prev)}
+			onclick={(e) => openShallow(e, monthHref(data.nav.prev), 'category', { replace: true })}
+		/>
+		<span class="month">{data.nav.label}</span>
+		{#if data.nav.isCurrent}
+			<CircleButton icon="chevron-right" label={es.ui.nextMonth} disabled />
+		{:else}
+			<CircleButton
+				icon="chevron-right"
+				label={es.ui.nextMonth}
+				href={monthHref(data.nav.next)}
+				onclick={(e) => openShallow(e, monthHref(data.nav.next), 'category', { replace: true })}
+			/>
+		{/if}
+	</div>
 
 	<Group>
-		<Row title="Nombre">
+		<Row title={es.ui.name}>
 			{#snippet trailing()}
 				<InlineText
-					label="Nombre"
+					label={es.ui.name}
 					value={values.name}
 					maxlength={NAME_MAX_LENGTH}
 					required
@@ -89,12 +125,6 @@
 			disabled={detail.disabledKinds}
 			save={(kind) => save({ kind })}
 		/>
-		<Row title="Estado">
-			{#snippet trailing()}<Status
-					tone={c.archived ? 'neutral' : 'ok'}
-					label={c.archived ? ARCHIVED_LABEL : 'Activa'}
-				/>{/snippet}
-		</Row>
 	</Group>
 
 	<IconColorDrawer
@@ -110,14 +140,13 @@
 		sheet="category"
 		can={data.actions}
 		messages={{
-			archive: 'Archivar',
-			archiveTitle: '¿Archivar esta categoría?',
-			archiveBody: 'Deja de aparecer al registrar movimientos. Podés desarchivarla cuando quieras.',
-			unarchive: 'Desarchivar',
-			deleteTitle: '¿Eliminar esta categoría?',
-			deleteBody: 'Esta acción no se puede deshacer.'
+			archive: es.lifecycle.archive,
+			archiveTitle: es.lifecycle.category.archiveTitle,
+			archiveBody: es.lifecycle.category.archiveBody,
+			unarchive: es.lifecycle.unarchive,
+			deleteTitle: es.lifecycle.category.deleteTitle,
+			deleteBody: es.lifecycle.category.deleteBody
 		}}
-		{formError}
 		movementsHref={resolve(`movements?category=${c.id}&all=1`)}
 	/>
 </div>
@@ -127,5 +156,40 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-5);
+	}
+
+	.hero {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--space-2);
+		text-align: center;
+	}
+
+	.hero.archived {
+		opacity: 0.5;
+	}
+
+	.hero > :global(.amount) {
+		align-self: stretch;
+	}
+
+	.name {
+		margin: 0;
+		color: var(--text-muted);
+	}
+
+	.months {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding: var(--space-1);
+		background: var(--surface);
+		border-radius: var(--radius-pill);
+	}
+
+	.month {
+		font-weight: 600;
 	}
 </style>
