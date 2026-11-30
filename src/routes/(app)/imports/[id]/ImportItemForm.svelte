@@ -3,7 +3,12 @@
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Group from '#lib/components/base/Group.svelte';
+	import AccountForm, { type CreatedAccount } from '#lib/components/accounts/AccountForm.svelte';
+	import CategoryPicker from '#lib/components/categories/CategoryPicker.svelte';
+	import type { CreatedCategory } from '#lib/components/categories/CategoryForm.svelte';
+	import FormScreen from '#lib/components/forms/FormScreen.svelte';
 	import FormShell from '#lib/components/forms/FormShell.svelte';
+	import NewCategoryScreen from '../../categories/new/NewCategoryScreen.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import Button from '#lib/components/base/Button.svelte';
 	import OptionPicker from '#lib/components/pickers/OptionPicker.svelte';
@@ -56,9 +61,45 @@
 
 	const isTransfer = $derived(type === 'transfer');
 
+	// Categories and accounts created from the drawer, listed after the server's ones. Nothing is
+	// refreshed while this form is open, so everything typed here stays.
+	let createdCategories = $state<(typeof data.categories)[number][]>([]);
+	let createdAccounts = $state<(typeof data.accounts)[number][]>([]);
+	let categoryOpen = $state(false);
+	let accountOpen = $state(false);
+
+	function categoryCreated(c: CreatedCategory) {
+		createdCategories.push({
+			id: c.id,
+			name: c.name,
+			icon: c.icon,
+			color: c.color,
+			kind: c.kind,
+			archived: false
+		});
+		categoryId = c.id;
+	}
+
+	function accountCreated(id: string, a: CreatedAccount) {
+		accountOpen = false;
+		// Only an account in the item's currency is a valid counter account.
+		if (a.currency !== item.currency) return;
+		createdAccounts.push({
+			id,
+			name: a.name,
+			icon: a.icon,
+			color: a.color,
+			meta: a.currency,
+			currency: a.currency,
+			archived: false
+		});
+		counterId = id;
+	}
+
 	// An import item has no saved category to keep pickable.
+	const allCategories = $derived([...data.categories, ...createdCategories]);
 	const pickableCategories = $derived(
-		isTransfer ? data.categories : categoriesFor(data.categories, type, null)
+		isTransfer ? allCategories : categoriesFor(allCategories, type, null)
 	);
 	$effect(() => {
 		if (categoryId && !pickableCategories.some((c) => c.id === categoryId)) categoryId = '';
@@ -133,7 +174,7 @@
 						name="counterAccountId"
 						legend={item.isCredit ? t.origin : t.destination}
 						title={item.isCredit ? t.pickOrigin : t.pickDestination}
-						items={data.accounts}
+						items={[...data.accounts, ...createdAccounts]}
 						bind:value={counterId}
 						placeholder={t.pick}
 						error={errors.counterAccountId}
@@ -142,8 +183,13 @@
 						{#snippet empty()}
 							<p class="hint pad">
 								{t.needAccount}
-								<a href={resolve('accounts/new')}>{t.createAccount}</a>
 							</p>
+							<Row
+								item={false}
+								title={es.accounts.new}
+								glyph={{ icon: 'plus' }}
+								onclick={() => (accountOpen = true)}
+							/>
 							{#if errors.counterAccountId}<p class="error pad" role="alert">
 									{errors.counterAccountId}
 								</p>{/if}
@@ -152,24 +198,14 @@
 				</li>
 			{:else}
 				<li class:bad={errors.categoryId}>
-					<OptionPicker
-						name="categoryId"
-						legend={t.category}
-						title={t.pickCategory}
+					<CategoryPicker
 						items={pickableCategories}
+						kind={type}
 						bind:value={categoryId}
-						placeholder={t.pick}
 						error={errors.categoryId}
 						errorId="category-error"
-					>
-						{#snippet empty()}
-							<p class="hint pad">
-								{t.noCategories}
-								<a href={resolve('categories/new')}>{t.createCategory}</a>
-							</p>
-							{#if errors.categoryId}<p class="error pad" role="alert">{errors.categoryId}</p>{/if}
-						{/snippet}
-					</OptionPicker>
+						oncreate={() => (categoryOpen = true)}
+					/>
 				</li>
 				{#if data.rules.length && !item.cuotas}
 					<li class:bad={errors.recurringId}>
@@ -208,6 +244,19 @@
 		>
 	</div>
 </div>
+
+<NewCategoryScreen
+	bind:open={categoryOpen}
+	defaultKind={type === 'income' ? 'income' : 'outcome'}
+	oncreated={categoryCreated}
+/>
+
+<FormScreen title={es.accounts.new} bind:open={accountOpen} onclose={() => (accountOpen = false)}>
+	<!-- Rendered only while open, so every opening starts blank. -->
+	{#if accountOpen}
+		<AccountForm initial={{}} onsaved={accountCreated} />
+	{/if}
+</FormScreen>
 
 <style>
 	.review {

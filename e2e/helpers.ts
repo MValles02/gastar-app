@@ -109,7 +109,7 @@ export async function openFilters(page: Page) {
 	return dialog;
 }
 
-/** Chooses `name` in the JS picker dialog opened by the button whose name matches `legend`. */
+/** Chooses `name` in the JS picker dialog (OptionPicker options or CategoryPicker rows) opened by the button whose name matches `legend`. */
 export async function pick(page: Page, legend: string, name: string) {
 	await page.getByRole('button', { name: new RegExp(legend) }).click();
 	// Pickers stack over the drawer they were opened from: the last dialog is the topmost.

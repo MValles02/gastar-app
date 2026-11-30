@@ -1,6 +1,19 @@
 import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
-import { deleteMovements, idByName, login, post, postAction, SEED_EMAIL, unique } from './helpers';
+import { dayHeading } from '../src/lib/server/month';
+import {
+	deleteMovements,
+	idByName,
+	login,
+	post,
+	postAction,
+	SEED_EMAIL,
+	todayInAppTz,
+	unique
+} from './helpers';
+
+/** The heading of a past day's section (the long form: only the current month's days are short). */
+const heading = (ymd: string) => dayHeading(ymd, todayInAppTz(), false);
 
 // Descriptions of movements this spec may have created; removed in afterEach.
 const created: string[] = [];
@@ -53,7 +66,9 @@ test('the day heading totals the day outcomes', async ({ page, baseURL }) => {
 	await page.goto(`/movements?q=${encodeURIComponent(prefix)}&all=1`);
 	await expect(
 		page
-			.locator('section', { has: page.getByRole('heading', { name: 'Jueves 29', exact: true }) })
+			.locator('section', {
+				has: page.getByRole('heading', { name: heading('2024-02-29'), exact: true })
+			})
 			.locator('.day-total')
 	).toContainText('$2');
 });
@@ -61,16 +76,17 @@ test('the day heading totals the day outcomes', async ({ page, baseURL }) => {
 test('a legacy non-midnight row uses its Buenos Aires date everywhere', async ({ page }) => {
 	const list = '/movements?q=Legado&all=1';
 	await page.goto(list);
-	await expect(page.getByRole('heading', { level: 2, name: /^Marzo( de)? 2025$/ })).toBeVisible();
 	await expect(
 		page
-			.locator('section', { has: page.getByRole('heading', { name: 'Viernes 14', exact: true }) })
+			.locator('section', {
+				has: page.getByRole('heading', { name: heading('2025-03-14'), exact: true })
+			})
 			.getByText('Legado fin del día')
 	).toBeVisible();
 	await page.goto(`${list}&from=2025-03-14&to=2025-03-14`);
 	await expect(page.getByText('Legado fin del día')).toBeVisible();
 	await page.goto(`${list}&from=2025-03-15&to=2025-03-15`);
-	await expect(page.getByText('Sin resultados.')).toBeVisible();
+	await expect(page.getByText(es.movements.empty.noResults)).toBeVisible();
 
 	await page.goto(list);
 	await page.getByText('Legado fin del día').click();

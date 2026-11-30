@@ -148,6 +148,13 @@ export async function navigateUp(href: string, { refresh = false } = {}) {
 	pop(first);
 }
 
+/** Goes back one entry when the stack has a previous one, else "up" to `fallback`. */
+export function backOrUp(fallback: string) {
+	if (popping) return;
+	if (index > 0) pop(index - 1);
+	else void navigateUp(fallback);
+}
+
 /** The replace that follows a pop: the pop already animated, so this one does not. */
 function replaceAfterPop(key: string) {
 	transitionNext = 'none';

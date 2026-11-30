@@ -10,7 +10,8 @@
 	 * Labelled text input. `stacked`: the label above a pill capsule (forms, signed-out pages; a
 	 * `password` type adds the show/hide button). `row`: a card row, label at the left and the value
 	 * right-aligned (sits inside the caller's `<li>`). Under the field: the error, else the hint, both
-	 * on `errorId` so the input's `aria-describedby` never changes when an error appears.
+	 * on `errorId` so the input's `aria-describedby` never changes when an error appears. `inline`: one
+	 * pill capsule, the label at the left and the value right-aligned (a `<label for>` still names it).
 	 */
 	let {
 		id,
@@ -41,7 +42,7 @@
 		label: string;
 		value?: string;
 		type?: 'text' | 'email' | 'password';
-		layout?: 'stacked' | 'row';
+		layout?: 'stacked' | 'row' | 'inline';
 		/** Group thousands as the user types (whole-pesos / decimal amounts). */
 		amount?: boolean;
 		/** Muted text before the input (e.g. the currency symbol), so an empty row reads "$ 0". */
@@ -69,6 +70,7 @@
 	let reveal = $state(false);
 
 	const row = $derived(layout === 'row');
+	const inline = $derived(layout === 'inline');
 	const kind = $derived(type === 'password' && reveal ? 'text' : type);
 	const described = $derived(
 		[error || hint ? errorId : '', describedby].filter(Boolean).join(' ') || undefined
@@ -109,6 +111,32 @@
 				/>
 			</label>
 			{#if end}{@render end()}{/if}
+		</div>
+		{@render message()}
+	</div>
+{:else if inline}
+	<div class="field">
+		<div class="capsule">
+			<label class="label inline-label" for={id}>{label}</label>
+			{#if prefix}<span class="prefix-inline">{prefix}</span>{/if}
+			<input
+				{id}
+				{name}
+				{form}
+				type="text"
+				class="value-end"
+				{maxlength}
+				{minlength}
+				{inputmode}
+				{required}
+				{placeholder}
+				autocomplete={autocomplete ?? 'off'}
+				{autocapitalize}
+				bind:value
+				{@attach (node) => (amount ? groupedAmount(node) : undefined)}
+				aria-invalid={bad}
+				aria-describedby={described}
+			/>
 		</div>
 		{@render message()}
 	</div>
@@ -197,6 +225,29 @@
 
 	.capsule input::placeholder {
 		color: var(--text-muted);
+	}
+
+	.inline-label {
+		flex: none;
+		font-size: var(--font-size-base);
+		font-weight: 400;
+		cursor: text;
+	}
+
+	.prefix-inline {
+		flex: none;
+		margin-inline-start: auto;
+		color: var(--text-muted);
+	}
+
+	.capsule input.value-end {
+		text-align: end;
+	}
+
+	.prefix-inline + input.value-end {
+		flex: 0 1 auto;
+		field-sizing: content;
+		min-width: 1ch;
 	}
 
 	/* The icon is small; the ::after grows the hit area to the tap target. */

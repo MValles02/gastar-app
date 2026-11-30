@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { es } from '../src/lib/copy/es';
 import {
 	createAccount,
 	deleteMovements,
@@ -116,7 +117,7 @@ test('account initial balance: ARS whole only and USD keeps cents', async ({ pag
 		await page.getByLabel('Nombre').fill(name);
 		await page.getByRole('radio', { name: currency === 'ARS' ? 'Pesos' : 'Dólares' }).check();
 		await page.getByLabel('Saldo inicial').fill(balance);
-		await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+		await page.getByRole('button', { name: es.accounts.create, exact: true }).click();
 	};
 
 	await create(`ARS cuenta ${Date.now()}`, 'ARS', '100,50');

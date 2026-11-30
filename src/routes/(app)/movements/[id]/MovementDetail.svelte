@@ -8,23 +8,25 @@
 	import { CURRENCY_SYMBOL } from '#lib/money.ts';
 	import { DESCRIPTION_MAX_LENGTH } from '#lib/constants.ts';
 	import { es } from '#lib/copy/es.ts';
-	import { archived, categoriesFor, kindFits, movementNeeds } from '#lib/movement.ts';
-	import { upOnClick } from '#lib/nav-stack.svelte.ts';
+	import { archived, categoriesFor, movementNeeds } from '#lib/movement.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { closeAfterDelete, formScreen } from '#lib/components/forms/form-enhance.ts';
 	import InlineText from '#lib/components/InlineText.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
+	import Glyph from '#lib/components/base/Glyph.svelte';
+	import Group from '#lib/components/base/Group.svelte';
+	import Row from '#lib/components/base/Row.svelte';
+	import CategoryPicker from '#lib/components/categories/CategoryPicker.svelte';
 	import CrossCurrencyRows from '#lib/components/movements/CrossCurrencyRows.svelte';
 	import DatePicker from '#lib/components/pickers/DatePicker.svelte';
 	import OptionPicker from '#lib/components/pickers/OptionPicker.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import type { PageData } from './$types';
 
 	/**
 	 * A movement's detail and edit in one: tapping a field changes it, and every change saves on its own
 	 * (`?/update`) with a Deshacer toast. Lives over the list as a drawer (shallow route) or as the
-	 * full /movements/<id> page (the enclosing FormScreen). A type change that needs a field the movement lacks (category, Hacia,
-	 * Cotización) stays staged until that field is picked, then everything saves in one post.
+	 * full /movements/<id> page (the enclosing FormScreen). An account change that needs a Cotización the
+	 * movement lacks stays staged until the rate is entered, then everything saves in one post.
 	 */
 	let { data }: { data: PageData } = $props();
 
@@ -45,49 +47,39 @@
 		values = r.values;
 	}
 
-	// Changes that wait for a field they need (a type or account change missing its category, Hacia or
-	// Cotización): they are saved together, in one post, once nothing is missing.
+	// Account changes that wait for a Cotización: they are saved together, in one post, once it is entered.
 	let pending = $state<Record<string, string>>({});
-	const typeStaged = $derived('type' in pending);
-	const effType = $derived((pending.type ?? m.type) as Movement['type']);
-	const isTransfer = $derived(effType === 'transfer');
+	const isTransfer = $derived(m.type === 'transfer');
 
 	const accounts = $derived(
 		data.accounts.map((a) => ({ ...a, name: archived(a.name, a.archived), archived: false }))
 	);
 	const categories = $derived(
-		categoriesFor(data.categories, effType, typeStaged ? null : m.categoryId).map((c) => ({
+		categoriesFor(data.categories, m.type, m.categoryId).map((c) => ({
 			...c,
 			name: archived(c.name, c.archived),
 			archived: false
 		}))
 	);
-	// The stored category only carries over to a new type whose kind accepts it.
-	const keptCategory = (type: string) => {
-		const c = data.categories.find((c) => c.id === m.categoryId);
-		return m.categoryId && (type === m.type || (c && kindFits(c.kind, type))) ? m.categoryId : '';
-	};
-	const categoryId = $derived(pending.categoryId ?? keptCategory(effType));
-
-	const typeItems: ComponentProps<typeof OptionPicker>['items'] = [
-		{ id: 'outcome', name: 'Gasto', icon: 'cart', color: null },
-		{ id: 'income', name: 'Ingreso', icon: 'plus', color: null },
-		{ id: 'transfer', name: 'Transferencia', icon: 'transfer', color: null }
-	];
+	const glyph = $derived(
+		isTransfer
+			? ({ icon: 'transfer', tone: 'neutral' } as const)
+			: { category: { icon: m.categoryIcon, color: m.categoryColor } }
+	);
 
 	let errors = $state<Record<string, string>>({});
 	const originId = $derived(pending.accountId ?? m.accountId);
 	const destinationId = $derived(pending.destinationAccountId ?? m.destinationAccountId ?? '');
 	const currencyOf = (id: string) => data.accounts.find((a) => a.id === id)?.currency;
 	const crossCurrency = $derived(
-		movementNeeds(effType, { origin: currencyOf(originId), destination: currencyOf(destinationId) })
+		movementNeeds(m.type, { origin: currencyOf(originId), destination: currencyOf(destinationId) })
 			.rate
 	);
 
 	const path = $derived(resolve(`movements/${m.id}`));
 
 	const ruleItems = $derived([
-		{ id: '', name: 'Ninguno', icon: 'categories', color: null },
+		{ id: '', name: es.movements.none, icon: 'categories', color: null },
 		...rules
 	] as ComponentProps<typeof OptionPicker>['items']);
 	async function linkRule(v: string) {
@@ -105,15 +97,13 @@
 	}
 
 	function save(fields: Record<string, string>) {
-		// A type or transfer account change can drop or add fields: undo restores the whole prior state.
+		// A transfer account change can drop or add fields: undo restores the whole prior state.
 		const touchesAccount = 'accountId' in fields || 'destinationAccountId' in fields;
 		const keys = [
 			...Object.keys(fields),
-			...('type' in fields
-				? ['type', 'accountId', 'destinationAccountId', 'categoryId', 'exchangeRate', 'amount']
-				: isTransfer && touchesAccount
-					? ['accountId', 'destinationAccountId', 'exchangeRate', 'amount']
-					: [])
+			...(isTransfer && touchesAccount
+				? ['accountId', 'destinationAccountId', 'exchangeRate', 'amount']
+				: [])
 		];
 		const previous = Object.fromEntries(keys.map((k) => [k, values[k]]));
 		return autosave<Saved>({
@@ -128,37 +118,26 @@
 		});
 	}
 
-	// What the staged fields still lack before the server can take them (same rules as resolveMovement).
-	function missing(f: Record<string, string>) {
-		const type = f.type ?? m.type;
-		const destination = f.destinationAccountId ?? m.destinationAccountId ?? '';
-		const needs = movementNeeds(type, {
+	// Whether the staged fields still lack the Cotización the server needs (same rules as resolveMovement).
+	function missingRate(f: Record<string, string>) {
+		if (!isTransfer) return false;
+		const needs = movementNeeds(m.type, {
 			origin: currencyOf(f.accountId ?? m.accountId),
-			destination: currencyOf(destination)
+			destination: currencyOf(f.destinationAccountId ?? m.destinationAccountId ?? '')
 		});
-		if (needs.category) {
-			const kept = 'type' in f ? keptCategory(type) : (m.categoryId ?? '');
-			return (f.categoryId ?? kept) ? null : 'category';
-		}
-		if (!destination) return 'destination';
-		return needs.rate && !f.exchangeRate && !m.exchangeRate ? 'rate' : null;
+		return needs.rate && !f.exchangeRate && !m.exchangeRate;
 	}
 
-	// The picker returns focus to its row as it closes: take it back (or open the one that is needed).
+	// The picker returns focus to its row as it closes: take it back (or focus the rate that is needed).
 	// Kept on purpose: the picker drawer (vaul-svelte over bits-ui) hands focus back to its trigger as its
-	// close animation ends, which would take focus from (or close) anything focused or opened sooner. So
-	// the wanted field waits in `wanted` until a picker reports it has finished closing (`runPrompt`).
-	let wanted: string | null = null;
-	let destinationPicker: OptionPicker | undefined = $state();
-	let categoryPicker: OptionPicker | undefined = $state();
+	// close animation ends, which would take focus from anything focused sooner. So the wanted rate
+	// waits in `wantsRate` until a picker reports it has finished closing (`runPrompt`).
+	let wantsRate = false;
 	let rateRows: CrossCurrencyRows | undefined = $state();
-	const prompt = (what: string) => (wanted = what);
 	function runPrompt() {
-		const what = wanted;
-		wanted = null;
-		if (what === 'rate') rateRows?.focus();
-		else if (what === 'destination') void destinationPicker?.openSheet();
-		else if (what === 'category') void categoryPicker?.openSheet();
+		if (!wantsRate) return;
+		wantsRate = false;
+		rateRows?.focus();
 	}
 	/** Edits that do not go through a picker have no drawer to wait for. */
 	const commitThenPrompt = async (extra: Record<string, string>) => {
@@ -167,148 +146,116 @@
 		return r;
 	};
 
-	/** Saves the staged fields plus `extra` in one post, or keeps them staged while something is missing. */
+	/** Saves the staged fields plus `extra` in one post, or keeps them staged while the rate is missing. */
 	async function commit(extra: Record<string, string>) {
 		const fields = { ...pending, ...extra };
-		const what = missing(fields);
-		if (!what) return save(fields);
+		if (!missingRate(fields)) return save(fields);
 		Object.assign(pending, extra);
-		if (what === 'category') errors.categoryId = es.movements.errors.category;
-		if (what === 'destination') errors.destinationAccountId = es.movements.errors.destination;
-		prompt(what);
+		wantsRate = true;
 		return null;
 	}
 
 	async function saveField(key: string, value: string) {
-		if (value === (pending[key] ?? (typeStaged ? undefined : values[key]))) return;
+		if (value === (pending[key] ?? values[key])) return;
 		errors[key] = (await commit({ [key]: value })) ?? '';
 	}
 
 	async function saveAccount(key: 'accountId' | 'destinationAccountId', id: string) {
 		if (id === (pending[key] ?? values[key])) return;
-		if (id === values[key] && !typeStaged) {
+		if (id === values[key]) {
 			delete pending[key];
 			return;
 		}
 		errors[key] = (await commit({ [key]: id })) ?? '';
 	}
 
-	async function selectType(next: string) {
-		if (next === effType) return;
-		pending = {};
-		errors = {};
-		if (next === m.type) return;
-		await commit({ type: next });
-	}
-
 	const needsRate = $derived(crossCurrency && !m.exchangeRate && !pending.exchangeRate);
-	// Closing with a change still waiting for a field drops it: say so.
+	// Closing with a change still waiting for the rate drops it: say so.
 	$effect(() => () => {
-		const p = untrack(() => pending);
-		if ('type' in p) toast.error('No se guardó el cambio de tipo.');
-		else if (Object.keys(p).length) toast.error('No se guardó el cambio de cuenta.');
+		if (Object.keys(untrack(() => pending)).length) toast.error(es.movements.toasts.accountFailed);
 	});
 
 	const saveRate = (next: string) => commitThenPrompt({ exchangeRate: next });
 
+	let deleteOpen = $state(false);
 	/** Drawer: the delete's answer (the page follows its redirect to the list). */
-	const deleted = closeAfterDelete(
-		onclose,
-		() => (errors.delete = 'No se pudo eliminar el movimiento.')
-	);
+	const deleted = closeAfterDelete(onclose, () => (errors.delete = es.movements.delete.failed));
 </script>
 
-{#snippet empty()}<p class="hint">Todavía no hay opciones.</p>{/snippet}
+{#snippet empty()}<p class="hint">{es.movements.noOptions}</p>{/snippet}
 
 <div class="detail" class:drawer>
 	<div class="top">
-		<fieldset class="lock" disabled={typeStaged}>
-			<h2 class="description">
+		<Glyph size="hero" {...glyph} />
+		<p class="description">{m.description}</p>
+		<div class="amount">
+			<InlineText
+				label={es.ui.amount}
+				inputmode="decimal"
+				prefix={CURRENCY_SYMBOL[m.accountCurrency]}
+				value={values.amount}
+				onsave={(next) => commitThenPrompt({ amount: next })}
+			>
+				{#snippet display()}
+					<Amount
+						cents={m.amount}
+						currency={m.accountCurrency}
+						tone={m.type === 'income' ? 'income' : m.type === 'outcome' ? 'expense' : 'neutral'}
+					/>
+				{/snippet}
+			</InlineText>
+		</div>
+	</div>
+
+	<Group>
+		<Row title={es.movements.description}>
+			{#snippet trailing()}
 				<InlineText
-					label="Descripción"
+					label={es.movements.description}
 					value={values.description}
 					maxlength={DESCRIPTION_MAX_LENGTH}
 					onsave={(next) => commitThenPrompt({ description: next })}
 				>
 					{#snippet display()}{m.description}{/snippet}
 				</InlineText>
-			</h2>
-			<div class="amount {effType}">
-				<InlineText
-					label="Monto"
-					inputmode="decimal"
-					prefix={CURRENCY_SYMBOL[m.accountCurrency]}
-					value={values.amount}
-					onsave={(next) => commitThenPrompt({ amount: next })}
-				>
-					{#snippet display()}
-						<Amount
-							cents={m.amount}
-							currency={m.accountCurrency}
-							tone={effType === 'income' ? 'income' : effType === 'outcome' ? 'expense' : 'neutral'}
-						/>
-					{/snippet}
-				</InlineText>
-			</div>
-		</fieldset>
-	</div>
-
-	<ul class="card">
+			{/snippet}
+		</Row>
+		{#if !isTransfer}
+			<li>
+				<CategoryPicker
+					items={categories}
+					kind={m.type}
+					bind:value={() => m.categoryId ?? '', (v) => void saveField('categoryId', v)}
+					error={errors.categoryId}
+					errorId="category-error"
+				/>
+			</li>
+		{/if}
 		<li>
 			<OptionPicker
-				name="type"
-				legend="Tipo"
-				title="Tipo"
-				items={typeItems}
-				bind:value={() => effType, (v) => void selectType(v)}
-				placeholder="Elegir"
+				name="accountId"
+				legend={isTransfer ? es.movements.from : es.ui.account}
+				title={isTransfer ? es.movements.from : es.ui.account}
+				items={accounts}
+				bind:value={() => originId, (v) => void saveAccount('accountId', v)}
 				onclosed={runPrompt}
+				placeholder={es.movements.choose}
+				error={errors.accountId}
+				errorId="account-error"
 				{empty}
 			/>
-		</li>
-		<li>
-			<fieldset class="lock" disabled={typeStaged}>
-				<DatePicker
-					presets
-					name="occurredAt"
-					label="Fecha"
-					min={MIN_DAY}
-					bind:value={() => values.occurredAt, (v) => void saveField('occurredAt', v)}
-					plain
-					onclosed={runPrompt}
-					error={errors.occurredAt}
-					errorId="date-error"
-				/>
-			</fieldset>
-		</li>
-		<li>
-			<fieldset class="lock" disabled={typeStaged}>
-				<OptionPicker
-					name="accountId"
-					legend={isTransfer ? 'Desde' : 'Cuenta'}
-					title={isTransfer ? 'Desde' : 'Cuenta'}
-					items={accounts}
-					bind:value={() => originId, (v) => void saveAccount('accountId', v)}
-					onclosed={runPrompt}
-					placeholder="Elegir"
-					error={errors.accountId}
-					errorId="account-error"
-					{empty}
-				/>
-			</fieldset>
 		</li>
 		{#if isTransfer}
 			<li>
 				<OptionPicker
-					bind:this={destinationPicker}
 					name="destinationAccountId"
-					legend="Hacia"
-					title="Hacia"
+					legend={es.movements.to}
+					title={es.movements.to}
 					items={accounts}
 					bind:value={() => destinationId, (v) => void saveAccount('destinationAccountId', v)}
 					excludeId={originId}
 					onclosed={runPrompt}
-					placeholder="Elegir"
+					placeholder={es.movements.choose}
 					error={errors.destinationAccountId}
 					errorId="destination-error"
 					{empty}
@@ -326,69 +273,57 @@
 					converted={m.destinationAmount !== null &&
 					m.destinationCurrency &&
 					!pending.accountId &&
-					!pending.destinationAccountId &&
-					!typeStaged
+					!pending.destinationAccountId
 						? { cents: m.destinationAmount, currency: m.destinationCurrency }
 						: null}
 					destinationFirst
 				/>
 			{/if}
-		{:else}
+		{/if}
+		<li>
+			<DatePicker
+				presets
+				name="occurredAt"
+				label={es.movements.date}
+				min={MIN_DAY}
+				bind:value={() => values.occurredAt, (v) => void saveField('occurredAt', v)}
+				plain
+				onclosed={runPrompt}
+				error={errors.occurredAt}
+				errorId="date-error"
+			/>
+		</li>
+		{#if !isTransfer && (rules.length || m.recurringId)}
 			<li>
 				<OptionPicker
-					bind:this={categoryPicker}
-					name="categoryId"
-					legend="Categoría"
-					title="Categoría"
-					items={categories}
-					bind:value={() => categoryId, (v) => void saveField('categoryId', v)}
-					onclosed={runPrompt}
-					placeholder="Elegir"
-					error={errors.categoryId}
-					errorId="category-error"
+					name="recurringId"
+					legend={es.movements.pagoFijo[m.type === 'income' ? 'income' : 'outcome']}
+					title={es.movements.pagoFijo[m.type === 'income' ? 'income' : 'outcome']}
+					items={ruleItems}
+					bind:value={() => m.recurringId ?? '', (v) => void linkRule(v)}
+					placeholder={es.movements.none}
+					error={errors.recurringId}
+					errorId="rule-error"
 					{empty}
 				/>
 			</li>
-			{#if !typeStaged && (rules.length || m.recurringId)}
-				<li>
-					<OptionPicker
-						name="recurringId"
-						legend={effType === 'income' ? 'Ingreso fijo' : 'Pago fijo'}
-						title={effType === 'income' ? 'Ingreso fijo' : 'Pago fijo'}
-						items={ruleItems}
-						bind:value={() => m.recurringId ?? '', (v) => void linkRule(v)}
-						placeholder="Ninguno"
-						error={errors.recurringId}
-						errorId="rule-error"
-						{empty}
-					/>
-				</li>
-			{/if}
 		{/if}
-	</ul>
+	</Group>
 
 	{#if errors.delete}<p class="error" role="alert" in:appear>{errors.delete}</p>{/if}
-	<div class="actions">
-		<ConfirmDialog
-			triggerLabel="Eliminar"
-			triggerVariant="destructive"
-			triggerClass="w-full"
-			title="¿Eliminar este movimiento?"
-			confirmLabel="Eliminar"
-			action="{path}?/delete"
-			closeOnFailure={drawer}
-			ondone={drawer ? deleted : undefined}
-		>
-			Esta acción no se puede deshacer.
-		</ConfirmDialog>
-		{#if drawer}
-			<Button class="w-full" onclick={() => onclose?.()}>Listo</Button>
-		{:else}
-			<Button class="w-full" href={resolve('movements')} onclick={upOnClick('/movements')}
-				>Listo</Button
-			>
-		{/if}
-	</div>
+	<Group>
+		<Row danger title={es.movements.delete.action} onclick={() => (deleteOpen = true)} />
+	</Group>
+	<ConfirmDialog
+		bind:open={deleteOpen}
+		title={es.movements.delete.title}
+		confirmLabel={es.movements.delete.action}
+		action="{path}?/delete"
+		closeOnFailure={drawer}
+		ondone={drawer ? deleted : undefined}
+	>
+		{es.movements.delete.body}
+	</ConfirmDialog>
 </div>
 
 <style>
@@ -415,9 +350,8 @@
 	.description {
 		margin: 0;
 		max-width: 100%;
-		font-size: var(--font-size-lg);
-		font-weight: 600;
-		line-height: 1.3;
+		overflow-wrap: anywhere;
+		color: var(--text-muted);
 	}
 
 	.amount {
@@ -426,29 +360,6 @@
 		font-size: var(--font-size-hero);
 		font-weight: 500;
 		font-variant-numeric: tabular-nums;
-	}
-
-	.amount.outcome {
-		color: var(--negative);
-	}
-
-	.amount.income {
-		color: var(--positive);
-	}
-
-	.amount.transfer {
-		color: var(--transfer);
-	}
-
-	.card {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		overflow: hidden;
-		background: var(--surface);
-		border: 1px solid var(--card-edge);
-		border-radius: var(--radius-card);
-		box-shadow: var(--shadow-1);
 	}
 
 	/* The currency symbol stays while the amount is edited, smaller and muted like the read state. */
@@ -465,14 +376,5 @@
 	.error {
 		color: var(--negative);
 		font-size: var(--font-size-sm);
-	}
-
-	.actions {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--space-3);
-	}
-	.lock {
-		display: contents;
 	}
 </style>

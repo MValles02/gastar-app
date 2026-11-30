@@ -129,7 +129,7 @@ test.describe('account changes', () => {
 		await gotoHydrated(page, '/accounts/new');
 		await page.getByLabel('Nombre').fill('Cuenta borrar');
 		await page.getByLabel('Saldo inicial').fill('1.000');
-		await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+		await page.getByRole('button', { name: es.accounts.create, exact: true }).click();
 		await expect(page.getByRole('dialog')).toBeHidden();
 		await expect(page).toHaveURL(/\/accounts$/);
 		await gotoHydrated(page, '/categories/new');
