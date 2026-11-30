@@ -3,7 +3,7 @@
 	import { es } from '#lib/copy/es.ts';
 	import { markReplace } from '#lib/nav-stack.svelte.ts';
 
-	/** "‹ Mes ›" stepper; `nextHref` is null on the current month, which disables the forward arrow. */
+	/** Capsule "‹ Mes ›"; `nextHref` is null on the current month, which disables the forward arrow. */
 	let { label, prevHref, nextHref }: { label: string; prevHref: string; nextHref: string | null } =
 		$props();
 </script>
@@ -34,13 +34,19 @@
 
 <style>
 	.nav {
-		display: flex;
+		display: inline-flex;
 		align-items: center;
-		justify-content: space-between;
+		gap: var(--space-1);
+		padding: var(--space-1);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-pill);
+		background: var(--surface);
 	}
 
 	.month-label {
-		font-size: var(--font-size-base);
+		min-width: 6rem;
+		text-align: center;
+		font-size: var(--font-size-sm);
 		font-weight: 600;
 	}
 </style>

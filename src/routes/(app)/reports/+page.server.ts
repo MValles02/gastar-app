@@ -12,5 +12,5 @@ export const load: PageServerLoad = async ({ locals, cookies, url }) => {
 	const ym = monthParam(url, { clamp: true }, now);
 	const nav = monthNav(ym, now);
 
-	return { currency, nav, ...(await reportView(userId, currency, ym, now)) };
+	return { currency, nav, ...(await reportView(userId, currency, ym)) };
 };
