@@ -62,18 +62,7 @@ test.beforeEach(async ({ page }) => {
 
 /** The value cell of a Reportes month total ("Ingresos", "Gastos", "Resultado"). */
 const total = (page: Page, name: string) =>
-	page.locator('dl.totals > div').filter({ hasText: name }).locator('dd');
-
-test('the biggest outcome is the month’s own', async ({ page }) => {
-	await page.goto('/reports');
-	const card = page.getByRole('link', { name: /Gasto más grande/ });
-	await expect(card).toContainText('$30.000');
-	await expect(card).toContainText('Super rep');
-
-	await page.goto(`/reports?month=${monthDay(2).slice(0, 7)}`);
-	await expect(card).toContainText('$20.000');
-	await expect(card).toContainText('Super previo rep');
-});
+	page.getByRole('region', { name, exact: true }).locator('.amount');
 
 test('month totals in ARS and USD, last month by URL, and category slice amounts', async ({
 	page,

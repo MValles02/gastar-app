@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { es } from '../src/lib/copy/es';
 import {
 	deleteMovements,
 	deleteRules,
@@ -56,8 +57,9 @@ test('Repetir todos los meses creates the rule and a movement linked to it', asy
 		await page.goto('/plan');
 		const row = rule(page, description);
 		await expect(row).toHaveCount(1);
-		await expect(row).toContainText('Pagado');
-		await expect(row).toContainText(`Día ${Number(todayInAppTz().slice(8, 10))}`);
+		await expect(row).toContainText(
+			es.plan.recurring.due.outcome(Number(todayInAppTz().slice(8, 10)))
+		);
 		expect(await movementCount(page, description)).toBe(1);
 	} finally {
 		await cleanup(page, baseURL!, description);

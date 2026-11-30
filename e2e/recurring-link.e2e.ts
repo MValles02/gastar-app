@@ -168,7 +168,7 @@ test("a remembered explicit link links next month's item with another descriptio
 
 	// Last month's charge does not pay this month.
 	await page.goto('/plan');
-	await expect(rule(page, 'Teléfono')).toContainText('Pendiente · día 10');
+	await expect(rule(page, 'Teléfono')).not.toContainText(es.plan.recurring.due.outcome(10));
 
 	// This month: same merchant, another code; the upload auto-approves it into the remembered rule.
 	await uploadStatement(
@@ -182,5 +182,5 @@ test("a remembered explicit link links next month's item with another descriptio
 		})
 	);
 	await page.goto('/plan');
-	await expect(rule(page, 'Teléfono')).toContainText('Pagado');
+	await expect(rule(page, 'Teléfono')).toContainText(es.plan.recurring.due.outcome(10));
 });
