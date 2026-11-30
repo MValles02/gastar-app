@@ -127,14 +127,13 @@ async function withOutcome(
 async function figures(page: Page) {
 	// Server-rendered, so no hydration wait: keeps the window in which a transient movement exists short.
 	await page.goto('/plan');
-	const dl = page.locator('dl.figures');
-	const terms = await dl.locator('dt').allInnerTexts();
-	const values = await dl.locator('dd').allInnerTexts();
 	const out: Record<string, number> = {};
 	// Savings, pending fixed payments and spent show a minus; the equation uses their magnitudes.
-	terms.forEach(
-		(t, i) => (out[t.replace(/\s*›$/, '').trim()] = Number(values[i].replace(/\D/g, '')))
-	);
+	for (const tile of await page.locator('.figures .tile').all()) {
+		const label = ((await tile.locator('p').first().textContent()) ?? '').trim();
+		const amount = tile.locator('.amount');
+		if (await amount.count()) out[label] = Number((await amount.innerText()).replace(/\D/g, ''));
+	}
 	// Disponible is the hero amount of the summary card (signed).
 	const hero = await page
 		.getByRole('region', { name: /^Disponible$/ })
@@ -300,43 +299,22 @@ test.describe('as another user', () => {
 		await page.context().addCookies(cookies);
 	});
 
-	test('the plan counts USD in pesos at the last purchase rate; a manual rate overrides it', async ({
-		page,
-		baseURL
-	}) => {
+	test('the plan counts USD in pesos at the last purchase rate', async ({ page, baseURL }) => {
 		const ruleRow = page.locator('.rule', { hasText: 'Regla ajena' });
-		try {
-			await page.goto('/plan');
-			await expect(ruleRow).toContainText('≈ $50.000');
+		await page.goto('/plan');
+		await expect(ruleRow).toContainText('≈ $50.000');
 
-			const before = await figures(page);
-			await withOutcome(
-				page,
-				baseURL!,
-				{ amount: '10,00', account: 'Otra cuenta', currency: 'USD' },
-				async () => {
-					const after = await figures(page);
-					expect(after['Disponible']).toBe(before['Disponible'] - 10_000);
-					expect(after['Gastado']).toBe(before['Gastado'] + 10_000);
-				}
-			);
-
-			await gotoHydrated(page, '/plan');
-			await page.getByRole('link', { name: /^Cotización:/ }).click();
-			const drawer = page.getByRole('dialog', { name: 'Cotización del plan' });
-			await drawer.getByLabel('Monto').fill('1.200');
-			await drawer.getByRole('button', { name: 'Guardar', exact: true }).click();
-			await expect(ruleRow).toContainText('≈ $60.000');
-
-			await page.getByRole('link', { name: /^Cotización:/ }).click();
-			await page
-				.getByRole('dialog', { name: 'Cotización del plan' })
-				.getByRole('button', { name: 'Usar la última compra' })
-				.click();
-			await expect(ruleRow).toContainText('≈ $50.000');
-		} finally {
-			await post(page, baseURL!, '/plan/rate?/auto', {});
-		}
+		const before = await figures(page);
+		await withOutcome(
+			page,
+			baseURL!,
+			{ amount: '10,00', account: 'Otra cuenta', currency: 'USD' },
+			async () => {
+				const after = await figures(page);
+				expect(after['Disponible']).toBe(before['Disponible'] - 10_000);
+				expect(after['Gastado']).toBe(before['Gastado'] + 10_000);
+			}
+		);
 	});
 
 	test('paying a fixed payment moves it from Pendientes to Gastado; paying more lowers Disponible', async ({

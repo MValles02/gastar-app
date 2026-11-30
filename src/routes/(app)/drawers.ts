@@ -12,7 +12,6 @@ export const drawers = {
 	newRule: () => import('./plan/recurring/new/NewRuleScreen.svelte'),
 	limit: () => import('./plan/limits/[categoryId]/LimitScreen.svelte'),
 	newLimit: () => import('./plan/limits/new/NewLimitScreen.svelte'),
-	rate: () => import('./plan/rate/RateScreen.svelte'),
 	savings: () => import('./plan/savings/SavingsScreen.svelte'),
 	account: () => import('./accounts/[id]/AccountScreen.svelte'),
 	newAccount: () => import('./accounts/new/NewAccountScreen.svelte'),

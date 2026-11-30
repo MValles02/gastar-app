@@ -147,8 +147,20 @@ const accounts = {
 } as const;
 
 const categories = {
+	title: 'Categorías',
 	picker: 'Categoría',
 	new: 'Nueva categoría',
+	backToProfile: 'Volver al perfil',
+	/** Field label and accessible name of the list's search ("Buscar" is the visible default). */
+	search: 'Buscar categoría',
+	all: 'Todas',
+	bothCurrencies: 'Ambas',
+	noun: ['categoría', 'categorías'] as const,
+	create: 'Crear categoría',
+	empty: 'Todavía no tenés categorías. Creá la primera para clasificar tus movimientos.',
+	noMatch: 'No hay categorías que coincidan con la búsqueda.',
+	/** The detail's hero. */
+	hero: { label: 'Resumen del mes', empty: 'Sin movimientos en este mes.' },
 	/** Sentence case: SectionLabel uppercases. */
 	groups: { outcome: 'Gastos', income: 'Ingresos', both: 'Ambos' },
 	kind: {
@@ -169,18 +181,93 @@ const categories = {
 } as const;
 
 const plan = {
+	title: 'Plan',
+	saved: 'Plan guardado.',
+	noAccounts: 'No tenés cuentas.',
+	createAccount: 'Crear cuenta',
+	available: 'Disponible',
+	income: 'Ingresos',
+	bills: 'Pagos fijos',
+	spent: 'Gastado',
+	/** The dollar tile: the last purchase rate. */
+	dollar: 'Dólar',
+	/** The note when USD items exist but there is no rate to convert them. */
+	missingRate: 'Sin cotización: lo que está en dólares no se suma a los totales.',
+	noPlan: {
+		ended: (monthName: string) => `Tu plan de ${monthName} terminó.`,
+		title: 'Sin plan',
+		create: 'Crear plan'
+	},
+	delete: {
+		action: 'Eliminar plan',
+		title: '¿Eliminar este plan?',
+		confirm: 'Eliminar',
+		body: 'Se borran el plan y sus límites. Tus ingresos y pagos fijos se mantienen.'
+	},
 	errors: {
 		limitNotFound: 'Límite no encontrado.',
 		recurringNotFound: 'Movimiento fijo no encontrado.'
 	},
+	savings: {
+		title: 'Ahorro',
+		drawerTitle: (monthName: string) => `Ahorro de ${monthName}`,
+		/** The drawer's unit switch. */
+		amount: 'Monto',
+		percent: '% del ingreso'
+	},
 	limits: {
+		title: 'Límites',
+		/** The detail's amount row. */
+		limit: 'Límite',
+		new: 'Nuevo límite',
 		meterLabel: (name: string) => `Límite de ${name}`,
 		meterValue: (spent: string, limit: string) => `${spent} de ${limit}`,
-		empty: 'Sin límites.'
+		empty: 'Sin límites.',
+		/** The detail's "de {limit}" line; the amount arrives formatted. */
+		of: (limit: FormattedAmount) => `de ${limit}`,
+		amountLabel: 'Monto del límite',
+		/** "Usar promedio · $1.500"; the amount arrives formatted. */
+		useAverage: (amount: FormattedAmount) => `Usar promedio · ${amount}`,
+		pickCategory: 'Elegí la categoría',
+		pick: 'Elegir',
+		allUsed: 'Todas tus categorías de gasto ya tienen un límite.',
+		delete: {
+			title: '¿Eliminar este límite?',
+			body: 'Esta acción no se puede deshacer.',
+			failed: 'No se pudo eliminar el límite.'
+		}
 	},
 	recurring: {
 		noRate: 'Sin cotización',
-		meta: (day: number, detail: string) => `Día ${day} · ${detail}`
+		meta: (day: number, detail: string) => `Día ${day} · ${detail}`,
+		incomeTitle: 'Ingresos fijos',
+		outcomeTitle: 'Pagos fijos',
+		inactiveTitle: 'Inactivos',
+		noIncomes: 'Sin ingresos fijos.',
+		noOutcomes: 'Sin pagos fijos.',
+		newIncome: 'Nuevo ingreso fijo',
+		newOutcome: 'Nuevo pago fijo',
+		/** A rule's state this month, with its due day. */
+		due: {
+			income: (day: number) => `Cobrado · día ${day}`,
+			outcome: (day: number) => `Pagado · día ${day}`,
+			pending: (day: number) => `Pendiente · día ${day}`
+		},
+		backToPlan: 'Volver al plan',
+		fixedIncome: 'Ingreso fijo',
+		fixedOutcome: 'Pago fijo',
+		/** The form's type switch. */
+		typeOutcome: 'Pago',
+		typeIncome: 'Ingreso',
+		placeholderOutcome: 'Ej.: Alquiler',
+		pickAccount: 'Elegí la cuenta',
+		pickCategory: 'Elegí la categoría',
+		noAccounts: 'Todavía no tenés cuentas.',
+		noCategories: 'Todavía no tenés categorías.',
+		noOptions: 'Todavía no hay opciones.',
+		previous: (amount: FormattedAmount) => `Antes ${amount}`,
+		lastInstallment: 'Última cuota',
+		deactivated: 'Desactivado'
 	}
 } as const;
 
@@ -369,7 +456,25 @@ const lifecycle = {
 	unarchive: 'Desarchivar',
 	delete: 'Eliminar',
 	error: 'No se pudo guardar el cambio.',
-	deleteError: 'No se pudo eliminar.'
+	deleteError: 'No se pudo eliminar.',
+	category: {
+		archiveTitle: '¿Archivar esta categoría?',
+		archiveBody: 'Deja de aparecer al registrar movimientos. Podés desarchivarla cuando quieras.',
+		deleteTitle: '¿Eliminar esta categoría?',
+		deleteBody: 'Esta acción no se puede deshacer.'
+	},
+	/** A recurring rule: `noun` is "ingreso" or "pago". */
+	rule: {
+		noun: { income: 'ingreso', outcome: 'pago' },
+		archive: 'Desactivar',
+		unarchive: 'Activar',
+		archiveTitle: (noun: string) => `¿Desactivar este ${noun} fijo?`,
+		archiveBody: 'Podés activarlo de nuevo cuando quieras.',
+		deleteTitle: (noun: string) => `¿Eliminar este ${noun} fijo?`,
+		deleteBody: 'Los movimientos ya registrados se mantienen.',
+		cannotRegisterAccount: 'No cuenta en el plan mientras la cuenta esté archivada.',
+		cannotRegisterCategory: 'No cuenta en el plan mientras la categoría esté archivada.'
+	}
 } as const;
 
 /** Shared UI chrome (bases, headers, sheets). */
@@ -453,7 +558,21 @@ export const es = {
 	accounts,
 	categories,
 	plan,
-	reports: {},
+	reports: {
+		title: 'Reportes',
+		totals: 'Totales del mes',
+		result: 'Resultado',
+		income: 'Ingresos',
+		outcome: 'Gastos',
+		last6: 'Últimos 6 meses',
+		byCategory: 'Por categoría',
+		noExpenses: 'No hay gastos.',
+		noAccounts: (currencyName: string) => `No tenés cuentas en ${currencyName}.`,
+		noMovements: (currencyName: string) => `Sin movimientos en ${currencyName}.`,
+		/** A bar's accessible name; amounts arrive formatted. */
+		barLabel: (label: string, income: FormattedAmount, outcome: FormattedAmount) =>
+			`${label}: ingresos ${income}, gastos ${outcome}`
+	},
 	notifications,
 	imports,
 	profile,

@@ -16,7 +16,9 @@
 		id = 'amount',
 		autofocus = false,
 		tone,
-		look = 'plain'
+		look = 'plain',
+		prefix,
+		inputmode
 	}: {
 		value: string;
 		currency?: Currency;
@@ -27,6 +29,9 @@
 		/** Colour of the digits by movement type; defaults to the text colour. */
 		tone?: 'income' | 'expense' | 'neutral';
 		look?: 'plain' | 'capsule';
+		/** The text before the digits; defaults to the currency symbol, `null` shows none (a percentage). */
+		prefix?: string | null;
+		inputmode?: 'numeric' | 'decimal';
 	} = $props();
 </script>
 
@@ -38,14 +43,16 @@
 		data-tone={tone}
 	>
 		<span class="visually-hidden">{es.ui.amount}</span>
-		<span class="currency">{CURRENCY_SYMBOL[currency ?? DEFAULT_CURRENCY]}</span>
+		{#if prefix !== null}<span class="currency"
+				>{prefix ?? CURRENCY_SYMBOL[currency ?? DEFAULT_CURRENCY]}</span
+			>{/if}
 		<!-- svelte-ignore a11y_autofocus -->
 		<input
 			{id}
 			{name}
 			class="amount-input"
 			type="text"
-			inputmode={currency === 'USD' ? 'decimal' : 'numeric'}
+			inputmode={inputmode ?? (currency === 'USD' ? 'decimal' : 'numeric')}
 			placeholder={currency === 'USD' ? '0,00' : '0'}
 			autocomplete="off"
 			{autofocus}

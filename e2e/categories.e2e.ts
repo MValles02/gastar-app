@@ -94,7 +94,7 @@ test('a category with movements can only widen to Ambos, also server-side; the c
 		await expect(page.getByText('Movimiento guardado.')).toBeVisible();
 
 		await gotoHydrated(page, href);
-		await page.getByRole('button', { name: /^Se usa para/ }).click();
+		await page.getByRole('button', { name: new RegExp('^' + es.ui.type) }).click();
 		// The kind picker stacks over the category drawer: the last dialog is the topmost.
 		const dialog = page.getByRole('dialog').last();
 		await expect(dialog.getByRole('button', { name: /^Ingresos/ })).toBeDisabled();
@@ -112,16 +112,20 @@ test('a category with movements can only widen to Ambos, also server-side; the c
 		expect(body.type).toBe('failure');
 		expect(body.data).toContain(LOCKED);
 
-		await page.getByRole('button', { name: /^Se usa para/ }).click();
+		await page.getByRole('button', { name: new RegExp('^' + es.ui.type) }).click();
 		await dialog.getByRole('button', { name: /^Ambos/ }).click();
 		await expect(page.getByText('Cambio guardado.')).toBeVisible();
 		await gotoHydrated(page, href);
-		await expect(page.getByRole('button', { name: /^Se usa para/ })).toContainText('Ambos');
-		await page.getByRole('button', { name: /^Se usa para/ }).click();
+		await expect(page.getByRole('button', { name: new RegExp('^' + es.ui.type) })).toContainText(
+			'Ambos'
+		);
+		await page.getByRole('button', { name: new RegExp('^' + es.ui.type) }).click();
 		await dialog.getByRole('button', { name: /^Gastos/ }).click();
 		await expect(page.getByText('Cambio guardado.')).toBeVisible();
 		await page.getByRole('button', { name: 'Deshacer' }).first().click();
-		await expect(page.getByRole('button', { name: /^Se usa para/ })).toContainText('Ambos');
+		await expect(page.getByRole('button', { name: new RegExp('^' + es.ui.type) })).toContainText(
+			'Ambos'
+		);
 	} finally {
 		await deleteMovements(page, baseURL!, description);
 		await postDelete(page, baseURL!, href);

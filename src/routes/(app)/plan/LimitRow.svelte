@@ -19,21 +19,24 @@
 		currency: Currency;
 		spent: number;
 		over: boolean;
+		fast: boolean;
 	};
 
 	/**
 	 * One category limit as Inicio's category rows: glyph, name, then % of the limit (muted) and what was
-	 * spent inline, the meter below; over the limit the % and the meter turn red. Outside the wizard a
+	 * spent inline, the meter below; the % and the meter follow the limit's tone (red over it, amber
+	 * when spending fast). Outside the wizard a
 	 * click opens the limit's drawer over the screen; in the wizard (`wizard` step) the row links to the page.
 	 */
 	let { l, wizard }: { l: Limit; wizard?: number } = $props();
 
 	const pct = $derived(limitPercent(l.spent, l.amount));
+	const tone = $derived(l.over ? 'expense' : l.fast ? 'warning' : toneOf(l.color));
 </script>
 
 {#snippet trailing()}
 	<span class="inline"
-		><span class="pct" class:over={l.over}>{pct}%</span><Amount
+		><span class="pct" data-tone={tone}>{pct}%</span><Amount
 			cents={l.spent}
 			currency={l.currency}
 		/></span
@@ -43,7 +46,7 @@
 {#snippet footer()}
 	<Meter
 		percent={Math.min(100, pct)}
-		tone={l.over ? 'expense' : toneOf(l.color)}
+		{tone}
 		label={es.plan.limits.meterLabel(l.name)}
 		valueText={es.plan.limits.meterValue(
 			formatMoney(l.spent, l.currency),
@@ -73,12 +76,7 @@
 
 	.pct {
 		font-size: var(--font-size-sm);
-		font-weight: 400;
-		color: var(--text-muted);
-	}
-
-	.pct.over {
-		color: var(--negative);
-		font-weight: 600;
+		font-weight: 500;
+		color: var(--tone);
 	}
 </style>

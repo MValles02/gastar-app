@@ -15,7 +15,6 @@ export const DRAWER_ROUTES = {
 	newRule: { route: '/(app)/plan/recurring/new', parent: '/(app)/plan' },
 	limit: { route: '/(app)/plan/limits/[categoryId]', parent: '/(app)/plan' },
 	newLimit: { route: '/(app)/plan/limits/new', parent: '/(app)/plan' },
-	rate: { route: '/(app)/plan/rate', parent: '/(app)/plan' },
 	savings: { route: '/(app)/plan/savings', parent: '/(app)/plan' },
 	account: { route: '/(app)/accounts/[id]', parent: '/(app)/accounts' },
 	newAccount: { route: '/(app)/accounts/new', parent: '/(app)/accounts' },

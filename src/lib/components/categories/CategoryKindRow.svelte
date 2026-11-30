@@ -6,7 +6,7 @@
 	import OptionList from '#lib/components/pickers/OptionList.svelte';
 
 	/**
-	 * A category's "Se usa para" row and its sheet (the picker list, opened from a detail row): `kind`
+	 * A category's "Tipo" row and its sheet (the picker list, opened from a detail row): `kind`
 	 * ('' for both); a kind in `disabled` can't be picked; `save` stores a pick and returns its error.
 	 */
 	let {
@@ -36,14 +36,7 @@
 
 {#snippet trailing()}{kindLabel}{/snippet}
 
-<Row
-	title={es.categories.kind.title}
-	onclick={() => (open = true)}
-	haspopup
-	chevron
-	{error}
-	{trailing}
-/>
+<Row title={es.ui.type} onclick={() => (open = true)} haspopup chevron {error} {trailing} />
 
 <Sheet title={es.categories.kind.title} bind:open>
 	<OptionList

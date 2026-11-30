@@ -4,7 +4,7 @@
 	import Amount from '#lib/components/base/Amount.svelte';
 	import Row from '#lib/components/base/Row.svelte';
 	import { es } from '#lib/copy/es.ts';
-	import { dueTone, PLAN_CURRENCY, type RecurringStatus } from '#lib/plan.ts';
+	import { PLAN_CURRENCY, type RecurringStatus } from '#lib/plan.ts';
 	import { withWizard } from '#lib/plan-wizard.ts';
 	import type { CategoryIconKey, SwatchKey } from '#lib/appearance.ts';
 	import type { Currency } from '#lib/money.ts';
@@ -51,6 +51,10 @@
 	{/if}
 {/snippet}
 
+{#snippet paid()}
+	<span class="paid" data-tone="income">{r.label}</span>
+{/snippet}
+
 <Row
 	class="rule"
 	href={withWizard(resolve(`plan/recurring/${r.id}`), wizard)}
@@ -61,12 +65,15 @@
 	}}
 	title={r.description}
 	{trailing}
-	status={r.reason ? undefined : { tone: dueTone(r.status!), label: r.label! }}
-	subtitle={es.plan.recurring.meta(r.day, r.reason ?? r.accountName)}
+	subtitle={r.reason ?? (r.status === 'paid' ? paid : es.plan.recurring.meta(r.day, r.accountName))}
 	dimmed={!!r.reason}
 />
 
 <style>
+	.paid {
+		color: var(--tone);
+	}
+
 	.approx {
 		margin-left: var(--space-2);
 		font-size: var(--font-size-sm);

@@ -5,13 +5,14 @@
 	import AmountInput from '#lib/components/AmountInput.svelte';
 	import type { CreatedCategory } from '#lib/components/categories/CategoryForm.svelte';
 	import DayOfMonthPicker from '#lib/components/pickers/DayOfMonthPicker.svelte';
-	import EntryFields from '#lib/components/EntryFields.svelte';
 	import FormScreen from '#lib/components/forms/FormScreen.svelte';
 	import FormShell from '#lib/components/forms/FormShell.svelte';
 	import NewCategoryScreen from '../../categories/new/NewCategoryScreen.svelte';
+	import Field from '#lib/components/base/Field.svelte';
+	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
+	import { DESCRIPTION_MAX_LENGTH } from '#lib/constants.ts';
 	import { es } from '#lib/copy/es.ts';
-	import { formScreen } from '#lib/components/forms/form-enhance.ts';
 	import OptionPicker from '#lib/components/pickers/OptionPicker.svelte';
 	import Segmented from '#lib/components/base/Segmented.svelte';
 	import { isPositiveAmount, toCurrency } from '#lib/money.ts';
@@ -23,28 +24,22 @@
 
 	let {
 		initial,
-		errors = {},
 		accounts,
 		categories,
-		action = '',
 		type: initialType
 	}: {
 		initial: Record<Fields, string>;
-		errors?: Errors;
 		accounts: Picker[];
 		categories: (Picker & { kind: string | null })[];
-		/** Page: the form's action. Drawer: the query (e.g. `?wizard=2`) added to /plan/recurring/new. */
-		action?: string;
 		/** `income` or `outcome`: where the Pago / Ingreso switch starts. */
 		type: string;
 	} = $props();
 
-	// In a FormScreen drawer: stacked pickers, Guardar waits for amount and description, posts to
-	// /plan/recurring/new and reports the result instead of navigating.
-	const drawer = formScreen().variant === 'drawer';
+	// In the drawer: Guardar waits for amount and description, posts to /plan/recurring/new and
+	// reports the result instead of navigating.
 	const typeOptions = [
-		{ value: 'outcome', label: 'Pago' },
-		{ value: 'income', label: 'Ingreso' }
+		{ value: 'outcome', label: es.plan.recurring.typeOutcome },
+		{ value: 'income', label: es.plan.recurring.typeIncome }
 	];
 
 	let type = $state(untrack(() => initialType));
@@ -54,9 +49,8 @@
 	let day = $state(untrack(() => initial.dayOfMonth));
 	let categoryId = $state(untrack(() => initial.categoryId));
 
-	// Errors from the drawer's post; the page shows the server-rendered `errors` instead.
-	let fieldErrors = $state<Errors>({});
-	const shown = $derived({ ...errors, ...fieldErrors });
+	// Errors from the drawer's post.
+	let shown = $state<Errors>({});
 
 	// Categories and accounts created from the drawer, listed after the server's ones. Nothing is
 	// refreshed while this form is open, so everything typed here stays.
@@ -106,95 +100,94 @@
 	});
 </script>
 
-{#snippet account()}
-	<li class:bad={shown.accountId}>
-		<OptionPicker
-			name="accountId"
-			legend="Cuenta"
-			title="Elegí la cuenta"
-			items={allAccounts}
-			bind:value={accountId}
-			placeholder="Elegir"
-			error={shown.accountId}
-			errorId="raccount-error"
-		>
-			{#snippet empty()}
-				<p class="hint pad">Todavía no tenés cuentas.</p>
-				<Row
-					item={false}
-					title={es.accounts.new}
-					glyph={{ icon: 'plus' }}
-					onclick={() => (accountOpen = true)}
-				/>
-			{/snippet}
-		</OptionPicker>
-	</li>
-{/snippet}
-
-{#snippet category()}
-	<li class:bad={shown.categoryId}>
-		<OptionPicker
-			name="categoryId"
-			legend="Categoría"
-			title="Elegí la categoría"
-			items={pickableCategories}
-			bind:value={categoryId}
-			placeholder="Elegir"
-			error={shown.categoryId}
-			errorId="rcategory-error"
-		>
-			{#snippet empty()}
-				<p class="hint pad">Todavía no tenés categorías.</p>
-				<Row
-					item={false}
-					title={es.categories.new}
-					glyph={{ icon: 'plus' }}
-					onclick={() => (categoryOpen = true)}
-				/>
-			{/snippet}
-		</OptionPicker>
-	</li>
-{/snippet}
-
-{#snippet when()}
-	<li class:bad={shown.dayOfMonth}>
-		<DayOfMonthPicker bind:value={day} error={shown.dayOfMonth} />
-	</li>
-{/snippet}
-
 <FormShell
-	action={drawer ? resolve('plan/recurring/new') + action : action}
-	{errors}
-	onfailure={(data: { errors?: Errors }) => (fieldErrors = data.errors ?? {})}
+	action={resolve('plan/recurring/new')}
+	onfailure={(data: { errors?: Errors }) => (shown = data.errors ?? {})}
 	canSave={isPositiveAmount(amount) && description.trim() !== ''}
+	cancel={false}
 	scroll="drawer"
-	style="--form-gap: var(--space-5)"
 >
-	<div class="field">
-		<span id="rtype-label" class="visually-hidden">Tipo</span>
-		<Segmented name="type" options={typeOptions} bind:value={type} labelledby="rtype-label" />
-		{#if shown.type}<p class="error" role="alert">{shown.type}</p>{/if}
+	<div class="fields">
+		<div class="field">
+			<span id="rtype-label" class="visually-hidden">{es.ui.type}</span>
+			<Segmented name="type" options={typeOptions} bind:value={type} labelledby="rtype-label" />
+			{#if shown.type}<p class="error" role="alert">{shown.type}</p>{/if}
+		</div>
+
+		<AmountInput
+			bind:value={amount}
+			{currency}
+			error={shown.amount}
+			id="ramount"
+			autofocus
+			look="capsule"
+			tone={type === 'income' ? 'income' : 'expense'}
+		/>
+
+		<Field
+			layout="inline"
+			id="rdescription"
+			name="description"
+			label={es.movements.description}
+			bind:value={description}
+			placeholder={type === 'income'
+				? es.movements.placeholders.income
+				: es.plan.recurring.placeholderOutcome}
+			maxlength={DESCRIPTION_MAX_LENGTH}
+			required
+			error={shown.description}
+		/>
+
+		<Group outlineErrors>
+			<li class:bad={shown.categoryId}>
+				<OptionPicker
+					name="categoryId"
+					legend={es.ui.category}
+					title={es.plan.recurring.pickCategory}
+					items={pickableCategories}
+					bind:value={categoryId}
+					placeholder={es.movements.choose}
+					error={shown.categoryId}
+					errorId="rcategory-error"
+				>
+					{#snippet empty()}
+						<p class="hint">{es.plan.recurring.noCategories}</p>
+						<Row
+							item={false}
+							title={es.categories.new}
+							glyph={{ icon: 'plus' }}
+							onclick={() => (categoryOpen = true)}
+						/>
+					{/snippet}
+				</OptionPicker>
+			</li>
+			<li class:bad={shown.accountId}>
+				<OptionPicker
+					name="accountId"
+					legend={es.ui.account}
+					title={es.plan.recurring.pickAccount}
+					items={allAccounts}
+					bind:value={accountId}
+					placeholder={es.movements.choose}
+					error={shown.accountId}
+					errorId="raccount-error"
+				>
+					{#snippet empty()}
+						<p class="hint">{es.plan.recurring.noAccounts}</p>
+						<Row
+							item={false}
+							title={es.accounts.new}
+							glyph={{ icon: 'plus' }}
+							onclick={() => (accountOpen = true)}
+						/>
+					{/snippet}
+				</OptionPicker>
+			</li>
+			<li class:bad={shown.dayOfMonth}>
+				<DayOfMonthPicker bind:value={day} error={shown.dayOfMonth} />
+			</li>
+		</Group>
 	</div>
-
-	<AmountInput
-		bind:value={amount}
-		{currency}
-		error={shown.amount}
-		id="ramount"
-		autofocus={drawer}
-		tone={drawer ? (type === 'income' ? 'income' : 'expense') : undefined}
-	/>
-
-	<EntryFields
-		bind:description
-		descriptionId="rdescription"
-		descriptionError={shown.description}
-		placeholder={drawer ? (type === 'income' ? 'Ej.: Sueldo' : 'Ej.: Alquiler') : undefined}
-		outlineErrors={drawer}
-		{account}
-		{category}
-		{when}
-	/>
 </FormShell>
 
 <NewCategoryScreen
@@ -211,6 +204,12 @@
 </FormScreen>
 
 <style>
+	.fields {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-5);
+	}
+
 	.field {
 		display: flex;
 		flex-direction: column;
@@ -218,12 +217,9 @@
 	}
 
 	.hint {
+		padding: var(--space-3) var(--space-4);
 		color: var(--text-muted);
 		font-size: var(--font-size-sm);
-	}
-
-	.hint.pad {
-		padding: var(--space-3) var(--space-4);
 	}
 
 	.error {

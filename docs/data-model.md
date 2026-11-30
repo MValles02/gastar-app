@@ -142,7 +142,7 @@ One plan per user, in ARS: "the plan" is the user's row with `currency = 'ARS'`.
 | `savings` | bigint, >= 0, default 0 | minor units |
 | `savings_percent` | integer, nullable, CHECK 0..10000 | percent x 100 (1000 = 10 %); set → savings = `floor(income / 1_000_000 * percent_x100)` whole units, computed at read time from the income; null → the `savings` amount |
 | `month` | varchar(7), nullable | null = every month; `YYYY-MM` = that month only (CHECK) |
-| `exchange_rate` | bigint, nullable, CHECK > 0 | manual plan rate (rate x 100, whole pesos); null = the latest ARS↔USD transfer's rate |
+| `exchange_rate` | bigint, nullable, CHECK > 0 | unused (no longer read or written; the plan uses the latest ARS↔USD transfer's rate) |
 | `created_at` | timestamptz | |
 | `updated_at` | timestamptz | |
 
@@ -357,14 +357,12 @@ A debit card's alerts become items of the source `visa_debit` ("Visa Débito"), 
 
 ### Plan figures (one plan in ARS, per month; computed in `src/lib/server/plan/summary.ts` and `plan/month-plan.ts`)
 
-Figures are in pesos. USD items convert at the plan rate: the manual `spending_plans.exchange_rate` when set, else the latest transfer with an exchange rate and `occurred_at <= now()` (order `occurred_at` desc, `created_at` desc); with no rate, USD items are left out of the totals. Each figure (income, bills, pending bills, spent, variable spent, per-category spending, limits total) is summed per currency first and converted once with `convertAmount` (USD→ARS half up to whole pesos); rows are converted one by one for display only. A limit stays in its own currency: spending in the other currency converts into it. Savings are in ARS; a percentage applies to the total ARS income (USD income converted). Balances and Reportes are never converted.
+Figures are in pesos. USD items convert at the plan rate: the latest transfer with an exchange rate and `occurred_at <= now()` (order `occurred_at` desc, `created_at` desc); with no rate, USD items are left out of the totals. Each figure (income, bills, pending bills, spent, variable spent, per-category spending, limits total) is summed per currency first and converted once with `convertAmount` (USD→ARS half up to whole pesos); rows are converted one by one for display only. A limit stays in its own currency: spending in the other currency converts into it. Savings are in ARS; a percentage applies to the total ARS income (USD income converted). Balances and Reportes are never converted.
 
 ```
 income      = sum(active recurring incomes)
 forSpending = income - sum(active recurring bills) - savings
 available   = forSpending - spent        -- spent: see below
-perDay      = available > 0 ? floor(available / daysLeft / unit) * unit : 0
-              -- daysLeft = clamp(days - elapsed + 1, 1, days); unit = 100 (pesos)
 ```
 
 - An ended installment rule (current month after its `ends_month`) is not active: it counts in no figure and no pending list.

@@ -288,9 +288,20 @@ export const save = (scope: Page | Locator) =>
 /** A fixed-payment row on /plan. */
 export const rule = (page: Page, text: string) => page.locator('.rule', { hasText: text });
 
-/** The "Límites por categoría" section of /plan. */
+/** The Límites section of /plan. */
 export const limitsRegion = (page: Page) =>
-	page.getByRole('region', { name: 'Límites por categoría' });
+	page.getByRole('region', { name: es.plan.limits.title });
+
+/** Picks the Ahorro drawer's unit (Monto / % del ingreso) and types the value; the caller saves. */
+export async function fillSavingsDrawer(
+	page: Page,
+	o: { unit: 'amount' | 'percent'; value: string }
+) {
+	const radio = page.getByRole('radio', { name: es.plan.savings[o.unit], exact: true });
+	await radio.click();
+	await expect(radio).toBeChecked();
+	await page.locator('input[name="savingsValue"]').fill(o.value);
+}
 
 /** Presses Deshacer on the "Cambio guardado." toast and waits for it to go. */
 export async function undo(page: Page) {
