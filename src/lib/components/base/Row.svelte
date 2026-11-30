@@ -19,6 +19,7 @@
 		subtitle,
 		status,
 		glyph,
+		lead,
 		trailing,
 		chevron = false,
 		action,
@@ -46,6 +47,8 @@
 		subtitle?: string | Snippet;
 		status?: { tone: StatusTone; label: string };
 		glyph?: GlyphSpec;
+		/** Custom leading mark (e.g. a source logo); replaces the glyph. */
+		lead?: Snippet;
 		trailing?: Snippet;
 		chevron?: boolean;
 		action?: Snippet;
@@ -89,7 +92,9 @@
 {/snippet}
 
 {#snippet body()}
-	{#if glyph}
+	{#if lead}
+		<span class="lead" class:dimmed class:danger>{@render lead()}</span>
+	{:else if glyph}
 		<span class="lead" class:dimmed class:danger><Glyph {...glyph} /></span>
 	{/if}
 	<span class="content">

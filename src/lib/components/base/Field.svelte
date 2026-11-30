@@ -96,7 +96,7 @@
 					{id}
 					{name}
 					{form}
-					type="text"
+					type={kind}
 					{maxlength}
 					{minlength}
 					{inputmode}
@@ -110,6 +110,19 @@
 					aria-describedby={described}
 				/>
 			</label>
+			{#if type === 'password'}
+				<button
+					type="button"
+					class="reveal"
+					aria-pressed={reveal}
+					onclick={() => (reveal = !reveal)}
+				>
+					<Icon name={reveal ? 'eye-off' : 'eye'} size="sm" />
+					<span class="visually-hidden">
+						{reveal ? es.ui.hidePassword : es.ui.showPassword}
+					</span>
+				</button>
+			{/if}
 			{#if end}{@render end()}{/if}
 		</div>
 		{@render message()}

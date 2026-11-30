@@ -127,7 +127,7 @@
 		min-width: var(--size-control);
 		padding-inline: var(--space-1);
 		border-radius: var(--radius-pill);
-		color: var(--text-muted);
+		color: var(--text);
 		font-size: var(--font-size-sm);
 		font-weight: 500;
 		line-height: 1;

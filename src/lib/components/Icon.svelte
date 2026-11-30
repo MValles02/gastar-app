@@ -31,7 +31,8 @@
 		| 'refresh'
 		| 'trash'
 		| 'undo'
-		| 'arrow-up-right';
+		| 'arrow-up-right'
+		| 'link';
 </script>
 
 <script lang="ts">
@@ -74,6 +75,7 @@
 	import House from '@lucide/svelte/icons/house';
 	import Landmark from '@lucide/svelte/icons/landmark';
 	import Lock from '@lucide/svelte/icons/lock';
+	import Link from '@lucide/svelte/icons/link';
 	import List from '@lucide/svelte/icons/list';
 	import Mail from '@lucide/svelte/icons/mail';
 	import PiggyBank from '@lucide/svelte/icons/piggy-bank';
@@ -121,6 +123,7 @@
 		trash: Trash,
 		undo: Undo2,
 		'arrow-up-right': ArrowUpRight,
+		link: Link,
 		tag: Tag,
 		search: Search,
 		close: X,
