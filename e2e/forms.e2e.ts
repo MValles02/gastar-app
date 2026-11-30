@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { es } from '../src/lib/copy/es';
 import { idByName, login, OTHER_EMAIL, postDelete, undo, gotoHydrated } from './helpers';
 
 // Created accounts (detail URLs) are removed in afterEach. Runs as otro so the demo user's totals stay untouched.
@@ -13,7 +14,7 @@ async function createAccountVia(page: Page, baseURL: string, name: string, balan
 	await gotoHydrated(page, '/accounts/new');
 	await page.getByLabel('Nombre').fill(name);
 	if (balance) await page.getByLabel('Saldo inicial').fill(balance);
-	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+	await page.getByRole('button', { name: es.accounts.create, exact: true }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(page).toHaveURL(/\/accounts$/);
 	const url = `${baseURL}/accounts/${await idByName('financial_accounts', OTHER_EMAIL, name)}`;
@@ -59,8 +60,8 @@ test('an account with movements opens as a sheet without Eliminar and a crafted 
 	const href = (await row.getAttribute('href'))!;
 	await row.click();
 	const sheet = page.getByRole('dialog');
-	await expect(sheet.getByRole('button', { name: 'Archivar' })).toBeVisible();
-	await expect(sheet.getByRole('button', { name: 'Eliminar' })).toHaveCount(0);
+	await expect(sheet.getByRole('button', { name: es.lifecycle.archive })).toBeVisible();
+	await expect(sheet.getByRole('button', { name: es.lifecycle.delete })).toHaveCount(0);
 	await expect(page).toHaveURL(/\/accounts$/);
 	const res = await page.request.post(`${href}?/delete`, {
 		form: {},
@@ -75,9 +76,9 @@ test('an account without movements can be archived or deleted', async ({ page, b
 	const url = await createAccountVia(page, baseURL!, name);
 
 	await gotoHydrated(page, url);
-	await expect(page.getByRole('button', { name: 'Archivar' })).toBeVisible();
-	await page.getByRole('button', { name: 'Eliminar' }).click();
-	await page.getByRole('alertdialog').getByRole('button', { name: 'Eliminar' }).click();
+	await expect(page.getByRole('button', { name: es.lifecycle.archive })).toBeVisible();
+	await page.getByRole('button', { name: es.lifecycle.delete }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: es.lifecycle.delete }).click();
 	await expect(page).toHaveURL(/\/accounts$/);
 	await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(0);
 	createdAccounts.pop();
@@ -102,9 +103,9 @@ test('archiving an account hides it from the new-movement picker and Desarchivar
 	expect(await offered()).toBe(1);
 
 	await gotoHydrated(page, url);
-	await page.getByRole('button', { name: 'Archivar' }).click();
-	await page.getByRole('alertdialog').getByRole('button', { name: 'Archivar' }).click();
-	await expect(page.getByText('No aparece al registrar movimientos.')).toBeVisible();
+	await page.getByRole('button', { name: es.lifecycle.archive }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: es.lifecycle.archive }).click();
+	await expect(page.getByText(es.accounts.archivedNote)).toBeVisible();
 	await expect(page).toHaveURL(/\/accounts$/);
 	expect(await offered()).toBe(0);
 	// Archived accounts stay listed but leave the group total, by exactly their balance. One page snapshot,
@@ -125,12 +126,12 @@ test('archiving an account hides it from the new-movement picker and Desarchivar
 	const mine = rows.filter({ hasText: name });
 	await expect(mine).toHaveCount(1);
 	expect(await cents(mine.locator('.amount'))).toBe(123400);
-	const active = rows.filter({ hasNotText: 'Archivada' }).locator('.amount');
+	const active = rows.filter({ hasNotText: es.accounts.archived }).locator('.amount');
 	let sum = 0;
 	for (const amount of await active.all()) sum += await cents(amount);
 	expect(await cents(group.locator('.group-total'))).toBe(sum);
 	await gotoHydrated(page, url);
-	await page.getByRole('button', { name: 'Desarchivar' }).click();
-	await expect(page.getByRole('button', { name: 'Archivar', exact: true })).toBeVisible();
+	await page.getByRole('button', { name: es.lifecycle.unarchive }).click();
+	await expect(page.getByRole('button', { name: es.lifecycle.archive, exact: true })).toBeVisible();
 	expect(await offered()).toBe(1);
 });

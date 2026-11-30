@@ -3,15 +3,13 @@
 	import { page } from '$app/state';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { markReplace } from '#lib/nav-stack.svelte.ts';
-	import { fade } from '#lib/motion.ts';
-	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { es } from '#lib/copy/es.ts';
 	import Button from '#lib/components/base/Button.svelte';
+	import CircleButton from '#lib/components/base/CircleButton.svelte';
 	import SearchField from '#lib/components/base/SearchField.svelte';
-	import Icon from './Icon.svelte';
 
 	/**
-	 * Optional search field + "Filtros" button. The page owns the filters drawer (`onfilters` opens it); `active`
+	 * Optional search field + a filters circle (a count badge while filters are active). The page owns the filters drawer (`onfilters` opens it); `active`
 	 * counts the non-default filters (the search term excluded). `filters` is only the no-JS form's fields.
 	 */
 	let {
@@ -79,17 +77,15 @@
 				onPrimary={tone === 'primary'}
 			/>
 		{/if}
-		<Button
-			variant="outline"
+		<CircleButton
+			icon="filters"
 			class="trigger"
+			label={es.ui.filters}
+			badge={active > 0 ? active : undefined}
 			data-active={active > 0 ? '' : undefined}
 			aria-haspopup="dialog"
 			onclick={onfilters}
-		>
-			<Icon name="filters" size="sm" />
-			{es.ui.filters}
-			{#if active > 0}<span class="inline-flex" in:fade><Badge>{active}</Badge></span>{/if}
-		</Button>
+		/>
 	</div>
 	{#if search}<noscript><Button type="submit">{es.ui.filter}</Button></noscript>{/if}
 </form>
@@ -129,7 +125,7 @@
 		border-color: var(--text);
 	}
 
-	/* Outline buttons are translucent in dark mode: no edge on the band. */
+	/* No edge on the band. */
 	.on-primary .tools :global(.trigger) {
 		border-color: transparent;
 	}

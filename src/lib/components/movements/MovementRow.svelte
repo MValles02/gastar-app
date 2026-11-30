@@ -92,7 +92,7 @@
 		position: absolute;
 		inset: 0;
 		z-index: -1;
-		background: color-mix(in srgb, var(--primary) 14%, transparent);
+		background: color-mix(in srgb, var(--primary) var(--tint-soft), transparent);
 		opacity: 0;
 		pointer-events: none;
 		transition: opacity 1.2s var(--ease-out);

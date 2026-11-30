@@ -22,9 +22,11 @@
 		closeOnFailure = false,
 		ondone,
 		triggerClass,
+		open = $bindable(false),
 		children
 	}: {
-		triggerLabel: string;
+		/** No `triggerLabel`: no trigger is rendered, the caller opens the dialog with `bind:open`. */
+		triggerLabel?: string;
 		triggerVariant?: 'default' | 'outline' | 'destructive';
 		/** Renders the trigger as a danger CircleButton with this icon (`triggerLabel` is its accessible name). */
 		triggerIcon?: IconName;
@@ -40,24 +42,26 @@
 		ondone?: (type: string, result: ActionResult) => unknown;
 		/** Extra classes for the trigger button (and the no-JS summary). */
 		triggerClass?: string;
+		open?: boolean;
 		children?: Snippet;
 	} = $props();
 
-	let open = $state(false);
 	const mounted = hydrated();
 </script>
 
 {#if mounted.current}
 	<AlertDialog.Root bind:open>
-		<AlertDialog.Trigger>
-			{#snippet child({ props })}
-				{#if triggerIcon}
-					<CircleButton {...props} icon={triggerIcon} tone="danger" label={triggerLabel} />
-				{:else}
-					<Button {...props} variant={triggerVariant} class={triggerClass}>{triggerLabel}</Button>
-				{/if}
-			{/snippet}
-		</AlertDialog.Trigger>
+		{#if triggerLabel}
+			<AlertDialog.Trigger>
+				{#snippet child({ props })}
+					{#if triggerIcon}
+						<CircleButton {...props} icon={triggerIcon} tone="danger" label={triggerLabel} />
+					{:else}
+						<Button {...props} variant={triggerVariant} class={triggerClass}>{triggerLabel}</Button>
+					{/if}
+				{/snippet}
+			</AlertDialog.Trigger>
+		{/if}
 		<AlertDialog.Content>
 			<AlertDialog.Header>
 				<AlertDialog.Title>{title}</AlertDialog.Title>
@@ -85,7 +89,7 @@
 			</form>
 		</AlertDialog.Content>
 	</AlertDialog.Root>
-{:else}
+{:else if triggerLabel}
 	<!-- No-JS fallback: a plain details/summary confirm step that posts the same action. -->
 	<details class="fallback">
 		<summary class={triggerClass}>{triggerLabel}</summary>

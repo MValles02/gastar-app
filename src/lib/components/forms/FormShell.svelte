@@ -4,6 +4,7 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { followRedirect } from '#lib/nav-stack.svelte.ts';
+	import { es } from '#lib/copy/es.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import FormActions from '#lib/components/FormActions.svelte';
 	import { focusFirstError, formScreen } from './form-enhance.ts';
@@ -28,9 +29,10 @@
 		onfailure,
 		onsaved,
 		onclose,
-		errorToast = 'No se pudo guardar.',
+		errorToast = es.ui.saveFailed,
 		cancelHref,
-		submitLabel = 'Guardar',
+		submitLabel = es.ui.save,
+		cancel = true,
 		canSave = true,
 		danger = false,
 		scroll = false,
@@ -59,6 +61,8 @@
 		/** Page: Cancelar's unresolved path. */
 		cancelHref?: string;
 		submitLabel?: string;
+		/** false: no Cancelar; the bar is the full-width submit alone. */
+		cancel?: boolean;
 		/** Drawer: the submit is enabled. */
 		canSave?: boolean;
 		/** Red submit; on the page the bar is not pinned. */
@@ -129,14 +133,16 @@
 
 	{#if !bar}
 		<!-- The fields bring their own submit. -->
-	{:else if drawer}
+	{:else if drawer || !cancel}
 		<div class="actions">
-			<Button
-				type="button"
-				variant="outline"
-				class="min-w-0 flex-1 basis-0"
-				onclick={() => close?.()}>Cancelar</Button
-			>
+			{#if cancel}
+				<Button
+					type="button"
+					variant="outline"
+					class="min-w-0 flex-1 basis-0"
+					onclick={() => close?.()}>{es.ui.cancel}</Button
+				>
+			{/if}
 			<Button
 				type="submit"
 				variant={danger ? 'danger' : 'default'}

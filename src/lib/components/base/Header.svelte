@@ -6,14 +6,16 @@
 	import CircleButton from '#lib/components/base/CircleButton.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import { MAX_BADGE_COUNT } from '#lib/constants.ts';
-	import { upOnClick } from '#lib/nav-stack.svelte.ts';
+	import { backOrUp, upOnClick } from '#lib/nav-stack.svelte.ts';
+	import { isModifiedClick } from '#lib/open-shallow.ts';
 
 	/**
 	 * Sticky top bar. Home (no `back`, no `close`; the 4 tab pages): [eyebrow + title] [avisos]
 	 * [profile], the eyebrow defaulting to today's date. Page with `back`: a round chevron on its own
 	 * row above the full-size title (and `action`). Page with `close`: round X + one-line title; `close`
 	 * wins over `back`. `variant="home"` (Inicio): [profile] [greeting `title`, date under it] [avisos
-	 * with a dot, no count]. Sheet: [start] [centred heading] [end] (`heading` replaces the default h2).
+	 * with a dot, no count]. `variant="tab"` (Movimientos): [title] [avisos with a dot, no count], no
+	 * avatar. `back={{ previous: true }}`: the chevron goes to the previous stack entry, else to Inicio. Sheet: [start] [centred heading] [end] (`heading` replaces the default h2).
 	 */
 	let {
 		variant = 'page',
@@ -28,10 +30,10 @@
 		start,
 		end
 	}: {
-		variant?: 'page' | 'home' | 'sheet';
+		variant?: 'page' | 'home' | 'tab' | 'sheet';
 		title: string;
 		eyebrow?: string;
-		back?: { href: string; label: string };
+		back?: { href: string; label: string } | { previous: true };
 		close?: { href: string; label: string };
 		/** `back` or `close` header only: a pill action at the right end (e.g. "Agregar"). */
 		action?: Snippet;
@@ -45,7 +47,16 @@
 	} = $props();
 
 	const inicio = $derived(variant === 'home');
-	const home = $derived(variant === 'home' || (variant === 'page' && !back && !close));
+	const tab = $derived(variant === 'tab');
+	const home = $derived(variant === 'home' || tab || (variant === 'page' && !back && !close));
+	/** Avisos shows a dot instead of a count and there is no avatar. */
+	const quiet = $derived(inicio || tab);
+
+	const backPrevious = (e: MouseEvent) => {
+		if (isModifiedClick(e)) return;
+		e.preventDefault();
+		backOrUp(resolve(''));
+	};
 
 	// From the (app) layout load; missing only if that load failed (error page).
 	const header = $derived(page.data.header);
@@ -94,14 +105,25 @@
 			/>
 		{:else if back}
 			<div class="back-row">
-				<CircleButton
-					icon="chevron-left"
-					tone="ghost"
-					href={back.href}
-					label={back.label}
-					data-edge-back
-					onclick={upOnClick(back.href)}
-				/>
+				{#if 'previous' in back}
+					<CircleButton
+						icon="chevron-left"
+						tone="ghost"
+						href={resolve('')}
+						label={es.ui.back}
+						data-edge-back
+						onclick={backPrevious}
+					/>
+				{:else}
+					<CircleButton
+						icon="chevron-left"
+						tone="ghost"
+						href={back.href}
+						label={back.label}
+						data-edge-back
+						onclick={upOnClick(back.href)}
+					/>
+				{/if}
 			</div>
 		{/if}
 		<div class="titles">
@@ -109,7 +131,7 @@
 				<h1>{title}</h1>
 				{#if kicker}<p class="eyebrow">{kicker}</p>{/if}
 			{:else}
-				{#if kicker && home}<p class="eyebrow">{kicker}</p>{/if}
+				{#if kicker && home && !tab}<p class="eyebrow">{kicker}</p>{/if}
 				<h1 class:compact={!!close}>{title}</h1>
 			{/if}
 		</div>
@@ -120,15 +142,15 @@
 				tone={barTone}
 				href={resolve('notifications')}
 				label={alertCount > 0 ? es.ui.alertsCount(alertCount) : es.ui.alerts}
-				badge={!inicio && alertCount > 0
+				badge={!quiet && alertCount > 0
 					? alertCount > MAX_BADGE_COUNT
 						? es.ui.badgeOverflow(MAX_BADGE_COUNT)
 						: alertCount
 					: undefined}
-				dot={inicio && alertCount > 0}
+				dot={quiet && alertCount > 0}
 				aria-current={page.url.pathname === '/notifications' ? 'page' : undefined}
 			/>
-			{#if !inicio}{@render avatar(header.initials)}{/if}
+			{#if !quiet}{@render avatar(header.initials)}{/if}
 		{/if}
 	</header>
 {/if}

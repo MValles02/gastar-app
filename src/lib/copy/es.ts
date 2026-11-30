@@ -40,6 +40,57 @@ const auth = {
 } as const;
 
 const movements = {
+	title: 'Movimientos',
+	search: 'Buscar',
+	all: 'Todas',
+	clearFilters: 'Limpiar filtros',
+	pagerLabel: 'Paginación',
+	/** Screen-reader label of a day's net total. */
+	dayNet: 'Total del día',
+	/** Filter segments. */
+	typeLabels: { all: 'Todos', income: 'Ingresos', outcome: 'Gastos', transfer: 'Transf.' },
+	/** The form's type switch. */
+	types: { outcome: 'Gasto', income: 'Ingreso', transfer: 'Transf.' },
+	empty: {
+		noMore: 'Sin más movimientos.',
+		firstPage: 'Ir a la primera página',
+		none: 'Sin movimientos.',
+		noResults: 'Sin resultados.'
+	},
+	pager: { newer: 'Más recientes', older: 'Más antiguos' },
+	count: ['movimiento', 'movimientos'] as const,
+	delete: {
+		action: 'Eliminar',
+		title: '¿Eliminar este movimiento?',
+		body: 'Esta acción no se puede deshacer.',
+		failed: 'No se pudo eliminar el movimiento.'
+	},
+	toasts: {
+		saved: 'Guardado.',
+		saveFailed: 'No se pudo guardar el movimiento.',
+		accountFailed: 'No se guardó el cambio de cuenta.'
+	},
+	description: 'Descripción',
+	date: 'Fecha',
+	repeat: 'Repetir todos los meses',
+	pagoFijo: { outcome: 'Pago fijo', income: 'Ingreso fijo' },
+	none: 'Ninguno',
+	from: 'Desde',
+	to: 'Hacia',
+	detailTitle: 'Movimiento',
+	choose: 'Elegir',
+	noOptions: 'Todavía no hay opciones.',
+	needOtherAccount: 'Necesitás otra cuenta para transferir.',
+	rate: 'Cotización',
+	enterRate: 'Ingresar',
+	ratePrefix: '1 USD = $',
+	atDestination: 'En destino',
+	/** Description field placeholder by type. */
+	placeholders: {
+		outcome: 'Ej.: Supermercado',
+		income: 'Ej.: Sueldo',
+		transfer: 'Ej.: Carga Mercado Pago'
+	},
 	errors: {
 		type: 'Elegí un tipo de movimiento.',
 		date: 'Ingresá una fecha válida.',
@@ -67,6 +118,28 @@ const movements = {
 } as const;
 
 const accounts = {
+	title: 'Cuentas',
+	new: 'Nueva cuenta',
+	create: 'Crear cuenta',
+	search: 'Buscar cuenta',
+	balance: 'Saldo',
+	initialBalance: 'Saldo inicial',
+	currency: { ARS: 'Pesos', USD: 'Dólares' } satisfies Record<Currency, string>,
+	archived: 'Archivada',
+	namePlaceholder: 'Ej.: Banco Galicia',
+	bothCurrencies: 'Ambas',
+	noun: ['cuenta', 'cuentas'] as const,
+	empty: 'Todavía no tenés cuentas. Creá la primera para empezar a registrar tus movimientos.',
+	noMatch: 'No hay cuentas que coincidan con los filtros.',
+	noAccounts: 'Necesitás al menos una cuenta para registrar movimientos.',
+	archive: 'Archivar',
+	archiveTitle: '¿Archivar esta cuenta?',
+	archiveBody: 'Deja de aparecer al registrar movimientos. Podés desarchivarla cuando quieras.',
+	unarchive: 'Desarchivar',
+	delete: 'Eliminar',
+	deleteTitle: '¿Eliminar esta cuenta?',
+	deleteBody: 'Esta acción no se puede deshacer.',
+	archivedNote: 'No aparece al registrar movimientos.',
 	errors: {
 		notFound: 'Cuenta no encontrada.',
 		deleteReferenced: 'Esta cuenta tiene movimientos. Podés archivarla.'
@@ -74,6 +147,10 @@ const accounts = {
 } as const;
 
 const categories = {
+	picker: 'Categoría',
+	new: 'Nueva categoría',
+	/** Sentence case: SectionLabel uppercases. */
+	groups: { outcome: 'Gastos', income: 'Ingresos', both: 'Ambos' },
 	kind: {
 		title: 'Se usa para',
 		both: 'Ambos',
@@ -200,11 +277,8 @@ const imports = {
 		pickOrigin: 'Elegí la cuenta de origen',
 		pickDestination: 'Elegí la cuenta de destino',
 		needAccount: 'Necesitás otra cuenta en pesos.',
-		createAccount: 'Crear cuenta',
 		category: 'Categoría',
 		pickCategory: 'Elegí la categoría',
-		noCategories: 'Todavía no tenés categorías.',
-		createCategory: 'Crear categoría',
 		fixedIncome: 'Es el ingreso fijo',
 		fixedOutcome: 'Es el pago fijo',
 		none: 'Ninguno',
@@ -288,6 +362,16 @@ const profile = {
 	}
 } as const;
 
+/** A detail screen's bottom group (Movimientos, Archivar, Eliminar). */
+const lifecycle = {
+	movements: 'Movimientos',
+	archive: 'Archivar',
+	unarchive: 'Desarchivar',
+	delete: 'Eliminar',
+	error: 'No se pudo guardar el cambio.',
+	deleteError: 'No se pudo eliminar.'
+} as const;
+
 /** Shared UI chrome (bases, headers, sheets). */
 const ui = {
 	close: 'Cerrar',
@@ -318,6 +402,10 @@ const ui = {
 	unknownCategory: '?',
 	iconColor: { title: 'Ícono y color', icon: 'Ícono', color: 'Color' },
 	cancel: 'Cancelar',
+	save: 'Guardar',
+	saveFailed: 'No se pudo guardar.',
+	notifications: 'Avisos',
+	amount: 'Monto',
 	done: 'Listo',
 	name: 'Nombre',
 	type: 'Tipo',
@@ -369,6 +457,7 @@ export const es = {
 	notifications,
 	imports,
 	profile,
+	lifecycle,
 	emails: {}
 } as const;
 

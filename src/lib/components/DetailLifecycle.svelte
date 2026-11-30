@@ -2,19 +2,22 @@
 	import { enhance } from '$app/forms';
 	import { goto, refreshAll } from '$app/navigation';
 	import { isModifiedClick, openShallow } from '#lib/open-shallow.ts';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import Group from '#lib/components/base/Group.svelte';
+	import Row from '#lib/components/base/Row.svelte';
 	import { closeAfterDelete, formScreen } from '#lib/components/forms/form-enhance.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import { es } from '#lib/copy/es.ts';
 
 	/**
-	 * A detail screen's bottom: the action's error, a muted note, then Ver movimientos (`movementsHref`),
-	 * Archivar (behind a confirm) / Desarchivar (a plain enhanced post, so it works without JS) and
-	 * Eliminar behind a confirm. Each screen passes its own copy; `actions` overrides the action paths.
+	 * A detail screen's bottom: the action's error, a muted note, then one group of rows: Movimientos
+	 * (`movementsHref`, a link), Archivar (behind a confirm) / Desarchivar (a plain enhanced post, so it
+	 * works without JS) and Eliminar (a danger row behind a confirm). Each screen passes its own copy;
+	 * `actions` overrides the action paths.
 	 *
 	 * As a drawer (the enclosing FormScreen says so) the actions post to `path` (the URL stays the list's),
-	 * an archive change reloads the drawer in place (`sheet` is its shallow-route key), a delete closes it,
-	 * Ver movimientos replaces the drawer's history entry with the movements list, and Listo closes it.
+	 * an archive change reloads the drawer in place (`sheet` is its shallow-route key), a delete closes it
+	 * and Movimientos replaces the drawer's history entry with the movements list.
 	 */
 	let {
 		path,
@@ -50,17 +53,19 @@
 	const onclose = () => screen.onclose?.();
 
 	let failed = $state('');
+	let archiveOpen = $state(false);
+	let deleteOpen = $state(false);
 	const error = $derived(failed || formError);
 
 	/** Drawer: an archive change's answer. Success reloads the list behind, then this drawer's data. */
 	async function changed(type: string) {
-		if (type !== 'success') return void (failed = 'No se pudo guardar el cambio.');
+		if (type !== 'success') return void (failed = es.lifecycle.error);
 		failed = '';
 		await refreshAll();
 		await openShallow(null, path, sheet, { replace: true });
 	}
 
-	const deleted = closeAfterDelete(onclose, () => (failed = 'No se pudo eliminar.'));
+	const deleted = closeAfterDelete(onclose, () => (failed = es.lifecycle.deleteError));
 
 	async function viewMovements(e: MouseEvent) {
 		if (!drawer || !movementsHref || isModifiedClick(e)) return;
@@ -82,55 +87,56 @@
 
 {#if note}<p class="note">{note}</p>{/if}
 
-<div class="actions">
+<Group>
 	{#if movementsHref}
-		<Button href={movementsHref} variant="outline" class="w-full" onclick={viewMovements}
-			>Ver movimientos</Button
-		>
+		<Row title={es.lifecycle.movements} href={movementsHref} onclick={viewMovements} chevron />
 	{/if}
 	{#if can.canArchive}
-		<ConfirmDialog
-			triggerLabel={messages.archive}
-			triggerClass="w-full"
-			title={messages.archiveTitle}
-			confirmLabel={messages.archive}
-			confirmVariant="default"
-			action={actions?.archive ?? `${path}?/archive`}
-			closeOnFailure
-			ondone={drawer ? changed : undefined}
-		>
-			{messages.archiveBody}
-		</ConfirmDialog>
+		<Row title={messages.archive} onclick={() => (archiveOpen = true)} />
 	{/if}
 	{#if can.canUnarchive}
-		<form
-			method="POST"
-			action={actions?.unarchive ?? `${path}?/unarchive`}
-			use:enhance={() =>
-				async ({ result, update }) =>
-					drawer ? changed(result.type) : update()}
-		>
-			<Button type="submit" class="w-full">{messages.unarchive}</Button>
-		</form>
+		<li role="listitem">
+			<form
+				method="POST"
+				action={actions?.unarchive ?? `${path}?/unarchive`}
+				use:enhance={() =>
+					async ({ result, update }) =>
+						drawer ? changed(result.type) : update()}
+			>
+				<Row item={false} submit title={messages.unarchive} />
+			</form>
+		</li>
 	{/if}
 	{#if can.canDelete}
-		<ConfirmDialog
-			triggerLabel="Eliminar"
-			triggerVariant="destructive"
-			triggerClass="w-full"
-			title={messages.deleteTitle}
-			confirmLabel="Eliminar"
-			action={actions?.delete ?? `${path}?/delete`}
-			closeOnFailure={drawer}
-			ondone={drawer ? deleted : undefined}
-		>
-			{messages.deleteBody}
-		</ConfirmDialog>
+		<Row danger title={es.lifecycle.delete} onclick={() => (deleteOpen = true)} />
 	{/if}
-	{#if drawer}
-		<Button class="w-full" onclick={onclose}>Listo</Button>
-	{/if}
-</div>
+</Group>
+
+{#if can.canArchive}
+	<ConfirmDialog
+		bind:open={archiveOpen}
+		title={messages.archiveTitle}
+		confirmLabel={messages.archive}
+		confirmVariant="default"
+		action={actions?.archive ?? `${path}?/archive`}
+		closeOnFailure
+		ondone={drawer ? changed : undefined}
+	>
+		{messages.archiveBody}
+	</ConfirmDialog>
+{/if}
+{#if can.canDelete}
+	<ConfirmDialog
+		bind:open={deleteOpen}
+		title={messages.deleteTitle}
+		confirmLabel={es.lifecycle.delete}
+		action={actions?.delete ?? `${path}?/delete`}
+		closeOnFailure={drawer}
+		ondone={drawer ? deleted : undefined}
+	>
+		{messages.deleteBody}
+	</ConfirmDialog>
+{/if}
 
 <style>
 	.note {
@@ -138,11 +144,6 @@
 		color: var(--text-muted);
 		font-size: var(--font-size-sm);
 		text-align: center;
-	}
-
-	.actions {
-		display: grid;
-		gap: var(--space-3);
 	}
 
 	.error {

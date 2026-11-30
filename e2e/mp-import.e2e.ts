@@ -263,7 +263,7 @@ test('approving a payment keeps its exact cents, time of day and moves the balan
 	categoryUrl = `${origin}/categories/${await idByName('categories', IMPORT_EMAIL, CATEGORY)}`;
 	await gotoHydrated(page, '/accounts/new');
 	await page.getByLabel('Nombre').fill(SECOND);
-	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+	await page.getByRole('button', { name: es.accounts.create, exact: true }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(page).toHaveURL(/\/accounts$/);
 	secondUrl = `${origin}/accounts/${await idByName('financial_accounts', IMPORT_EMAIL, SECOND)}`;
@@ -669,7 +669,7 @@ test('the receiving account must be an active ARS account of the user', async ({
 	await gotoHydrated(page, '/accounts/new');
 	await page.getByLabel('Nombre').fill(`Cuenta USD ${sfx}`);
 	await page.getByRole('radio', { name: 'Dólares' }).check();
-	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+	await page.getByRole('button', { name: es.accounts.create, exact: true }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(page).toHaveURL(/\/accounts$/);
 	const usdId = await idByName('financial_accounts', IMPORT_EMAIL, `Cuenta USD ${sfx}`);

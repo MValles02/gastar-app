@@ -3,9 +3,7 @@
 	import { ACCOUNT_ICONS, toIconKey, toneOf, toSwatchKey } from '#lib/appearance.ts';
 	import { autosaveChanged } from '#lib/autosave.ts';
 	import { NAME_MAX_LENGTH } from '#lib/constants.ts';
-	import { CURRENCY_LABEL, formatAmountInput } from '#lib/money.ts';
-	import { ARCHIVED_LABEL } from '#lib/movement.ts';
-	import Tile from '#lib/components/base/Tile.svelte';
+	import { formatAmountInput, signTone } from '#lib/money.ts';
 	import DetailLifecycle from '#lib/components/DetailLifecycle.svelte';
 	import IconColorDrawer from '#lib/components/IconColorDrawer.svelte';
 	import InlineText from '#lib/components/InlineText.svelte';
@@ -28,12 +26,10 @@
 	let {
 		detail,
 		actions,
-		formError,
 		onsaved
 	}: {
 		detail: Detail;
 		actions: PageData['actions'];
-		formError?: string | null;
 		/** A save's (or undo's) stored account. */
 		onsaved: (next: Detail) => void;
 	} = $props();
@@ -56,18 +52,24 @@
 </script>
 
 <div class="detail">
-	<Tile align="center" caption="Saldo">
-		{#snippet top()}
-			{#if a.archived}<Status tone="neutral" label={ARCHIVED_LABEL} />{/if}
-		{/snippet}
-		<Amount size="hero" as="p" cents={detail.balance} currency={a.currency} />
-	</Tile>
+	<div class="hero">
+		<Glyph icon={toIconKey(a.icon)} tone={toneOf(a.color)} size="hero" />
+		<p class="name">{a.name}</p>
+		<Amount
+			size="hero"
+			as="p"
+			cents={detail.balance}
+			currency={a.currency}
+			tone={signTone(detail.balance)}
+		/>
+		{#if a.archived}<Status tone="neutral" label={es.accounts.archived} />{/if}
+	</div>
 
 	<Group>
-		<Row title="Nombre">
+		<Row title={es.ui.name}>
 			{#snippet trailing()}
 				<InlineText
-					label="Nombre"
+					label={es.ui.name}
 					value={values.name}
 					maxlength={NAME_MAX_LENGTH}
 					required
@@ -90,10 +92,10 @@
 					size="chip"
 				/>{/snippet}
 		</Row>
-		<Row title="Saldo inicial">
+		<Row title={es.accounts.initialBalance}>
 			{#snippet trailing()}
 				<InlineText
-					label="Saldo inicial"
+					label={es.accounts.initialBalance}
 					inputmode="decimal"
 					value={values.initialBalance}
 					onsave={(initialBalance) => save({ initialBalance })}
@@ -104,7 +106,9 @@
 				</InlineText>
 			{/snippet}
 		</Row>
-		<Row title="Moneda">{#snippet trailing()}{CURRENCY_LABEL[a.currency]}{/snippet}</Row>
+		<Row title={es.ui.currency}
+			>{#snippet trailing()}{es.accounts.currency[a.currency]}{/snippet}</Row
+		>
 	</Group>
 
 	<IconColorDrawer
@@ -120,15 +124,14 @@
 		sheet="account"
 		can={actions}
 		messages={{
-			archive: 'Archivar',
-			archiveTitle: '¿Archivar esta cuenta?',
-			archiveBody: 'Deja de aparecer al registrar movimientos. Podés desarchivarla cuando quieras.',
-			unarchive: 'Desarchivar',
-			deleteTitle: '¿Eliminar esta cuenta?',
-			deleteBody: 'Esta acción no se puede deshacer.'
+			archive: es.accounts.archive,
+			archiveTitle: es.accounts.archiveTitle,
+			archiveBody: es.accounts.archiveBody,
+			unarchive: es.accounts.unarchive,
+			deleteTitle: es.accounts.deleteTitle,
+			deleteBody: es.accounts.deleteBody
 		}}
-		{formError}
-		note={a.archived ? 'No aparece al registrar movimientos.' : null}
+		note={a.archived ? es.accounts.archivedNote : null}
 		movementsHref={resolve(`movements?account=${a.id}&all=1`)}
 	/>
 </div>
@@ -138,5 +141,22 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-5);
+	}
+
+	.hero {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--space-2);
+		text-align: center;
+	}
+
+	.hero > :global(.amount) {
+		align-self: stretch;
+	}
+
+	.name {
+		margin: 0;
+		color: var(--text-muted);
 	}
 </style>

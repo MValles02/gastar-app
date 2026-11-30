@@ -25,6 +25,7 @@
 		footer,
 		stacked = false,
 		dimmed = false,
+		danger = false,
 		href,
 		onclick,
 		submit = false,
@@ -51,6 +52,8 @@
 		footer?: Snippet;
 		stacked?: boolean;
 		dimmed?: boolean;
+		/** Destructive action: the title and the glyph use `--negative`. */
+		danger?: boolean;
 		/** Already resolved. */
 		href?: string;
 		/** With `href`: lets a caller open the target as a drawer (shallow route) on a plain click. */
@@ -87,20 +90,24 @@
 
 {#snippet body()}
 	{#if glyph}
-		<span class="lead" class:dimmed><Glyph {...glyph} /></span>
+		<span class="lead" class:dimmed class:danger><Glyph {...glyph} /></span>
 	{/if}
 	<span class="content">
 		<span class="line">
-			{#if href && action}<span class="title" id={titleId}
+			{#if href && action}<span class="title" class:danger id={titleId}
 					><!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass a resolved href --><a
 						{href}
 						{onclick}
 						bind:this={ref}
 						class="stretch tap">{title}</a
 					></span
-				>{:else if labelFor}<label class="title" class:dimmed id={titleId} for={labelFor}
-					>{title}</label
-				>{:else}<span class="title" class:dimmed id={titleId}>{title}</span>{/if}
+				>{:else if labelFor}<label
+					class="title"
+					class:dimmed
+					class:danger
+					id={titleId}
+					for={labelFor}>{title}</label
+				>{:else}<span class="title" class:dimmed class:danger id={titleId}>{title}</span>{/if}
 			{#if trailing}<span class="trailing" class:dimmed id={trailingId}>{@render trailing()}</span
 				>{/if}
 		</span>
@@ -243,6 +250,14 @@
 
 	.dimmed {
 		color: var(--text-muted);
+	}
+
+	.title.danger {
+		color: var(--negative);
+	}
+
+	.lead.danger :global(.glyph[data-tone]) {
+		--tone: var(--negative);
 	}
 
 	.second {

@@ -1,10 +1,16 @@
 <script lang="ts">
 	import { untrack, type ComponentProps } from 'svelte';
 	import { resolve } from '$app/paths';
+	import AccountForm, { type CreatedAccount } from '#lib/components/accounts/AccountForm.svelte';
 	import AmountInput from '#lib/components/AmountInput.svelte';
+	import type { CreatedCategory } from '#lib/components/categories/CategoryForm.svelte';
 	import DayOfMonthPicker from '#lib/components/pickers/DayOfMonthPicker.svelte';
 	import EntryFields from '#lib/components/EntryFields.svelte';
+	import FormScreen from '#lib/components/forms/FormScreen.svelte';
 	import FormShell from '#lib/components/forms/FormShell.svelte';
+	import NewCategoryScreen from '../../categories/new/NewCategoryScreen.svelte';
+	import Row from '#lib/components/base/Row.svelte';
+	import { es } from '#lib/copy/es.ts';
 	import { formScreen } from '#lib/components/forms/form-enhance.ts';
 	import OptionPicker from '#lib/components/pickers/OptionPicker.svelte';
 	import Segmented from '#lib/components/base/Segmented.svelte';
@@ -52,15 +58,50 @@
 	let fieldErrors = $state<Errors>({});
 	const shown = $derived({ ...errors, ...fieldErrors });
 
+	// Categories and accounts created from the drawer, listed after the server's ones. Nothing is
+	// refreshed while this form is open, so everything typed here stays.
+	let createdCategories = $state<(Picker & { kind: string | null })[]>([]);
+	let createdAccounts = $state<Picker[]>([]);
+	let categoryOpen = $state(false);
+	let accountOpen = $state(false);
+	const allAccounts = $derived([...accounts, ...createdAccounts]);
+
+	function categoryCreated(c: CreatedCategory) {
+		createdCategories.push({
+			id: c.id,
+			name: c.name,
+			icon: c.icon,
+			color: c.color,
+			kind: c.kind,
+			archived: false
+		});
+		categoryId = c.id;
+	}
+
+	function accountCreated(id: string, a: CreatedAccount) {
+		createdAccounts.push({
+			id,
+			name: a.name,
+			icon: a.icon,
+			color: a.color,
+			meta: a.currency,
+			archived: false
+		});
+		accountId = id;
+		accountOpen = false;
+	}
+
 	// The rule's own saved category stays pickable.
 	const savedCategoryId = untrack(() => initial.categoryId);
-	const pickableCategories = $derived(categoriesFor(categories, type, savedCategoryId));
+	const pickableCategories = $derived(
+		categoriesFor([...categories, ...createdCategories], type, savedCategoryId)
+	);
 	$effect(() => {
 		if (categoryId && !pickableCategories.some((c) => c.id === categoryId)) categoryId = '';
 	});
 
 	const currency = $derived.by(() => {
-		const meta = accounts.find((a) => a.id === accountId)?.meta;
+		const meta = allAccounts.find((a) => a.id === accountId)?.meta;
 		return meta === undefined ? undefined : toCurrency(meta);
 	});
 </script>
@@ -71,16 +112,20 @@
 			name="accountId"
 			legend="Cuenta"
 			title="Elegí la cuenta"
-			items={accounts}
+			items={allAccounts}
 			bind:value={accountId}
 			placeholder="Elegir"
 			error={shown.accountId}
 			errorId="raccount-error"
 		>
 			{#snippet empty()}
-				<p class="hint pad">
-					Todavía no tenés cuentas. <a href={resolve('accounts/new')}>Crear cuenta</a>
-				</p>
+				<p class="hint pad">Todavía no tenés cuentas.</p>
+				<Row
+					item={false}
+					title={es.accounts.new}
+					glyph={{ icon: 'plus' }}
+					onclick={() => (accountOpen = true)}
+				/>
 			{/snippet}
 		</OptionPicker>
 	</li>
@@ -99,9 +144,13 @@
 			errorId="rcategory-error"
 		>
 			{#snippet empty()}
-				<p class="hint pad">
-					Todavía no tenés categorías. <a href={resolve('categories/new')}>Crear categoría</a>
-				</p>
+				<p class="hint pad">Todavía no tenés categorías.</p>
+				<Row
+					item={false}
+					title={es.categories.new}
+					glyph={{ icon: 'plus' }}
+					onclick={() => (categoryOpen = true)}
+				/>
 			{/snippet}
 		</OptionPicker>
 	</li>
@@ -133,7 +182,7 @@
 		error={shown.amount}
 		id="ramount"
 		autofocus={drawer}
-		color={drawer ? (type === 'income' ? 'var(--positive)' : 'var(--negative)') : undefined}
+		tone={drawer ? (type === 'income' ? 'income' : 'expense') : undefined}
 	/>
 
 	<EntryFields
@@ -147,6 +196,19 @@
 		{when}
 	/>
 </FormShell>
+
+<NewCategoryScreen
+	bind:open={categoryOpen}
+	defaultKind={type === 'income' ? 'income' : 'outcome'}
+	oncreated={categoryCreated}
+/>
+
+<FormScreen title={es.accounts.new} bind:open={accountOpen} onclose={() => (accountOpen = false)}>
+	<!-- Rendered only while open, so every opening starts blank. -->
+	{#if accountOpen}
+		<AccountForm initial={{}} onsaved={accountCreated} />
+	{/if}
+</FormScreen>
 
 <style>
 	.field {
