@@ -55,5 +55,7 @@ test('a category created inside the new-movement drawer is selected and the type
 
 	await save(drawer).click();
 	await expect(drawer).toBeHidden();
-	await expect(page.locator('a', { hasText: description })).toContainText(category);
+	await expect(page.locator('a[href^="/movements/"]', { hasText: description })).toContainText(
+		category
+	);
 });

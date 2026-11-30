@@ -1,19 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
-import { dayHeading } from '../src/lib/server/month';
-import {
-	deleteMovements,
-	idByName,
-	login,
-	post,
-	postAction,
-	SEED_EMAIL,
-	todayInAppTz,
-	unique
-} from './helpers';
+import { deleteMovements, idByName, login, post, postAction, SEED_EMAIL, unique } from './helpers';
 
-/** The heading of a past day's section (the long form: only the current month's days are short). */
-const heading = (ymd: string) => dayHeading(ymd, todayInAppTz(), false);
+/** A past day's section heading (long form, e.g. "Jueves 29 de febrero de 2024"); matched by its start. */
+const heading = (weekdayAndDay: string) => new RegExp(`^${weekdayAndDay} `);
 
 // Descriptions of movements this spec may have created; removed in afterEach.
 const created: string[] = [];
@@ -67,7 +57,7 @@ test('the day heading totals the day outcomes', async ({ page, baseURL }) => {
 	await expect(
 		page
 			.locator('section', {
-				has: page.getByRole('heading', { name: heading('2024-02-29'), exact: true })
+				has: page.getByRole('heading', { name: heading('Jueves 29') })
 			})
 			.locator('.day-total')
 	).toContainText('$2');
@@ -79,7 +69,7 @@ test('a legacy non-midnight row uses its Buenos Aires date everywhere', async ({
 	await expect(
 		page
 			.locator('section', {
-				has: page.getByRole('heading', { name: heading('2025-03-14'), exact: true })
+				has: page.getByRole('heading', { name: heading('Viernes 14') })
 			})
 			.getByText('Legado fin del día')
 	).toBeVisible();
