@@ -248,6 +248,7 @@
 	/* Sized by `size` (characters), so prefix and number group at the right end. */
 	.prefix-inline + input.value-end {
 		flex: 0 1 auto;
+		width: auto;
 		min-width: 1ch;
 	}
 
