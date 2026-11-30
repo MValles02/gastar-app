@@ -85,11 +85,13 @@
 							{#snippet value()}
 								<span class="totals">
 									{#each shown(c.totals) as cur (cur)}
-										<Amount
-											cents={c.totals[cur] ?? 0}
-											currency={cur}
-											tone={signTone(c.totals[cur] ?? 0)}
-										/>
+										<span class:zero={!c.totals[cur]}
+											><Amount
+												cents={c.totals[cur] ?? 0}
+												currency={cur}
+												tone={signTone(c.totals[cur] ?? 0)}
+											/></span
+										>
 									{/each}
 								</span>
 							{/snippet}
@@ -134,5 +136,9 @@
 		display: flex;
 		flex-direction: column;
 		align-items: flex-end;
+	}
+
+	.zero {
+		color: var(--text-muted);
 	}
 </style>

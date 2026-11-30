@@ -27,7 +27,6 @@
 
 	// Without JavaScript there is no toast: the server-rendered status stands in until hydration.
 	const mounted = hydrated();
-	let deleteOpen = $state(false);
 	// An alert's `?limit=<categoryId>` opens that limit's drawer over the plan, then drops the flag
 	// (before the push: stripping replaces the entry's state).
 	async function openLimit(id: string) {
@@ -187,11 +186,9 @@
 		{/if}
 
 		{#if data.plan.summary}
-			<Button variant="destructive" onclick={() => (deleteOpen = true)}
-				>{es.plan.delete.action}</Button
-			>
 			<ConfirmDialog
-				bind:open={deleteOpen}
+				triggerLabel={es.plan.delete.action}
+				triggerVariant="destructive"
 				title={es.plan.delete.title}
 				confirmLabel={es.plan.delete.confirm}
 				action="?/delete"

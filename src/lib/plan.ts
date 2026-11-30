@@ -28,14 +28,6 @@ export const PLAN_TONE = {
 	over: 'bad'
 } as const satisfies Record<PlanStatus, StatusTone>;
 
-const DUE_TONE = {
-	paid: 'ok',
-	pending: 'neutral'
-} as const satisfies Record<RecurringStatus, StatusTone>;
-
-/** A recurring rule's pill tone: paid this month, or pending (neutral). */
-export const dueTone = (status: RecurringStatus): StatusTone => DUE_TONE[status];
-
 /** `day` is the due day clamped to the month. */
 export function dueLabel(
 	{ status, day }: { status: RecurringStatus; day: number },
