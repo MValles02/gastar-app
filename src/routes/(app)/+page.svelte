@@ -41,14 +41,19 @@
 			</a>
 		{/if}
 
-		<CurrencyTabs value={data.currency} variant="text" />
+		<div class="available-head">
+			{#if data.hasCurrencyAccount && data.plan?.summary}<SectionLabel
+					id="available-heading"
+					text={es.home.available}
+				/>{/if}
+			<CurrencyTabs value={data.currency} variant="text" />
+		</div>
 
 		{#if !data.hasCurrencyAccount}
 			<EmptyState icon="accounts" text={es.home.noCurrencyAccounts(data.currencyWord)} />
 		{:else}
 			{#if data.plan?.summary}
 				<section aria-labelledby="available-heading">
-					<SectionLabel id="available-heading" text={es.home.available} />
 					<Amount size="hero" as="p" cents={data.plan.summary.available} currency="ARS" />
 					{#if data.plan.pace}<PaceChart {...data.plan.pace} />{/if}
 				</section>
@@ -139,6 +144,16 @@
 </div>
 
 <style>
+	.available-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.available-head > :global(:last-child) {
+		margin-inline-start: auto;
+	}
+
 	.dashboard {
 		display: flex;
 		flex-direction: column;

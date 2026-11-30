@@ -23,7 +23,7 @@
 <div class="bar" aria-hidden="true">
 	<svg viewBox="0 0 100 1" preserveAspectRatio="none">
 		{#each rects as r, i (i)}
-			<rect class="seg" data-tone={r.tone} x={r.x} y="0" width={r.width} height="1" />
+			<rect class="stack-seg" data-tone={r.tone} x={r.x} y="0" width={r.width} height="1" />
 		{/each}
 	</svg>
 </div>
@@ -43,7 +43,7 @@
 		height: 100%;
 	}
 
-	.seg {
+	.stack-seg {
 		fill: var(--tone);
 	}
 </style>
