@@ -1,17 +1,18 @@
 <script lang="ts">
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
+	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { autosave } from '#lib/autosave.ts';
 	import { openShallow } from '#lib/open-shallow.ts';
 	import Header from '#lib/components/base/Header.svelte';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import InlineText from '#lib/components/InlineText.svelte';
 	import Segmented from '#lib/components/base/Segmented.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import Button from '#lib/components/base/Button.svelte';
+	import { es } from '#lib/copy/es.ts';
 	import { USER_NAME_MAX_LENGTH } from '#lib/constants.ts';
-	import { applyTheme, THEME_OPTIONS } from '#lib/theme.ts';
+	import { applyTheme, THEMES } from '#lib/theme.ts';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -28,6 +29,7 @@
 	);
 	let selected = $derived(data.theme);
 	let themeForm: HTMLFormElement;
+	const themeOptions = THEMES.map((value) => ({ value, label: es.profile.theme[value] }));
 
 	async function saveName(next: string) {
 		if (next.trim() === name) return null;
@@ -41,108 +43,128 @@
 </script>
 
 <svelte:head>
-	<title>Perfil · Gastar</title>
+	<title>{es.ui.docTitle(es.profile.title)}</title>
 </svelte:head>
 
-<Header title="Perfil" back={{ href: resolve(''), label: 'Volver al inicio' }} />
+<Header title={es.profile.title} back={{ href: resolve(''), label: es.profile.back }} />
 
 <div class="page">
-	<section class="who" aria-label="Usuario">
-		<span class="big" aria-hidden="true">{initials}</span>
+	<div class="who">
+		<span class="initials" aria-hidden="true">{initials}</span>
 		<p class="who-text">
 			<span class="name">{name}</span>
 			<span class="email">{data.user.email}</span>
 		</p>
-	</section>
+	</div>
 
 	{#snippet accountsCount()}<span class="val">{data.counts.accounts}</span>{/snippet}
 	{#snippet categoriesCount()}<span class="val">{data.counts.categories}</span>{/snippet}
 	{#snippet nameValue()}
 		<span class="name-edit">
-			<InlineText label="Nombre" value={name} maxlength={USER_NAME_MAX_LENGTH} onsave={saveName}>
+			<InlineText
+				label={es.ui.name}
+				value={name}
+				maxlength={USER_NAME_MAX_LENGTH}
+				onsave={saveName}
+			>
 				{#snippet display()}<span class="val">{name}</span>{/snippet}
 			</InlineText>
 		</span>
 	{/snippet}
 
-	<Group aria-label="Lo que administrás">
-		<Row
-			href={resolve('accounts')}
-			glyph={{ icon: 'accounts', tone: 'neutral' }}
-			title="Cuentas"
-			trailing={accountsCount}
-			chevron
-		/>
-		<Row
-			href={resolve('categories')}
-			glyph={{ icon: 'categories', tone: 'neutral' }}
-			title="Categorías"
-			trailing={categoriesCount}
-			chevron
-		/>
-		<Row
-			href={resolve('profile/vinculaciones')}
-			glyph={{ icon: 'phone', tone: 'neutral' }}
-			title="Vinculaciones"
-			chevron
-		/>
-	</Group>
+	<section aria-labelledby="profile-data">
+		<SectionLabel id="profile-data" text={es.profile.sections.data} />
+		<Group>
+			<Row
+				href={resolve('accounts')}
+				glyph={{ icon: 'accounts', tone: 'neutral' }}
+				title={es.accounts.title}
+				trailing={accountsCount}
+				chevron
+			/>
+			<Row
+				href={resolve('categories')}
+				glyph={{ icon: 'categories', tone: 'neutral' }}
+				title={es.categories.title}
+				trailing={categoriesCount}
+				chevron
+			/>
+			<Row
+				href={resolve('profile/vinculaciones')}
+				glyph={{ icon: 'link', tone: 'neutral' }}
+				title={es.profile.links.title}
+				chevron
+			/>
+		</Group>
+	</section>
 
-	<Group aria-label="Tu identidad">
-		<Row glyph={{ icon: 'profile', tone: 'neutral' }} title="Nombre" trailing={nameValue} />
-		<Row
-			href={resolve('profile/password')}
-			glyph={{ icon: 'lock', tone: 'neutral' }}
-			title={data.hasPassword ? 'Contraseña' : 'Crear contraseña'}
-			chevron
-			onclick={(e: MouseEvent) => openShallow(e, resolve('profile/password'), 'password')}
-		/>
-	</Group>
+	<section aria-labelledby="profile-account">
+		<SectionLabel id="profile-account" text={es.profile.sections.account} />
+		<Group>
+			<Row glyph={{ icon: 'profile', tone: 'neutral' }} title={es.ui.name} trailing={nameValue} />
+			<Row
+				href={resolve('profile/password')}
+				glyph={{ icon: 'lock', tone: 'neutral' }}
+				title={data.hasPassword ? es.profile.password.row : es.profile.password.createRow}
+				chevron
+				onclick={(e: MouseEvent) => openShallow(e, resolve('profile/password'), 'password')}
+			/>
+		</Group>
+	</section>
 
-	<Card.Root class="gap-0 overflow-hidden py-0" aria-label="Tema">
-		<form
-			method="POST"
-			action="?/theme"
-			bind:this={themeForm}
-			use:enhance={() => {
-				return async ({ result, update }) => {
-					if (result.type === 'success') applyTheme(selected);
-					await update({ reset: false });
-				};
-			}}
-		>
-			<div class="row">
-				<span id="theme-heading">Tema</span>
-				<div class="seg">
+	<section aria-labelledby="theme-heading">
+		<SectionLabel id="theme-heading" text={es.profile.sections.appearance} />
+		<Group>
+			<li role="listitem">
+				<form
+					method="POST"
+					action="?/theme"
+					class="theme"
+					bind:this={themeForm}
+					use:enhance={() => {
+						return async ({ result, update }) => {
+							if (result.type === 'success') applyTheme(selected);
+							await update({ reset: false });
+						};
+					}}
+				>
 					<Segmented
 						name="theme"
-						options={THEME_OPTIONS}
+						options={themeOptions}
 						bind:value={selected}
 						labelledby="theme-heading"
 						onchange={() => themeForm.requestSubmit()}
 					/>
-				</div>
-			</div>
 
-			{#if form?.formError}
-				<p class="error" role="alert">{form.formError}</p>
-			{/if}
+					{#if form?.formError}
+						<p class="error" role="alert">{form.formError}</p>
+					{/if}
 
-			<noscript><Button type="submit" variant="outline">Guardar</Button></noscript>
-		</form>
-	</Card.Root>
-
-	<form method="POST" action="/logout">
-		<Group aria-label="Sesión">
-			<Row submit glyph={{ icon: 'logout', tone: 'neutral' }} title="Cerrar sesión" />
+					<noscript><Button type="submit" variant="outline">{es.ui.save}</Button></noscript>
+				</form>
+			</li>
 		</Group>
-	</form>
+	</section>
 
-	<a
-		class="delete"
-		href={resolve('profile/delete')}
-		onclick={(e) => openShallow(e, resolve('profile/delete'), 'deleteAccount')}>Darme de baja</a
-	>
+	<Group>
+		<li role="listitem">
+			<form method="POST" action="/logout">
+				<Row
+					item={false}
+					submit
+					glyph={{ icon: 'logout', tone: 'neutral' }}
+					title={es.profile.logout}
+				/>
+			</form>
+		</li>
+		<Row
+			danger
+			href={resolve('profile/delete')}
+			glyph={{ icon: 'trash' }}
+			title={es.profile.delete.action}
+			onclick={(e: MouseEvent) => openShallow(e, resolve('profile/delete'), 'deleteAccount')}
+		/>
+	</Group>
 </div>
 
 <style>
@@ -159,17 +181,16 @@
 		min-width: 0;
 	}
 
-	.big {
+	.initials {
 		display: grid;
 		flex: none;
 		place-items: center;
-		width: 3.5rem;
-		height: 3.5rem;
+		width: var(--size-hero);
+		height: var(--size-hero);
 		border-radius: var(--radius-pill);
-		background: var(--surface);
-		border: 1px solid var(--card-edge);
-		box-shadow: var(--shadow-1);
-		font-size: var(--font-size-lg);
+		background: var(--primary);
+		color: var(--on-primary);
+		font-size: var(--font-size-xl);
 		font-weight: 600;
 	}
 
@@ -181,7 +202,7 @@
 	}
 
 	.name {
-		font-size: var(--font-size-lg);
+		font-size: var(--font-size-xl);
 		font-weight: 600;
 		line-height: 1.2;
 		overflow-wrap: anywhere;
@@ -209,41 +230,12 @@
 		margin-block: calc((1.25rem - var(--tap-target)) / 2);
 	}
 
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-1) var(--space-3);
-		min-height: 3.5rem;
-		padding: var(--space-1) var(--space-4);
-		font-size: var(--font-size-base);
-	}
-
-	.seg {
-		margin-inline-start: auto;
-		flex: 0 1 15rem;
-		min-width: 0;
-		padding-block: var(--space-1);
-	}
-
-	/* Quiet on purpose: the destructive path is a drawer away, not a button on the screen. */
-	.delete {
-		align-self: center;
-		display: flex;
-		align-items: center;
-		min-height: var(--tap-target);
-		padding-inline: var(--space-4);
-		color: var(--negative);
-		font-size: var(--font-size-base);
-		text-decoration: none;
-	}
-
-	.delete:hover {
-		text-decoration: underline;
+	.theme {
+		padding: var(--space-3) var(--space-4);
 	}
 
 	.error {
-		padding: 0 var(--space-4) var(--space-3);
+		padding-top: var(--space-3);
 		color: var(--negative);
 		font-size: var(--font-size-sm);
 	}

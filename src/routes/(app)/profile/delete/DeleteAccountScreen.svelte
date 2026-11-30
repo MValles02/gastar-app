@@ -1,24 +1,12 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { es } from '#lib/copy/es.ts';
 	import FormScreen from '#lib/components/forms/FormScreen.svelte';
 	import DeleteForm from './DeleteForm.svelte';
-	import type { ActionData, PageData } from './$types';
+	import type { PageData } from './$types';
 
-	let { data, form, onclose }: { data: PageData; form?: ActionData; onclose?: () => void } =
-		$props();
+	let { data, onclose }: { data: PageData; onclose?: () => void } = $props();
 </script>
 
-<FormScreen
-	title="¿Darte de baja?"
-	headTitle="Darme de baja"
-	close={{ href: resolve('profile') }}
-	{onclose}
->
-	<DeleteForm
-		summary={data.summary}
-		error={form?.formError}
-		reauthMode={data.reauthMode}
-		reauth={!!form?.reauth}
-		email={data.email}
-	/>
+<FormScreen title={es.profile.delete.title} {onclose} drawerProps={{ hideTitle: true }}>
+	<DeleteForm reauthMode={data.reauthMode} email={data.email} />
 </FormScreen>

@@ -1,75 +1,44 @@
 <script lang="ts">
 	import { PASSWORD_MAX_LENGTH } from '#lib/constants.ts';
+	import { es } from '#lib/copy/es.ts';
 	import FormShell from '#lib/components/forms/FormShell.svelte';
 	import GoogleReauth, { needsGoogleReauth } from '#lib/components/GoogleReauth.svelte';
 	import Field from '#lib/components/base/Field.svelte';
+	import Glyph from '#lib/components/base/Glyph.svelte';
 	import type { ReauthMode } from '#lib/server/reauth.ts';
 
-	type Summary = { accounts: number; movements: number; categories: number; hasPlan: boolean };
-
-	/**
-	 * The "¿Darte de baja?" confirmation. `drawer`: inside the drawer over Perfil (Cancelar and the red
-	 * action sit at the bottom). `page`: the /profile/delete page. Both post `?/delete` to this route.
-	 */
+	/** The "¿Darte de baja?" confirmation, inside the drawer over Perfil; posts `?/delete` to this route. */
 	let {
-		summary,
-		error,
 		reauthMode = 'password',
-		reauth = false,
 		email = ''
 	}: {
-		summary: Summary;
-		error?: string;
 		/** 'password': confirms with it. Otherwise a Google-only user, who confirms by signing in with Google again ('recent': the session is recent enough to delete without it). */
 		reauthMode?: ReauthMode;
-		/** The last post asked to confirm with Google. */
-		reauth?: boolean;
 		/** The account being deleted, shown to a user without a password. */
 		email?: string;
 	} = $props();
 
-	const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-	// Only what applies: nothing is listed for an empty user.
-	const items = $derived.by(() => {
-		const out: string[] = [];
-		if (summary.accounts > 0) {
-			const accounts = plural(summary.accounts, 'cuenta', 'cuentas');
-			out.push(
-				summary.movements > 0
-					? `${accounts} y ${plural(summary.movements, 'movimiento', 'movimientos')}`
-					: accounts
-			);
-		}
-		if (summary.categories > 0) out.push(plural(summary.categories, 'categoría', 'categorías'));
-		if (summary.hasPlan) out.push('Tu plan y sus pagos fijos');
-		return out;
-	});
-
 	let password = $state('');
-	// The drawer's post reports the failure here; the page shows the server-rendered one.
+	// The drawer's post reports the failure here.
 	let posted = $state<{ formError?: string; reauth?: boolean } | undefined>();
-	const message = $derived(posted ? posted.formError : error);
+	const message = $derived(posted?.formError);
 	const hasPassword = $derived(reauthMode === 'password');
-	const needsGoogle = $derived(needsGoogleReauth(reauthMode, !!posted?.reauth || reauth));
+	const needsGoogle = $derived(needsGoogleReauth(reauthMode, !!posted?.reauth));
 </script>
 
-{#snippet warn()}
-	<div class="warn">
-		<p>Se borran para siempre tu usuario y todos tus datos:</p>
-		{#if items.length}
-			<ul>
-				{#each items as item (item)}<li>{item}</li>{/each}
-			</ul>
-		{/if}
-		{#if !hasPassword}<p>Cuenta: {email}</p>{/if}
+{#snippet intro()}
+	<div class="intro">
+		<Glyph icon="trash" tone="expense" size="hero" />
+		<p class="title" aria-hidden="true">{es.profile.delete.title}</p>
+		<p class="body">{es.profile.delete.body}</p>
+		{#if !hasPassword}<p class="body">{es.profile.delete.account(email)}</p>{/if}
 	</div>
 {/snippet}
 
 {#if needsGoogle}
 	<GoogleReauth action="/profile/delete?/google" {message}>
-		{@render warn()}
-		<p>Para confirmar, volvé a entrar con Google.</p>
+		{@render intro()}
+		<p>{es.profile.delete.google}</p>
 	</GoogleReauth>
 {:else}
 	<FormShell
@@ -77,19 +46,19 @@
 		inPlace
 		onsubmit={() => (posted = undefined)}
 		onfailure={(data: { formError?: string; reauth?: boolean }) => (posted = data)}
-		errorToast="No se pudo darte de baja."
-		cancelHref="/profile"
-		submitLabel="Darme de baja"
+		errorToast={es.profile.delete.failed}
+		submitLabel={es.profile.delete.action}
 		canSave={!hasPassword || !!password}
+		cancel={false}
 		danger
 	>
-		{@render warn()}
+		{@render intro()}
 
 		{#if hasPassword}
 			<Field
 				id="delete-password"
 				name="password"
-				label="Contraseña"
+				label={es.profile.delete.password}
 				type="password"
 				bind:value={password}
 				autocomplete="current-password"
@@ -98,27 +67,25 @@
 				errorId="delete-error"
 			/>
 		{/if}
-
-		<p class="final">No se puede deshacer.</p>
 	</FormShell>
 {/if}
 
 <style>
-	.warn {
+	.intro {
 		display: flex;
 		flex-direction: column;
+		align-items: center;
 		gap: var(--space-2);
+		text-align: center;
 	}
 
-	.warn ul {
-		margin: 0;
-		padding-inline-start: var(--space-5);
-		list-style: disc;
-		color: var(--text-muted);
-	}
-
-	.final {
-		font-size: 0.9375rem;
+	.title {
+		font-size: var(--font-size-xl);
 		font-weight: 600;
+	}
+
+	.body {
+		color: var(--text-muted);
+		font-size: var(--font-size-sm);
 	}
 </style>

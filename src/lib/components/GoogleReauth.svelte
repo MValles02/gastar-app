@@ -9,7 +9,8 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import Button from '#lib/components/base/Button.svelte';
+	import { es } from '#lib/copy/es.ts';
 
 	let { action, message, children }: { action: string; message?: string; children: Snippet } =
 		$props();
@@ -19,7 +20,7 @@
 {#if message}<p class="error" role="alert">{message}</p>{/if}
 <!-- Plain form: it leaves for Google with a full navigation. -->
 <form method="POST" {action}>
-	<Button type="submit">Confirmar con Google</Button>
+	<Button type="submit">{es.profile.reauth.confirm}</Button>
 </form>
 
 <style>
