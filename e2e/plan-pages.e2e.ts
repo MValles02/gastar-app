@@ -130,6 +130,9 @@ test('10 % savings follows an income change, Otro validates and saves both', asy
 	await expect(page).toHaveURL(/\/plan$/);
 	await expect(page.getByRole('radio', { name: es.plan.savings.percent })).toBeChecked();
 	await expect(page.locator('input[name="savingsValue"]')).toHaveValue('10');
+	// Close it, so the reload below doesn't keep the drawer's shallow state in history.
+	await page.goBack();
+	await expect(page.getByRole('dialog')).toBeHidden();
 
 	// Raise the income through the rule's update action.
 	await gotoHydrated(page, '/plan');

@@ -43,6 +43,7 @@
 >
 	<FormShell
 		action={resolve('plan/savings') + '?/update'}
+		onsubmit={() => (error = '')}
 		onfailure={(failed: { errors?: { savings?: string } }) =>
 			(error = failed.errors?.savings ?? '')}
 		cancel={false}
