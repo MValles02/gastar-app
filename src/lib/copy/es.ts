@@ -154,6 +154,8 @@ const categories = {
 	/** Field label and accessible name of the list's search ("Buscar" is the visible default). */
 	search: 'Buscar categoría',
 	all: 'Todas',
+	bothCurrencies: 'Ambas',
+	noun: ['categoría', 'categorías'] as const,
 	create: 'Crear categoría',
 	empty: 'Todavía no tenés categorías. Creá la primera para clasificar tus movimientos.',
 	noMatch: 'No hay categorías que coincidan con la búsqueda.',
@@ -215,6 +217,8 @@ const plan = {
 	},
 	limits: {
 		title: 'Límites',
+		/** The detail's amount row. */
+		limit: 'Límite',
 		new: 'Nuevo límite',
 		meterLabel: (name: string) => `Límite de ${name}`,
 		meterValue: (spent: string, limit: string) => `${spent} de ${limit}`,
@@ -257,6 +261,7 @@ const plan = {
 		typeIncome: 'Ingreso',
 		placeholderOutcome: 'Ej.: Alquiler',
 		pickAccount: 'Elegí la cuenta',
+		pickCategory: 'Elegí la categoría',
 		noAccounts: 'Todavía no tenés cuentas.',
 		noCategories: 'Todavía no tenés categorías.',
 		noOptions: 'Todavía no hay opciones.',
@@ -460,6 +465,7 @@ const lifecycle = {
 	},
 	/** A recurring rule: `noun` is "ingreso" or "pago". */
 	rule: {
+		noun: { income: 'ingreso', outcome: 'pago' },
 		archive: 'Desactivar',
 		unarchive: 'Activar',
 		archiveTitle: (noun: string) => `¿Desactivar este ${noun} fijo?`,

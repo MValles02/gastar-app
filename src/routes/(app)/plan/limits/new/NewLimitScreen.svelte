@@ -1,28 +1,18 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { planReturn, withWizard } from '#lib/plan-wizard.ts';
+	import { es } from '#lib/copy/es.ts';
 	import FormScreen from '#lib/components/forms/FormScreen.svelte';
 	import { closeAfterSave } from '#lib/components/forms/form-enhance.ts';
 	import LimitForm from '../LimitForm.svelte';
-	import type { ActionData, PageData } from './$types';
+	import type { PageData } from './$types';
 
-	let { data, form, onclose }: { data: PageData; form?: ActionData; onclose?: () => void } =
-		$props();
-
-	const back = $derived(planReturn(data.wizard ? String(data.wizard) : null));
+	let { data, onclose }: { data: PageData; onclose?: () => void } = $props();
 </script>
 
 <FormScreen
-	title="Nuevo límite"
-	close={{ href: resolve(back as '') }}
+	title={es.plan.limits.new}
 	{onclose}
 	onsaved={onclose && closeAfterSave(onclose)}
 	drawerProps={{ bare: true }}
 >
-	<LimitForm
-		action={onclose ? undefined : withWizard('', data.wizard)}
-		categories={data.categories}
-		initial={form?.values ?? data.initial}
-		errors={form?.errors}
-	/>
+	<LimitForm categories={data.categories} initial={data.initial} />
 </FormScreen>

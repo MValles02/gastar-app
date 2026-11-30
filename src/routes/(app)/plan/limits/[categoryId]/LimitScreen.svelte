@@ -1,20 +1,16 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { planReturn } from '#lib/plan-wizard.ts';
+	import { es } from '#lib/copy/es.ts';
 	import FormScreen from '#lib/components/forms/FormScreen.svelte';
 	import LimitDetail from './LimitDetail.svelte';
 	import type { PageData } from './$types';
 
 	let { data, onclose }: { data: PageData; onclose?: () => void } = $props();
-
-	const back = $derived(planReturn(data.wizard ? String(data.wizard) : null));
 </script>
 
 <FormScreen
-	title="Límite de {data.category.name}"
-	close={{ href: resolve(back as '') }}
+	title={es.plan.limits.meterLabel(data.category.name)}
 	{onclose}
-	drawerProps={{ hideTitle: true, bare: true }}
+	drawerProps={{ hideTitle: true }}
 >
-	<LimitDetail {data} {back} wizard={data.wizard ?? undefined} />
+	<LimitDetail {data} />
 </FormScreen>
