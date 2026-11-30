@@ -17,6 +17,7 @@
 		badge,
 		dot = false,
 		disabled = false,
+		class: klass,
 		...rest
 	}: (HTMLAnchorAttributes & HTMLButtonAttributes) & {
 		icon: IconName;
@@ -39,7 +40,7 @@
 {#if disabled}
 	<button
 		{type}
-		class="circle"
+		class={['circle', klass]}
 		data-tone={tone}
 		aria-label={label}
 		disabled
@@ -48,10 +49,12 @@
 	>
 {:else if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass a resolved href -->
-	<a {href} class="circle" data-tone={tone} aria-label={label} {...rest}>{@render content()}</a>
+	<a {href} class={['circle', klass]} data-tone={tone} aria-label={label} {...rest}
+		>{@render content()}</a
+	>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
-	<button {type} class="circle" data-tone={tone} aria-label={label} {...rest}
+	<button {type} class={['circle', klass]} data-tone={tone} aria-label={label} {...rest}
 		>{@render content()}</button
 	>
 {/if}

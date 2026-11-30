@@ -260,6 +260,11 @@
 		gap: var(--space-5);
 	}
 
+	/* The band above has no bottom spacing of its own. */
+	.list {
+		padding-block-start: var(--space-group);
+	}
+
 	/* Offset parents for the row slide (motion.ts `slide`). */
 	.groups,
 	.day {

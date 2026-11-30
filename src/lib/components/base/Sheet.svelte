@@ -107,7 +107,7 @@
 </script>
 
 {#snippet heading(text: string)}
-	<Drawer.Title class={hideTitle ? 'sr-only' : 'title'}>{text}</Drawer.Title>
+	<Drawer.Title class={hideTitle ? 'sr-only' : 'sheet-title'}>{text}</Drawer.Title>
 {/snippet}
 
 {#snippet close()}
@@ -185,7 +185,7 @@
 		max-height: none;
 	}
 
-	:global(.sheet .title) {
+	:global(.sheet .sheet-title) {
 		font-size: var(--font-size-lg);
 		font-weight: 600;
 		line-height: 1.25;

@@ -238,7 +238,7 @@ export function dayNet(userId: string, query: MovementFilterQuery, from: string,
 		.where(
 			and(
 				filterWhere(userId, query),
-				eq(movements.type, 'outcome'),
+				inArray(movements.type, ['income', 'outcome']),
 				gte(movements.occurredAt, dayStart(from)!),
 				lt(movements.occurredAt, dayStart(nextDay(to))!)
 			)

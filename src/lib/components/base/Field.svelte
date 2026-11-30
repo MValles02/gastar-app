@@ -125,6 +125,7 @@
 				{form}
 				type="text"
 				class="value-end"
+				size={Math.max(value.length, 1)}
 				{maxlength}
 				{minlength}
 				{inputmode}
@@ -244,9 +245,9 @@
 		text-align: end;
 	}
 
+	/* Sized by `size` (characters), so prefix and number group at the right end. */
 	.prefix-inline + input.value-end {
 		flex: 0 1 auto;
-		field-sizing: content;
 		min-width: 1ch;
 	}
 
