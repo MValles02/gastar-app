@@ -33,7 +33,7 @@
 </script>
 
 <svelte:head>
-	<title>{es.profile.links.title} · Gastar</title>
+	<title>{es.ui.docTitle(es.profile.links.title)}</title>
 </svelte:head>
 
 <Header

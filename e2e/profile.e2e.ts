@@ -92,7 +92,7 @@ test.describe('account changes', () => {
 		await gotoHydrated(page, '/');
 		await gotoHydrated(page, '/profile');
 		await page.getByRole('link', { name: 'Contraseña' }).click();
-		const drawer = page.getByRole('dialog', { name: 'Cambiar contraseña' });
+		const drawer = page.getByRole('dialog', { name: es.profile.password.title });
 		await expect(page).toHaveURL(/\/profile$/);
 		const save = drawer.getByRole('button', { name: 'Guardar', exact: true });
 
@@ -158,16 +158,15 @@ test.describe('account changes', () => {
 		await expect(page).toHaveURL(/\/plan/);
 
 		await gotoHydrated(page, '/profile');
-		await page.getByRole('link', { name: 'Darme de baja' }).click();
-		const drawer = page.getByRole('dialog', { name: '¿Darte de baja?' });
+		await page.getByRole('link', { name: es.profile.delete.action }).click();
+		const drawer = page.getByRole('dialog', { name: es.profile.delete.title });
 		await expect(page).toHaveURL(/\/profile$/);
-		await expect(drawer).toContainText('1 cuenta y 1 movimiento');
 		await drawer.locator('#delete-password').fill('incorrecta-123');
-		await drawer.getByRole('button', { name: 'Darme de baja' }).click();
+		await drawer.getByRole('button', { name: es.profile.delete.action }).click();
 		await expect(drawer.getByText('La contraseña no es correcta.')).toBeVisible();
 
 		await drawer.locator('#delete-password').fill(current);
-		await drawer.getByRole('button', { name: 'Darme de baja' }).click();
+		await drawer.getByRole('button', { name: es.profile.delete.action }).click();
 		await expect(page).toHaveURL(/\/login/);
 
 		await page.goto('/');

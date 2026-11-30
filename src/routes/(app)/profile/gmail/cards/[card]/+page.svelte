@@ -23,7 +23,7 @@
 </script>
 
 <svelte:head>
-	<title>{es.profile.gmail.card.docTitle(data.networkName, data.last4)} · Gastar</title>
+	<title>{es.ui.docTitle(es.profile.gmail.card.docTitle(data.networkName, data.last4))}</title>
 </svelte:head>
 
 <Header

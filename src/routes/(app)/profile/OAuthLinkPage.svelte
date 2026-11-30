@@ -42,7 +42,7 @@
 </script>
 
 <svelte:head>
-	<title>{name} · Gastar</title>
+	<title>{es.ui.docTitle(name)}</title>
 </svelte:head>
 
 <Header

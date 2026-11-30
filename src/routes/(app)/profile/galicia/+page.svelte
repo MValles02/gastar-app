@@ -54,7 +54,7 @@
 </script>
 
 <svelte:head>
-	<title>{es.profile.sources.galicia} · Gastar</title>
+	<title>{es.ui.docTitle(es.profile.sources.galicia)}</title>
 </svelte:head>
 
 <Header

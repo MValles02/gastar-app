@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { es } from '../src/lib/copy/es';
 import { FAKE_GMAIL } from './fakes.js';
 import { GALICIA_EMAIL, login, OTHER_EMAIL, post, gotoHydrated } from './helpers';
 
@@ -18,8 +19,8 @@ const revokeCalls = async () =>
 		(r) => r.path === '/revoke'
 	).length;
 const gmailRow = (p: Page) => p.getByRole('link', { name: /Gmail/ });
-// "Vincular" without matching "Vinculado".
-const UNLINKED = /Vincular(?!do)/;
+const { status } = es.profile.links;
+const { linkAction } = es.profile;
 
 // Revokes before the first test: a rerun's leftover link revokes at the fake when beforeAll unlinks it.
 let revokesBefore = 0;
@@ -42,65 +43,71 @@ test.afterAll(async () => {
 /** Starts the link from /profile/gmail; the fake approves at once and the callback lands back here. */
 async function link(buttonName: string) {
 	await page.goto(GMAIL_PATH);
-	await page.getByRole('button', { name: buttonName }).click();
+	await page.getByRole('button', { name: buttonName, exact: true }).click();
 	await expect(page).toHaveURL(/\/profile\/gmail\?linked=1$/);
 }
 
 test('linking shows Vinculado and the address; unlinking revokes at Google', async () => {
 	await page.goto('/profile/vinculaciones');
-	await expect(gmailRow(page)).toContainText(UNLINKED);
+	await expect(gmailRow(page)).toContainText(status.unlinked);
 
-	await link('Vincular Gmail');
+	await link(linkAction.connect);
 	await expect(page.getByText(gmailA)).toBeVisible();
 	await page.goto('/profile/vinculaciones');
-	await expect(gmailRow(page)).toContainText('Vinculado');
+	await expect(gmailRow(page)).toContainText(status.linked);
 
 	await gotoHydrated(page, GMAIL_PATH);
-	await page.getByRole('button', { name: 'Desvincular' }).click();
-	await page.getByRole('alertdialog').getByRole('button', { name: 'Desvincular' }).click();
-	await expect(page.getByRole('button', { name: 'Vincular Gmail' })).toBeVisible();
+	await page.getByRole('button', { name: linkAction.disconnect, exact: true }).click();
+	await page
+		.getByRole('alertdialog')
+		.getByRole('button', { name: linkAction.disconnect, exact: true })
+		.click();
+	await expect(page.getByRole('button', { name: linkAction.connect, exact: true })).toBeVisible();
 	expect(await revokeCalls()).toBe(revokesBefore + 1);
 	await page.goto('/profile/vinculaciones');
-	await expect(gmailRow(page)).toContainText(UNLINKED);
+	await expect(gmailRow(page)).toContainText(status.unlinked);
 });
 
 test('a revoked grant asks to reconnect, and reconnecting links again', async ({ baseURL }) => {
-	await link('Vincular Gmail');
+	await link(linkAction.connect);
 	await fake('/__fake/revoke');
 	const res = await post(page, baseURL!, '/dev/gmail-refresh', {});
 	expect(await res.text()).toBe('reconnect');
 
 	await page.goto('/profile/vinculaciones');
-	await expect(gmailRow(page)).toContainText('Reconectar');
-	await link('Reconectar');
+	await expect(gmailRow(page)).toContainText(status.reconnect);
+	await link(linkAction.reconnect);
 	await page.goto('/profile/vinculaciones');
-	await expect(gmailRow(page)).toContainText('Vinculado');
+	await expect(gmailRow(page)).toContainText(status.linked);
 });
 
 test('a consent without permission to read mail is rejected and nothing is linked', async () => {
 	await gotoHydrated(page, GMAIL_PATH);
-	await page.getByRole('button', { name: 'Desvincular' }).click();
-	await page.getByRole('alertdialog').getByRole('button', { name: 'Desvincular' }).click();
-	await expect(page.getByRole('button', { name: 'Vincular Gmail' })).toBeVisible();
+	await page.getByRole('button', { name: linkAction.disconnect, exact: true }).click();
+	await page
+		.getByRole('alertdialog')
+		.getByRole('button', { name: linkAction.disconnect, exact: true })
+		.click();
+	await expect(page.getByRole('button', { name: linkAction.connect, exact: true })).toBeVisible();
 
 	await fake('/__fake/omit-scope');
-	await page.getByRole('button', { name: 'Vincular Gmail' }).click();
+	await page.getByRole('button', { name: linkAction.connect, exact: true }).click();
 	await expect(page).toHaveURL(/error=scope/);
-	await expect(page.getByRole('button', { name: 'Vincular Gmail' })).toBeVisible();
+	await expect(page.getByRole('button', { name: linkAction.connect, exact: true })).toBeVisible();
 });
 
 test("another user sees their own state and cannot touch the first user's link", async ({
 	browser,
 	baseURL
 }) => {
-	await link('Vincular Gmail');
+	await link(linkAction.connect);
 
 	const ctx = await browser.newContext({ baseURL });
 	try {
 		const other = await ctx.newPage();
 		await login(other, OTHER_EMAIL);
 		await other.goto('/profile/vinculaciones');
-		await expect(gmailRow(other)).toContainText(UNLINKED);
+		await expect(gmailRow(other)).toContainText(status.unlinked);
 		await other.goto(GMAIL_PATH);
 		await expect(other.getByText(gmailA)).toHaveCount(0);
 		expect(await (await post(other, baseURL!, '/dev/gmail-refresh', {})).text()).toBe('reconnect');
@@ -111,5 +118,5 @@ test("another user sees their own state and cannot touch the first user's link",
 
 	// The other user's refresh and unlink found no row of their own, so the first user's link is untouched.
 	await page.goto('/profile/vinculaciones');
-	await expect(gmailRow(page)).toContainText('Vinculado');
+	await expect(gmailRow(page)).toContainText(status.linked);
 });
