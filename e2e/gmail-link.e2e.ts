@@ -47,7 +47,7 @@ async function link(buttonName: string) {
 	await expect(page).toHaveURL(/\/profile\/gmail\?linked=1$/);
 }
 
-test('linking shows Vinculado and the address; unlinking revokes at Google', async () => {
+test('linking shows Conectado and the address; unlinking revokes at Google', async () => {
 	await page.goto('/profile/vinculaciones');
 	await expect(gmailRow(page)).toContainText(status.unlinked);
 
