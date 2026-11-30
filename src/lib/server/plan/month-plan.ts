@@ -41,10 +41,10 @@ import {
 import {
 	currentPlanLimits,
 	getPlan,
+	latestTransferRate,
 	monthOutcomes,
 	monthOutcomesByDay,
-	planLimits,
-	planRate
+	planLimits
 } from './queries';
 import { requireLimit, requirePlan } from './guard';
 
@@ -63,14 +63,15 @@ async function computeMonthPlan(userId: string) {
 	const now = new Date();
 	const ym = currentMonth(now);
 	const today = localDay(now);
-	const [rules, [plan], rows, limitRows, paid, rate] = await Promise.all([
+	const [rules, [plan], rows, limitRows, paid, transfer] = await Promise.all([
 		listRecurring(userId),
 		getPlan(userId),
 		monthOutcomes(userId, monthRange(ym)),
 		currentPlanLimits(userId),
 		paidRecurring(userId, monthRange(ym)),
-		planRate(userId)
+		latestTransferRate(userId)
 	]);
+	const rate = transfer?.rate ?? null;
 	const active = rules.filter(isRecurringActive);
 	const activeIds = new Set(active.map((r) => r.id));
 	const paidIds = new Set(paid.map((p) => p.recurringId));
@@ -92,15 +93,15 @@ async function computeMonthPlan(userId: string) {
 		};
 	});
 	const toPesos = (pick: (p: (typeof perCurrency)[number]) => number) =>
-		perCurrency.reduce((a, p) => a + (toPlanCurrency(pick(p), p.cur, rate.value) ?? 0), 0);
-	const recurringIncome = recurringIncomeInPesos(rules, rate.value);
+		perCurrency.reduce((a, p) => a + (toPlanCurrency(pick(p), p.cur, rate) ?? 0), 0);
+	const recurringIncome = recurringIncomeInPesos(rules, rate);
 
 	// A limit's spending: its own currency plus the other one converted into it (left out without a rate).
 	const limits = (current ? limitRows : []).map((l) => {
 		let spent = 0;
 		for (const p of perCurrency) {
 			const x = p.spent.byCategory.get(l.categoryId) ?? 0;
-			spent += convertTo(x, p.cur, l.currency, rate.value) ?? 0;
+			spent += convertTo(x, p.cur, l.currency, rate) ?? 0;
 		}
 		return { ...l, spent };
 	});
@@ -127,18 +128,12 @@ async function computeMonthPlan(userId: string) {
 		paidIds,
 		rate,
 		/** USD items exist but there is no rate to convert them: they stay out of the pesos totals. */
-		missingRate: rate.value === null && usdItems,
+		missingRate: rate === null && usdItems,
 		hasPlan: current !== null,
 		/** Month of an ended one-month plan, if that is what the user has. */
 		endedMonth: plan && !current ? plan.month : null,
 		summary
 	};
-}
-
-/** What the month has left before any savings, and the days left in it (the wizard and the savings drawer preview per-day figures). */
-export async function savingsBaseline(userId: string) {
-	const { summary } = await monthPlan(userId);
-	return { base: summary.available + summary.savings, daysLeft: summary.daysLeft };
 }
 
 /**
@@ -168,7 +163,7 @@ export async function planPace(userId: string) {
 		let run = 0;
 		perDay.forEach((amount, d) => {
 			run += amount;
-			points[d] += toPlanCurrency(run, cur, m.rate.value) ?? 0;
+			points[d] += toPlanCurrency(run, cur, m.rate) ?? 0;
 		});
 	}
 
@@ -222,12 +217,7 @@ export async function planView(userId: string) {
 		statusLabel: summary ? PLAN_STATUS_LABEL[summary.status] : '',
 		endedMonthName: m.endedMonth ? monthLabel(m.endedMonth, false).toLowerCase() : null,
 		missingRate: m.missingRate,
-		rate: {
-			value: m.rate.value,
-			manual: m.rate.manual,
-			/** "dd/mm" of the transfer the rate comes from. */
-			date: m.rate.day ? `${m.rate.day.slice(8, 10)}/${m.rate.day.slice(5, 7)}` : null
-		}
+		rate: m.rate
 	};
 }
 
@@ -249,14 +239,14 @@ export async function recurringLists(userId: string) {
 	const m = await monthPlan(userId);
 	const active = m.active.map((r) => {
 		const s = recurringStatus(r.dayOfMonth, m.paidIds.has(r.id), m.ym);
-		return { ...ruleRow(r, m.rate.value), status: s.status, label: dueLabel(s, r.type) };
+		return { ...ruleRow(r, m.rate), status: s.status, label: dueLabel(s, r.type) };
 	});
 	return {
 		incomes: active.filter((r) => r.type === 'income'),
 		outcomes: active.filter((r) => r.type === 'outcome'),
 		inactive: m.rules
 			.filter((r) => !isRecurringActive(r))
-			.map((r) => ({ ...ruleRow(r, m.rate.value), reason: inactiveReason(r)! }))
+			.map((r) => ({ ...ruleRow(r, m.rate), reason: inactiveReason(r)! }))
 	};
 }
 

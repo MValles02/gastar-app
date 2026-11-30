@@ -3,7 +3,7 @@ import { SAVINGS_PERCENT_MAX } from './constants';
 import { es } from './copy/es';
 import { formatPercentInput } from './locale';
 import type { MovementType } from './movement';
-import { currencyStep, formatAmountInput, isWholeFor, parseAmount, type Currency } from './money';
+import { formatAmountInput, isWholeFor, parseAmount, type Currency } from './money';
 
 /** The plan is always in pesos; USD items convert at the plan rate. */
 export const PLAN_CURRENCY = 'ARS' as const;
@@ -41,8 +41,11 @@ export function dueLabel(
 	{ status, day }: { status: RecurringStatus; day: number },
 	type: MovementType
 ) {
-	if (status === 'paid') return type === 'income' ? 'Cobrado' : 'Pagado';
-	return `Pendiente · día ${day}`;
+	if (status === 'paid')
+		return type === 'income'
+			? es.plan.recurring.due.income(day)
+			: es.plan.recurring.due.outcome(day);
+	return es.plan.recurring.due.pending(day);
 }
 
 /** How far off a due day is, `n` days from today. */
@@ -63,7 +66,7 @@ export function isRecurringActive(r: RuleState): boolean {
 
 /** Why a rule is inactive (the rule itself first, then its account, then its category); null when active. */
 export function inactiveReason(r: RuleState): string | null {
-	if (r.archivedAt) return 'Desactivado';
+	if (r.archivedAt) return es.plan.recurring.deactivated;
 	if (r.accountArchivedAt) return 'Cuenta archivada';
 	if (r.categoryArchivedAt) return 'Categoría archivada';
 	if (r.ended) return 'Terminado';
@@ -85,20 +88,14 @@ export function limitPace(spent: number, limit: number, elapsedShare: number) {
 /** Why a rule does not count in the plan now; null when it does (or when the rule itself is deactivated). */
 export function cannotRegister(r: RuleState): string | null {
 	if (r.archivedAt) return null;
-	if (r.accountArchivedAt) return 'No cuenta en el plan mientras la cuenta esté archivada.';
-	if (r.categoryArchivedAt) return 'No cuenta en el plan mientras la categoría esté archivada.';
+	if (r.accountArchivedAt) return es.lifecycle.rule.cannotRegisterAccount;
+	if (r.categoryArchivedAt) return es.lifecycle.rule.cannotRegisterCategory;
 	return null;
 }
 
 /** Whole percent of a limit spent, rounded down (0 without a limit). */
 export const limitPercent = (spent: number, limit: number) =>
 	limit > 0 ? Math.floor((spent * 100) / limit) : 0;
-
-/** Left to spend per day, rounded down to the currency step (0 when nothing is left). */
-export function perDayLeft(available: number, daysLeft: number, currency: Currency): number {
-	const step = currencyStep(currency);
-	return available > 0 ? Math.floor(available / daysLeft / step) * step : 0;
-}
 
 /** Whole units (ARS has no decimals), rounded down, in cents. `p` is percent x 100 (1000 = 10 %). */
 export function savingsFromPercent(income: number, p: number): number {

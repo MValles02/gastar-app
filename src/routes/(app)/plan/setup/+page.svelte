@@ -3,7 +3,6 @@
 	import Row from '#lib/components/base/Row.svelte';
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import { untrack } from 'svelte';
-	import { formatMoney } from '#lib/money.ts';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import { enhance } from '$app/forms';
 	import { followRedirect } from '#lib/nav-stack.svelte.ts';
@@ -32,7 +31,6 @@
 
 	// Steps share this component, so the switch starts on until step 5 is the first one loaded.
 	let repeat = $state(untrack(() => data.repeats ?? true));
-	const perDay = $derived(data.summary?.perDay ?? 0);
 	const newRule = (type: 'income' | 'outcome') =>
 		withWizard(`/plan/recurring/new?type=${type}`, data.step);
 </script>
@@ -143,21 +141,12 @@
 		>
 			<Card.Root class="gap-0 py-2">
 				<SavingsOptions
-					mode="form"
 					currency={PLAN_CURRENCY}
 					income={data.income}
 					initial={data.savings}
-					base={data.savingsBase.base}
-					daysLeft={data.savingsBase.daysLeft}
 					error={form?.formError}
 				/>
 			</Card.Root>
-			{#if data.income === 0}
-				<p class="warn">
-					<CircleAlert size={18} strokeWidth={1.75} aria-hidden="true" />Sin ingresos fijos, el plan
-					da {formatMoney(0, PLAN_CURRENCY)} por día.
-				</p>
-			{/if}
 			{@render bar('Siguiente')}
 		</form>
 	{:else if data.step === 4}
@@ -207,10 +196,6 @@
 				<div class="kv sum">
 					<dt>Para gastar</dt>
 					<dd><Amount cents={s.forSpending} currency={PLAN_CURRENCY} /></dd>
-				</div>
-				<div class="kv">
-					<dt>Por día</dt>
-					<dd>≈ <Amount cents={perDay} currency={PLAN_CURRENCY} /></dd>
 				</div>
 			</dl>
 		</Card.Root>

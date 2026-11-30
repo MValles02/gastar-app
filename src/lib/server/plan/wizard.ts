@@ -40,8 +40,8 @@ export async function wizardStepView(
 		};
 	}
 	if (step === 3) {
-		const { income, savingsBase, savings, savingsPercent } = await savingsView(userId, plan);
-		return { step, income, savingsBase, savings: { savings, savingsPercent } };
+		const { income, savings, savingsPercent } = await savingsView(userId, plan);
+		return { step, income, savings: { savings, savingsPercent } };
 	}
 
 	const view = await planView(userId);

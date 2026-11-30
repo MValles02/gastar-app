@@ -12,15 +12,10 @@
 </script>
 
 {#snippet options()}
-	<SavingsOptions
-		mode="autosave"
-		path="/plan/savings?/update"
-		currency={PLAN_CURRENCY}
-		income={data.income}
-		initial={data}
-		base={data.base}
-		daysLeft={data.daysLeft}
-	/>
+	<form method="POST" action="?/update">
+		<SavingsOptions currency={PLAN_CURRENCY} income={data.income} initial={data} />
+		<Button type="submit" class="w-full">Guardar</Button>
+	</form>
 {/snippet}
 
 <FormScreen

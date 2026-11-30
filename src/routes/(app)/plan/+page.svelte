@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Group from '#lib/components/base/Group.svelte';
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
-	import { formatMoney, RATE_CURRENCY } from '#lib/money.ts';
 	import { toast } from 'svelte-sonner';
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -34,11 +33,6 @@
 		await stripFlags(['limit']);
 		await openShallow(null, resolve(`plan/limits/${id}`), 'limit');
 	}
-
-	const rateLabel = (r: { value: number | null; manual: boolean; date: string | null }) =>
-		r.value === null
-			? 'Sin cotización'
-			: `Cotización: ${formatMoney(r.value, RATE_CURRENCY)} (${r.manual ? 'manual' : `última compra, ${r.date}`})`;
 
 	afterNavigate(({ shallow, type }) => {
 		if (shallow && type === 'goto') return;
@@ -107,11 +101,6 @@
 							<Status tone={PLAN_TONE[s.status]} label={data.plan.statusLabel} />
 						</div>
 						<Amount size="hero" as="p" cents={s.available} currency={PLAN_CURRENCY} />
-						<p class="per-day">
-							<Amount cents={s.perDay} currency={PLAN_CURRENCY} /> por día · {s.daysLeft === 1
-								? 'queda 1 día'
-								: `quedan ${s.daysLeft} días`}
-						</p>
 					</div>
 					<dl class="figures">
 						<div class="kv">
@@ -143,12 +132,6 @@
 							</dd>
 						</div>
 					</dl>
-					<a
-						class="rate"
-						href={resolve('plan/rate')}
-						onclick={(e) => openShallow(e, resolve('plan/rate'), 'rate')}
-						>{rateLabel(data.plan.rate)}<span aria-hidden="true">&nbsp;›</span></a
-					>
 				</Card.Root>
 			</section>
 			{#if data.plan.missingRate}
@@ -169,7 +152,6 @@
 							<p class="strong">Tu plan de {data.plan.endedMonthName} terminó.</p>
 						{/if}
 						<p class="strong">Sin plan</p>
-						<p class="muted">Calculá cuánto podés gastar por día.</p>
 						<Button href={resolve('plan/setup')}>Crear plan</Button>
 					</div>
 				</Card.Content>
@@ -262,11 +244,6 @@
 		min-height: 1.375rem;
 	}
 
-	.per-day {
-		font-size: var(--font-size-sm);
-		color: var(--text-muted);
-	}
-
 	.figures {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
@@ -306,15 +283,6 @@
 		content: '';
 		position: absolute;
 		inset: calc(var(--space-2) * -1);
-	}
-
-	.rate {
-		display: block;
-		padding: var(--space-3) 1.25rem var(--space-4);
-		font-size: var(--font-size-sm);
-		font-weight: 500;
-		color: var(--text-muted);
-		text-decoration: none;
 	}
 
 	.no-plan {

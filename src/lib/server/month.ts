@@ -66,12 +66,6 @@ export function elapsedDays(ym: string, todayYmd: string): number {
 	return ym < todayYm ? daysInMonth(ym) : 0;
 }
 
-/** Days left in `ym` counting today, between 1 and the month length (a past or future month never reads 0). */
-export function daysLeftIn(ym: string, todayYmd: string): number {
-	const days = daysInMonth(ym);
-	return Math.min(Math.max(days - elapsedDays(ym, todayYmd) + 1, 1), days);
-}
-
 export function monthRange(ym: string): { start: Date; end: Date } {
 	const at = (m: string) => new Date(`${m}-01T00:00:00${offsetAt(new Date(`${m}-01T12:00:00Z`))}`);
 	return { start: at(ym), end: at(shiftMonth(ym, 1)) };

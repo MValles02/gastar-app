@@ -1,51 +1,37 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import Check from '@lucide/svelte/icons/check';
-	import { autosave } from '#lib/autosave.ts';
 	import { CURRENCY_SYMBOL, formatMoney, type Currency } from '#lib/money.ts';
 	import {
 		otherSavings,
-		perDayLeft,
 		presetPercent,
 		SAVINGS_FIELDS,
 		SAVINGS_PRESETS,
 		savingsChoice,
 		savingsFromPercent,
 		type PlanSavings,
-		type SavingsChoice,
 		type SavingsOption,
 		type SavingsUnit
 	} from '#lib/plan.ts';
-	import Group from '#lib/components/base/Group.svelte';
 	import Segmented from '#lib/components/base/Segmented.svelte';
 	import Field from '#lib/components/base/Field.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 
 	/**
-	 * The Ahorro choice as a list: Nada, 10 %, 20 %, Otro (a percentage or a fixed amount), each row showing
-	 * what it saves and what is left per day. `autosave`: every pick saves on its own (to `path`) with a
-	 * Deshacer toast. `form` (the wizard): nothing saves here; the choice posts with the surrounding form
-	 * as hidden `savingsOption` plus the "Otro" fields.
+	 * The Ahorro choice as a list (the wizard's step 3): Nada, 10 %, 20 %, Otro (a percentage or a fixed
+	 * amount), each row showing what it saves. Nothing saves here; the choice posts with the surrounding
+	 * form as hidden `savingsOption` plus the "Otro" fields.
 	 */
 	let {
 		income,
 		initial,
 		error,
-		mode,
-		path,
-		currency,
-		base,
-		daysLeft
+		currency
 	}: {
 		income: number;
 		initial: PlanSavings;
 		error?: string;
 		currency: Currency;
-		/** What the month has left before any savings, and the days left in it. */
-		base: number;
-		daysLeft: number;
-	} & ({ mode: 'form'; path?: never } | { mode: 'autosave'; path: string }) = $props();
+	} = $props();
 
 	const start = untrack(() => savingsChoice(initial, currency));
 
@@ -58,25 +44,17 @@
 		{ value: 'amount', label: CURRENCY_SYMBOL[currency] }
 	]);
 
-	let stored = $state(start);
-	let storedSavings = $state(untrack(() => initial.savings));
-	let editing = $state(false);
-	let message = $state('');
+	const meta = (savings: number) => formatMoney(savings, currency);
 
-	const meta = (savings: number) =>
-		`${formatMoney(savings, currency)} · quedan ${formatMoney(perDayLeft(base - savings, daysLeft, currency), currency)} por día`;
-
-	// Form mode: what the typed "Otro" value saves, or null while it is not valid yet.
+	// What the typed "Otro" value saves, or null while it is not valid yet.
 	const formOther = $derived(otherSavings(unit, value, income)?.savings ?? null);
 
-	const current = $derived(mode === 'form' ? option : editing ? 'other' : stored.option);
 	/** What each row saves; null for "Otro" until it has a value. */
 	function savingsOf(key: SavingsOption) {
 		const preset = presetPercent(key);
 		if (preset !== null) return savingsFromPercent(income, preset);
 		if (key !== 'other') return 0;
-		if (mode === 'form') return option === 'other' ? formOther : null;
-		return stored.option === 'other' ? storedSavings : null;
+		return option === 'other' ? formOther : null;
 	}
 
 	const rows: { key: SavingsOption; label: string }[] = [
@@ -84,87 +62,15 @@
 		...SAVINGS_PRESETS.map((n) => ({ key: `${n}` as const, label: `${n} %` })),
 		{ key: 'other', label: 'Otro' }
 	];
-
-	const toFields = (c: SavingsChoice) => ({
-		[SAVINGS_FIELDS.option]: c.option,
-		[SAVINGS_FIELDS.unit]: c.unit,
-		[SAVINGS_FIELDS.value]: c.value
-	});
-
-	async function save(next: SavingsChoice) {
-		const before = stored;
-		const error = await autosave<PlanSavings>({
-			path: path!,
-			fields: toFields(next),
-			previous: toFields(before),
-			apply: (res) => {
-				storedSavings = res.savings;
-				stored = savingsChoice(res, currency);
-				option = stored.option;
-				unit = stored.unit;
-				value = stored.value;
-				editing = false;
-			}
-		});
-		message = error ?? '';
-	}
-
-	function pick(key: SavingsOption) {
-		if (mode === 'form') {
-			option = key;
-			return;
-		}
-		if (key === 'other') {
-			editing = true;
-			return;
-		}
-		editing = false;
-		message = '';
-		if (key !== stored.option) void save({ option: key, unit: 'percent', value: '' });
-	}
 </script>
 
-{#snippet otherField(msg: string | undefined)}
-	<Field
-		layout="row"
-		id="savings-value"
-		name={SAVINGS_FIELDS.value}
-		label="Ahorro"
-		bind:value
-		placeholder="0"
-		inputmode="decimal"
-		amount
-		error={msg}
-		errorId="savings-error"
-	>
-		{#snippet end()}
-			<span id="savings-unit-label" class="visually-hidden">Unidad</span>
-			<Segmented
-				name={SAVINGS_FIELDS.unit}
-				options={units}
-				bind:value={unit}
-				labelledby="savings-unit-label"
-				fit
-			/>
-		{/snippet}
-	</Field>
-{/snippet}
-
-<!-- Autosave: a rows card of its own. Form: a plain row, since the setup wraps the options in a card. -->
-{#snippet otherFields(msg: string | undefined)}
-	{#if mode === 'autosave'}
-		<Group><li class:bad={msg}>{@render otherField(msg)}</li></Group>
-	{:else}
-		{@render otherField(msg)}
-	{/if}
-{/snippet}
-
-{#snippet options()}
-	<div class="opts" class:boxed={mode === 'autosave'}>
+<div class="list">
+	<input type="hidden" name={SAVINGS_FIELDS.option} value={option} />
+	<div class="opts">
 		{#each rows as row (row.key)}
-			{@const on = row.key === current}
+			{@const on = row.key === option}
 			{@const saved = savingsOf(row.key)}
-			<button type="button" class="opt" aria-pressed={on} onclick={() => pick(row.key)}>
+			<button type="button" class="opt" aria-pressed={on} onclick={() => (option = row.key)}>
 				<span class="text">
 					<span class="name" class:on>{row.label}</span>
 					{#if saved !== null}<span class="meta">{meta(saved)}</span>{/if}
@@ -173,36 +79,35 @@
 			</button>
 		{/each}
 	</div>
-{/snippet}
 
-<div class="list">
-	{#if mode === 'form'}<input type="hidden" name={SAVINGS_FIELDS.option} value={option} />{/if}
-	<!-- Autosave: the four options share one card (the setup form wraps them in its own). -->
-	{#if mode === 'autosave'}
-		<Card.Root class="gap-0 py-0">{@render options()}</Card.Root>
-	{:else}
-		{@render options()}
-	{/if}
-
-	{#if mode === 'form'}
-		{#if option === 'other'}
-			<div class="other form">{@render otherFields(error)}</div>
-		{:else if error}
-			<p class="error" role="alert">{error}</p>
-		{/if}
-	{:else if editing}
-		<form
-			class="other"
-			onsubmit={(e) => {
-				e.preventDefault();
-				void save({ option: 'other', unit, value });
-			}}
-		>
-			{@render otherFields(message)}
-			<Button type="submit" class="w-full">Guardar</Button>
-		</form>
-	{:else if message}
-		<p class="error" role="alert">{message}</p>
+	{#if option === 'other'}
+		<div class="other form">
+			<Field
+				layout="row"
+				id="savings-value"
+				name={SAVINGS_FIELDS.value}
+				label="Ahorro"
+				bind:value
+				placeholder="0"
+				inputmode="decimal"
+				amount
+				{error}
+				errorId="savings-error"
+			>
+				{#snippet end()}
+					<span id="savings-unit-label" class="visually-hidden">Unidad</span>
+					<Segmented
+						name={SAVINGS_FIELDS.unit}
+						options={units}
+						bind:value={unit}
+						labelledby="savings-unit-label"
+						fit
+					/>
+				{/snippet}
+			</Field>
+		</div>
+	{:else if error}
+		<p class="error" role="alert">{error}</p>
 	{/if}
 </div>
 
@@ -252,30 +157,6 @@
 	.meta {
 		color: var(--text-muted);
 		font-size: var(--font-size-sm);
-	}
-
-	.boxed .opt {
-		min-height: 58px;
-		padding: 8px 16px;
-		border-radius: 0;
-	}
-
-	.boxed .name {
-		font-size: 15px;
-		font-weight: 400;
-	}
-
-	.boxed .name.on {
-		font-weight: 600;
-	}
-
-	.boxed .meta {
-		font-size: 13px;
-	}
-
-	.boxed :global(.check) {
-		flex: none;
-		color: var(--primary);
 	}
 
 	.other {
