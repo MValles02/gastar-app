@@ -70,7 +70,7 @@ async function syncNow(expected = SYNCED) {
 /** Links Mercado Pago through the UI (fake OAuth) and picks the receiving account. */
 async function link(p: Page, accountName: string) {
 	await p.goto(MP_PATH);
-	await p.getByRole('button', { name: 'Vincular Mercado Pago' }).click();
+	await p.getByRole('button', { name: es.profile.linkAction.connect, exact: true }).click();
 	await expect(p).toHaveURL(/\/profile\/mercado-pago\?linked=1$/);
 	await waitForHydration(p);
 	await pick(p, 'Entra en', accountName);
@@ -206,7 +206,9 @@ test('sync fills the inbox and leaves balances alone', async () => {
 	expect(await accountRow()).toBe(balance);
 
 	await page.goto('/profile/vinculaciones');
-	await expect(page.getByRole('link', { name: /Mercado Pago/ })).toContainText('Vinculado');
+	await expect(page.getByRole('link', { name: /Mercado Pago/ })).toContainText(
+		es.profile.links.status.linked
+	);
 });
 
 test('a second sync searches from the last payment and keeps the same items', async () => {
@@ -659,7 +661,9 @@ test('a callback with a tampered state is rejected', async ({ browser }) => {
 		expect(start.ok()).toBe(true);
 		await p.goto(`${MP_PATH}/callback?code=TG-forged&state=tampered`);
 		await expect(p).toHaveURL(/error=state/);
-		await expect(p.getByRole('button', { name: 'Vincular Mercado Pago' })).toBeVisible();
+		await expect(
+			p.getByRole('button', { name: es.profile.linkAction.connect, exact: true })
+		).toBeVisible();
 	} finally {
 		await ctx.close();
 	}
@@ -724,9 +728,13 @@ test('a revoked connection asks to reconnect in Perfil and in the inbox', async 
 	await expect(rows().first()).toBeVisible();
 
 	await page.goto('/profile/vinculaciones');
-	await expect(page.getByRole('link', { name: /Mercado Pago/ })).toContainText('Reconectar');
+	await expect(page.getByRole('link', { name: /Mercado Pago/ })).toContainText(
+		es.profile.links.status.reconnect
+	);
 	await page.goto(MP_PATH);
-	await expect(page.getByRole('button', { name: 'Reconectar' })).toBeVisible();
+	await expect(
+		page.getByRole('button', { name: es.profile.linkAction.reconnect, exact: true })
+	).toBeVisible();
 });
 
 test('another user links their own account and sees only their own inbox', async ({ browser }) => {
@@ -809,10 +817,15 @@ test('an account without a release report configuration gets one created and syn
 
 test('disconnecting removes the link and the inbox keeps only the pending items', async () => {
 	await gotoHydrated(page, MP_PATH);
-	await page.getByRole('button', { name: 'Desvincular' }).click();
+	await page.getByRole('button', { name: es.profile.linkAction.disconnect, exact: true }).click();
 	await expect(page.getByRole('alertdialog')).toContainText('revocar el acceso');
-	await page.getByRole('alertdialog').getByRole('button', { name: 'Desvincular' }).click();
-	await expect(page.getByRole('button', { name: 'Vincular Mercado Pago' })).toBeVisible();
+	await page
+		.getByRole('alertdialog')
+		.getByRole('button', { name: es.profile.linkAction.disconnect, exact: true })
+		.click();
+	await expect(
+		page.getByRole('button', { name: es.profile.linkAction.connect, exact: true })
+	).toBeVisible();
 
 	// Disconnecting keeps the imported items: the inbox still lists them, without a sync line.
 	await page.goto('/imports');
@@ -820,7 +833,9 @@ test('disconnecting removes the link and the inbox keeps only the pending items'
 	await expect(rows().first()).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Sincronizar' })).toHaveCount(0);
 	await page.goto('/profile/vinculaciones');
-	await expect(page.getByRole('link', { name: /Mercado Pago/ })).toContainText('Vincular');
+	await expect(page.getByRole('link', { name: /Mercado Pago/ })).toContainText(
+		es.profile.links.status.unlinked
+	);
 });
 
 test('users without a connection are sent to link', async ({ browser }) => {
@@ -828,7 +843,9 @@ test('users without a connection are sent to link', async ({ browser }) => {
 		const { ctx, p } = await asUser(browser, email);
 		await p.goto('/imports');
 		await expect(p).toHaveURL(/\/profile\/vinculaciones$/);
-		await expect(p.getByRole('link', { name: /Mercado Pago/ })).toContainText('Vincular');
+		await expect(p.getByRole('link', { name: /Mercado Pago/ })).toContainText(
+			es.profile.links.status.unlinked
+		);
 		await ctx.close();
 	}
 });

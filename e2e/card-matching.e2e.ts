@@ -79,9 +79,9 @@ test.beforeAll(async ({ browser, baseURL }) => {
 		.getByRole('link', { name: es.imports.inbox.cardTitle('Visa', '5678') })
 		.getAttribute('href');
 	await gotoHydrated(page, href!);
-	await page.getByRole('radio', { name: 'Crédito' }).check({ force: true });
-	await pick(page, 'Cuenta en pesos', 'Pesos Tarjeta');
-	await pick(page, 'Cuenta en dólares', 'Dolares Tarjeta');
+	await page.getByRole('radio', { name: es.profile.gmail.cardKind.credit }).check({ force: true });
+	await pick(page, '^' + es.accounts.currency.ARS, 'Pesos Tarjeta');
+	await pick(page, '^' + es.accounts.currency.USD, 'Dolares Tarjeta');
 	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 	await expect(page).toHaveURL(/\/imports$/);
 });

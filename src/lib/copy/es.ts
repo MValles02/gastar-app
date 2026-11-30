@@ -415,21 +415,99 @@ const imports = {
 } as const;
 
 const profile = {
+	title: 'Perfil',
+	back: 'Volver al inicio',
+	sections: { data: 'Datos', account: 'Cuenta', appearance: 'Apariencia' },
+	theme: { light: 'Claro', dark: 'Oscuro', system: 'Sistema' },
+	logout: 'Cerrar sesión',
+	password: {
+		row: 'Contraseña',
+		createRow: 'Crear contraseña',
+		title: 'Contraseña',
+		createTitle: 'Crear contraseña',
+		current: 'Actual',
+		next: 'Nueva',
+		changed: 'Contraseña cambiada. Cerramos tus otras sesiones.',
+		created: 'Contraseña creada.',
+		googleConfirm: 'Por seguridad, confirmá que sos vos entrando de nuevo con Google.'
+	},
+	reauth: { confirm: 'Confirmar con Google' },
+	delete: {
+		action: 'Darme de baja',
+		title: '¿Darte de baja?',
+		body: 'Se borra absolutamente todo y no se puede deshacer.',
+		password: 'Contraseña',
+		account: (email: string) => `Cuenta: ${email}`,
+		google: 'Para confirmar, volvé a entrar con Google.',
+		failed: 'No se pudo darte de baja.'
+	},
+	sources: { mp: 'Mercado Pago', gmail: 'Gmail', galicia: 'Banco Galicia' },
+	links: {
+		title: 'Vinculaciones',
+		back: 'Volver a Perfil',
+		backToLinks: 'Volver a Vinculaciones',
+		importFrom: 'Importar desde',
+		saveDate: 'Guardar fecha',
+		running: 'Hay una sincronización en curso. Podés cambiar la fecha cuando termine.',
+		status: {
+			linked: 'Conectado',
+			reconnect: 'Reconectar',
+			unlinked: 'Vincular',
+			ready: 'Configurado',
+			setup: 'Configurar'
+		}
+	},
 	/** The provider-independent `?error=` notices of an OAuth link page. */
 	link: {
 		denied: 'Cancelaste la vinculación.',
 		state: 'La vinculación venció. Probá de nuevo.'
 	},
+	/** Kept apart from `link`: the server spreads `link` into its flash-code map (strings only). */
+	linkAction: {
+		connect: 'Vincular',
+		reconnect: 'Reconectar',
+		disconnect: 'Desvincular',
+		disconnectTitle: (name: string) => `¿Desvincular ${name}?`
+	},
+	accountSaved: 'Cuenta guardada.',
+	pick: 'Elegir',
+	optional: 'Opcional',
+	needArs: 'Necesitás una cuenta en pesos.',
+	noUsd: 'No tenés cuentas en dólares.',
 	gmail: {
+		tagline: 'Alertas de compras con tarjeta',
+		unverified:
+			'Google va a mostrar “Google no verificó esta app”. Para seguir tocá “Configuración avanzada” y después “Ir a Gastar (no seguro)”.',
+		disconnectNote:
+			'Dejamos de leer tus mails. Lo que ya importaste queda como está. También podés revocar el acceso desde tu cuenta de Google.',
+		cardKind: { credit: 'Crédito', debit: 'Débito' },
+		card: {
+			docTitle: (network: string, last4: string) => `Tarjeta ${network} ••${last4}`,
+			back: 'Volver a Gmail',
+			type: 'Tipo de tarjeta',
+			arsTitle: 'Cuenta de las compras en pesos',
+			usdTitle: 'Cuenta de las compras en dólares'
+		},
 		flashes: {
 			scope: 'Para vincular Gmail tenés que permitir que Gastar lea tus mails.',
 			exchange: 'Google no respondió. Probá de nuevo.'
 		}
 	},
 	mercadoPago: {
+		tagline: 'Pagos, cobros y rendimientos',
+		accountLegend: 'Entra en',
+		accountTitle: 'Cuenta que recibe los movimientos',
+		disconnectNote:
+			'Dejamos de importar tus pagos. Lo que ya importaste queda como está. También podés revocar el acceso desde tu cuenta de Mercado Pago.',
 		flashes: { exchange: 'Mercado Pago no respondió. Probá de nuevo.' }
 	},
 	galicia: {
+		tagline: 'Resumen de Visa o Mastercard',
+		arsTitle: 'Cuenta de los consumos en pesos',
+		usdTitle: 'Cuenta de los consumos en dólares',
+		choosePdf: 'Elegir PDF',
+		upload: 'Subir resumen',
+		uploading: 'Importando…',
 		/** What the upload says for each way a statement can fail. */
 		statement: {
 			unreadable: 'No pudimos leer el PDF. Subí el resumen tal como lo descargaste de Galicia.',

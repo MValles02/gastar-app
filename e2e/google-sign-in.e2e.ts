@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { es } from '../src/lib/copy/es';
 import { createAccount, gotoHydrated, submitLogin, signUpVerified, withDb } from './helpers';
 import { latestMail } from './outbox';
 
@@ -116,9 +117,9 @@ test('a Google-only user creates a password after confirming with Google and the
 	await expectHome(page);
 
 	await gotoHydrated(page, '/profile/password');
-	await expect(page.getByRole('heading', { name: 'Crear contraseña' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: es.profile.password.createTitle })).toBeVisible();
 	await ageSession(email);
-	await page.getByLabel('Contraseña nueva').fill(password);
+	await page.getByLabel(es.profile.password.next, { exact: true }).fill(password);
 	await page.getByRole('button', { name: 'Guardar' }).click();
 
 	await expect(page.getByRole('alert')).toContainText('confirmá con Google antes de crear');
@@ -128,12 +129,12 @@ test('a Google-only user creates a password after confirming with Google and the
 	);
 	expect(credentials).toHaveLength(0);
 
-	await page.getByRole('button', { name: 'Confirmar con Google' }).click();
+	await page.getByRole('button', { name: es.profile.reauth.confirm }).click();
 	await answerGoogle(page, email);
 	// The return URL is the drawer's: it opens over Perfil.
 	await expect(page).toHaveURL(/\/profile$/);
 	await expect(page.getByRole('dialog')).toBeVisible();
-	await page.getByLabel('Contraseña nueva').fill(password);
+	await page.getByLabel(es.profile.password.next, { exact: true }).fill(password);
 	await page.getByRole('button', { name: 'Guardar' }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(page).toHaveURL(/\/profile$/);
@@ -154,10 +155,10 @@ test('a Google-only user deletes the account only after confirming with Google',
 	const [{ id: userId }] = await withDb((sql) => sql`select id from "user" where email = ${email}`);
 
 	await gotoHydrated(page, '/profile/delete');
-	await expect(page.getByText(`Cuenta: ${email}`)).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Darme de baja' })).toBeEnabled();
+	await expect(page.getByText(es.profile.delete.account(email))).toBeVisible();
+	await expect(page.getByRole('button', { name: es.profile.delete.action })).toBeEnabled();
 	await ageSession(email);
-	await page.getByRole('button', { name: 'Darme de baja' }).click();
+	await page.getByRole('button', { name: es.profile.delete.action }).click();
 
 	await expect(page.getByRole('alert')).toContainText('Pasaron más de 5 minutos');
 	const kept = await withDb(
@@ -167,11 +168,11 @@ test('a Google-only user deletes the account only after confirming with Google',
 	);
 	expect(kept).toEqual([{ users: 1, accounts: 1 }]);
 
-	await page.getByRole('button', { name: 'Confirmar con Google' }).click();
+	await page.getByRole('button', { name: es.profile.reauth.confirm }).click();
 	await answerGoogle(page, email);
 	await expect(page).toHaveURL(/\/profile$/);
 	await expect(page.getByRole('dialog')).toBeVisible();
-	await page.getByRole('button', { name: 'Darme de baja' }).click();
+	await page.getByRole('button', { name: es.profile.delete.action }).click();
 	await expect(page).toHaveURL(/\/login/);
 
 	const left = await withDb(

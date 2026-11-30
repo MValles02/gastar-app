@@ -67,9 +67,9 @@ async function setUpDebit(page: Page, last4: string, pesos: string, dollars?: st
 		.getByRole('link', { name: es.imports.inbox.cardTitle('Visa', last4) })
 		.getAttribute('href');
 	await gotoHydrated(page, href!);
-	await page.getByRole('radio', { name: 'Débito' }).check({ force: true });
-	await pick(page, 'Cuenta en pesos', pesos);
-	if (dollars) await pick(page, 'Cuenta en dólares', dollars);
+	await page.getByRole('radio', { name: es.profile.gmail.cardKind.debit }).check({ force: true });
+	await pick(page, '^' + es.accounts.currency.ARS, pesos);
+	if (dollars) await pick(page, '^' + es.accounts.currency.USD, dollars);
 	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 	await expect(page).toHaveURL(/\/imports$/);
 }
@@ -218,7 +218,7 @@ test('a Galicia Mastercard alert becomes a pending credit item; an installment o
 		.getByRole('link', { name: es.imports.inbox.cardTitle('Mastercard', '3300') })
 		.getAttribute('href');
 	await gotoHydrated(pageA, href!);
-	await pick(pageA, 'Cuenta en pesos', 'Pesos Visa A');
+	await pick(pageA, '^' + es.accounts.currency.ARS, 'Pesos Visa A');
 	await pageA.getByRole('button', { name: 'Guardar', exact: true }).click();
 	await expect(pageA).toHaveURL(/\/imports$/);
 
