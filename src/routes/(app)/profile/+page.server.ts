@@ -1,3 +1,4 @@
+import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
 import { auth } from '#lib/server/auth.ts';
 import { userNameError } from '#lib/fields.ts';
@@ -37,7 +38,7 @@ export const actions: Actions = {
 		const value = data.get('theme');
 
 		if (!isTheme(value)) {
-			return formFail(400, { formError: 'Tema inválido.' });
+			return formFail(400, { formError: es.profile.errors.invalidTheme });
 		}
 
 		cookies.set(THEME_COOKIE, value, PREFERENCE_COOKIE_OPTIONS);

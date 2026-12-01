@@ -24,7 +24,7 @@ export const actions: Actions = {
 		const userId = requireUser(locals).id;
 		const gate = await reauthGate(userId, locals.session, {
 			limit: 'changePassword',
-			staleMessage: 'Por seguridad, confirmá con Google antes de crear la contraseña.'
+			staleMessage: es.profile.errors.createStale
 		});
 		if ('failure' in gate) return gate.failure;
 
@@ -39,7 +39,7 @@ export const actions: Actions = {
 				await auth.api.setPassword({ body: { newPassword }, headers: request.headers });
 			} catch (err) {
 				if (!isApiError(err)) throw err;
-				return formFail(400, { formError: 'No pudimos crear la contraseña. Probá de nuevo.' });
+				return formFail(400, { formError: es.profile.errors.createFailed });
 			}
 			redirect(303, '/profile');
 		}
@@ -47,7 +47,7 @@ export const actions: Actions = {
 		const currentPassword = str(data, 'currentPassword');
 
 		const errors: { current?: string; next?: string } = {};
-		if (!currentPassword) errors.current = 'Ingresá tu contraseña actual.';
+		if (!currentPassword) errors.current = es.profile.errors.currentRequired;
 		if (!isValidPasswordLength(newPassword)) errors.next = es.common.fields.passwordMin;
 		if (errors.current || errors.next) return formFail(400, { errors });
 
@@ -60,10 +60,10 @@ export const actions: Actions = {
 			if (!isApiError(err)) throw err;
 			if (isApiError(err, INVALID_PASSWORD)) {
 				gate.recordFailure();
-				errors.current = 'La contraseña actual no es correcta.';
+				errors.current = es.profile.errors.currentWrong;
 				return formFail(400, { errors });
 			}
-			return formFail(400, { formError: 'No pudimos cambiar la contraseña. Probá de nuevo.' });
+			return formFail(400, { formError: es.profile.errors.changeFailed });
 		}
 
 		redirect(303, '/profile');

@@ -1,4 +1,5 @@
 import { redirect } from '@sveltejs/kit';
+import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
 import { auth } from '#lib/server/auth.ts';
 import {
@@ -29,20 +30,20 @@ export const actions: Actions = {
 		const userId = requireUser(locals).id;
 		const gate = await reauthGate(userId, locals.session, {
 			limit: 'deleteAccount',
-			staleMessage: 'Pasaron más de 5 minutos. Confirmá con Google de nuevo.'
+			staleMessage: es.profile.errors.deleteStale
 		});
 		if ('failure' in gate) return gate.failure;
 
 		if (gate.mode === 'password') {
 			const password = str(await request.formData(), 'password');
-			if (!password) return formFail(400, { formError: 'Ingresá tu contraseña.' });
+			if (!password) return formFail(400, { formError: es.profile.errors.passwordRequired });
 
 			try {
 				await auth.api.verifyPassword({ body: { password }, headers: request.headers });
 			} catch (err) {
 				if (!isApiError(err)) throw err;
 				gate.recordFailure();
-				return formFail(400, { formError: 'La contraseña no es correcta.' });
+				return formFail(400, { formError: es.profile.errors.passwordWrong });
 			}
 		}
 

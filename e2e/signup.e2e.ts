@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { es } from '../src/lib/copy/es';
 import { SEED_EMAIL, submitLogin } from './helpers';
 import { latestMail, waitForLink } from './outbox';
 
@@ -10,21 +11,21 @@ let n = 0;
 const uniqueEmail = () => `e2e+${Date.now()}-${n++}@gastar.local`;
 
 const expectCheckEmail = (page: Page) =>
-	expect(page.getByRole('heading', { name: 'Revisá tu email' })).toBeVisible();
+	expect(page.getByRole('heading', { name: es.auth.checkEmail.title })).toBeVisible();
 
 async function signUp(page: Page, email: string) {
 	await page.goto('/signup');
-	await page.getByLabel('Nombre').fill('E2E');
+	await page.getByLabel(es.auth.fields.name).fill('E2E');
 	await page.getByLabel('Email').fill(email);
 	await page.getByLabel('Contraseña', { exact: true }).fill(password);
-	await page.getByRole('button', { name: 'Crear cuenta' }).click();
+	await page.getByRole('button', { name: es.auth.signup.submit }).click();
 	await expectCheckEmail(page);
 }
 
 async function requestReset(page: Page, email: string) {
 	await page.goto('/forgot-password');
 	await page.getByLabel('Email').fill(email);
-	await page.getByRole('button', { name: 'Enviar enlace' }).click();
+	await page.getByRole('button', { name: es.auth.forgot.submit }).click();
 	await expectCheckEmail(page);
 }
 
@@ -61,10 +62,10 @@ test('password reset by link', async ({ page, request }) => {
 	await expect(page.getByLabel('Contraseña', { exact: true })).toBeVisible();
 	const newPassword = 'e2e-new-pass-5678';
 	await page.getByLabel('Contraseña', { exact: true }).fill(newPassword);
-	await page.getByRole('button', { name: 'Guardar' }).click();
+	await page.getByRole('button', { name: es.auth.reset.submit, exact: true }).click();
 
 	await expect(page).toHaveURL(/\/login/);
-	await expect(page.getByText('Contraseña actualizada.')).toBeVisible();
+	await expect(page.getByText(es.auth.login.resetDone)).toBeVisible();
 
 	await submitLogin(page, email, newPassword);
 	await expectHome(page);
@@ -91,7 +92,7 @@ test('an invalid or expired link shows "Enlace vencido" and offers no new passwo
 }) => {
 	for (const url of ['/reset-password?error=INVALID_TOKEN', '/verify-email?error=TOKEN_EXPIRED']) {
 		await page.goto(url);
-		await expect(page.getByRole('heading', { name: 'Enlace vencido' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: es.auth.expired.title })).toBeVisible();
 		await expect(page.getByLabel('Contraseña', { exact: true })).toHaveCount(0);
 		await expect(page).not.toHaveURL(/\/$/);
 	}

@@ -496,6 +496,18 @@ const profile = {
 		googleConfirm: 'Por seguridad, confirmá que sos vos entrando de nuevo con Google.'
 	},
 	reauth: { confirm: 'Confirmar con Google' },
+	errors: {
+		invalidTheme: 'Tema inválido.',
+		currentRequired: 'Ingresá tu contraseña actual.',
+		currentWrong: 'La contraseña actual no es correcta.',
+		createFailed: 'No pudimos crear la contraseña. Probá de nuevo.',
+		changeFailed: 'No pudimos cambiar la contraseña. Probá de nuevo.',
+		passwordRequired: 'Ingresá tu contraseña.',
+		passwordWrong: 'La contraseña no es correcta.',
+		createStale: 'Por seguridad, confirmá con Google antes de crear la contraseña.',
+		deleteStale: 'Pasaron más de 5 minutos. Confirmá con Google de nuevo.',
+		cardNotFound: 'Tarjeta no encontrada.'
+	},
 	delete: {
 		action: 'Darme de baja',
 		title: '¿Darte de baja?',
