@@ -2,10 +2,9 @@
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import AuthForm from '#lib/components/AuthForm.svelte';
-	import AuthPage from '#lib/components/AuthPage.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import CheckEmail from '#lib/components/CheckEmail.svelte';
 	import Field from '#lib/components/base/Field.svelte';
+	import LinkExpired from '#lib/components/LinkExpired.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import { readPendingEmail, rememberPendingEmail } from '#lib/pending-email.ts';
 	import type { ActionData } from './$types';
@@ -22,7 +21,7 @@
 </script>
 
 <svelte:head>
-	<title>Enlace vencido · Gastar</title>
+	<title>{es.auth.titles.expired}</title>
 </svelte:head>
 
 {#if form?.checkEmail}
@@ -33,13 +32,8 @@
 		onshown={() => rememberPendingEmail(form.checkEmail)}
 	/>
 {:else}
-	<AuthPage
-		backHref={resolve('login')}
-		title="Enlace vencido"
-		icon="clock"
-		description="El enlace para confirmar tu cuenta venció. Pedí uno nuevo."
-	>
-		<AuthForm action="?/resend" submitLabel="Reenviar">
+	<LinkExpired description={es.auth.expired.verify}>
+		<AuthForm action="?/resend" submitLabel={es.auth.expired.again}>
 			<Field
 				id="email"
 				name="email"
@@ -51,9 +45,6 @@
 				bind:value={email}
 				error={form?.emailError}
 			/>
-			{#snippet after()}
-				<Button href={resolve('login')} variant="outline" class="w-full">Ir a Ingresar</Button>
-			{/snippet}
 		</AuthForm>
-	</AuthPage>
+	</LinkExpired>
 {/if}

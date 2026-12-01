@@ -4,8 +4,9 @@
 	import { resolve } from '$app/paths';
 	import AuthForm from '#lib/components/AuthForm.svelte';
 	import AuthPage from '#lib/components/AuthPage.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import Button from '#lib/components/base/Button.svelte';
 	import Field from '#lib/components/base/Field.svelte';
+	import LinkExpired from '#lib/components/LinkExpired.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -16,24 +17,16 @@
 </script>
 
 <svelte:head>
-	<title>{expired ? 'Enlace vencido' : 'Nueva contraseña'} · Gastar</title>
+	<title>{expired ? es.auth.titles.expired : es.auth.titles.reset}</title>
 </svelte:head>
 
 {#if expired}
-	<AuthPage
-		backHref={resolve('login')}
-		title="Enlace vencido"
-		icon="clock"
-		description="Los enlaces para cambiar la contraseña duran 1 hora. Pedí uno nuevo."
-	>
-		<div class="actions">
-			<Button href={resolve('forgot-password')} class="w-full">Pedir otro</Button>
-			<Button href={resolve('login')} variant="outline" class="w-full">Ir a Ingresar</Button>
-		</div>
-	</AuthPage>
+	<LinkExpired description={es.auth.expired.reset}>
+		<Button href={resolve('forgot-password')} class="w-full">{es.auth.expired.again}</Button>
+	</LinkExpired>
 {:else}
-	<AuthPage backHref={resolve('login')} title="Nueva contraseña">
-		<AuthForm action="?/reset" submitLabel="Guardar contraseña" onupdated={() => (password = '')}>
+	<AuthPage back={resolve('login')} icon="lock" title={es.auth.reset.title}>
+		<AuthForm action="?/reset" submitLabel={es.auth.reset.submit} onupdated={() => (password = '')}>
 			<input type="hidden" name="token" value={data.token} />
 			<Field
 				id="password"
@@ -50,11 +43,3 @@
 		</AuthForm>
 	</AuthPage>
 {/if}
-
-<style>
-	.actions {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-	}
-</style>

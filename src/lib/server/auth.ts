@@ -8,7 +8,7 @@ import * as env from '$app/env/private';
 import { existingAccount, resetPassword, verifyEmail } from './auth-emails';
 import { db } from './db';
 import { sendEmail } from './email';
-import { RESET_PASSWORD_TOKEN_TTL_S, VERIFY_EMAIL_TOKEN_TTL_S } from '#lib/server/constants.ts';
+import { RESET_PASSWORD_TOKEN_TTL_S, VERIFY_EMAIL_TOKEN_TTL_S } from '#lib/constants.ts';
 import { BETTER_AUTH_RULES } from './rate-limit';
 import { GOOGLE_PROVIDER_ID } from './reauth';
 import { CLIENT_IP_HEADER } from './env-check';

@@ -29,10 +29,6 @@ export const RATE_LIMITS = {
 	statementUpload: { max: e2eOr(10), windowMs: 15 * MINUTE_MS }
 } as const;
 
-/** Token lifetimes in seconds (Better Auth takes seconds). The email copy in auth-emails.ts states them. */
-export const RESET_PASSWORD_TOKEN_TTL_S = 3600;
-export const VERIFY_EMAIL_TOKEN_TTL_S = 86400;
-
 /** How long after signing in a password-less user may still create a password or delete the account. */
 export const RECENT_SESSION_MS = 5 * MINUTE_MS;
 

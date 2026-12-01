@@ -1,20 +1,24 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { enhance } from '$app/forms';
+	import Button from '#lib/components/base/Button.svelte';
 	import { focusFirstError } from '#lib/components/forms/form-enhance.ts';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import { appear } from '#lib/motion.ts';
 
 	// Auth page form: progressive enhancement, busy state, and focus on the first invalid
 	// field after a failed submit. Children are the fields; the submit button comes last.
 	let {
 		action,
 		submitLabel,
+		error,
 		onupdated,
 		children,
 		after
 	}: {
 		action: string;
 		submitLabel: string;
+		/** One form-level error line, right above the submit button. */
+		error?: string;
 		/** Runs after each submit result is applied (e.g. to clear a password). */
 		onupdated?: () => void;
 		children: Snippet;
@@ -46,7 +50,10 @@
 >
 	{@render children()}
 
-	<Button type="submit" class="mt-2 w-full" disabled={busy}>{submitLabel}</Button>
+	{#if error}
+		<p class="form-error" role="alert" in:appear>{error}</p>
+	{/if}
+	<Button type="submit" class="w-full" disabled={busy}>{submitLabel}</Button>
 	{@render after?.()}
 </form>
 
@@ -60,5 +67,11 @@
 
 	.form.busy {
 		opacity: 0.55;
+	}
+
+	.form-error {
+		margin: 0;
+		font-size: var(--font-size-sm);
+		color: var(--negative);
 	}
 </style>

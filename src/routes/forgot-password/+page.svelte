@@ -14,18 +14,19 @@
 </script>
 
 <svelte:head>
-	<title>Recuperar contraseña · Gastar</title>
+	<title>{es.auth.titles.forgot}</title>
 </svelte:head>
 
 {#if form?.checkEmail}
 	<CheckEmail email={form.checkEmail} kind="reset" backHref={resolve('forgot-password')} />
 {:else}
 	<AuthPage
-		backHref={resolve('login')}
-		title="Recuperar contraseña"
-		description="Te mandamos un enlace por email."
+		back={resolve('login')}
+		icon="lock"
+		title={es.auth.forgot.title}
+		description={es.auth.forgot.body}
 	>
-		<AuthForm action="?/request" submitLabel="Enviar enlace">
+		<AuthForm action="?/request" submitLabel={es.auth.forgot.submit}>
 			<Field
 				id="email"
 				name="email"

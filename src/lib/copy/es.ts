@@ -1,4 +1,10 @@
-import { DESCRIPTION_MAX_LENGTH, PASSWORD_MIN_LENGTH, USER_NAME_MAX_LENGTH } from '../constants.ts';
+import {
+	DESCRIPTION_MAX_LENGTH,
+	PASSWORD_MIN_LENGTH,
+	RESET_PASSWORD_TOKEN_TTL_S,
+	USER_NAME_MAX_LENGTH,
+	VERIFY_EMAIL_TOKEN_TTL_S
+} from '../constants.ts';
 import type { Currency } from '../money.ts';
 
 /** The word for n (es-AR: singular only for 1). */
@@ -34,9 +40,67 @@ const common = {
 	}
 } as const;
 
+/** A link lifetime in whole hours: "1 hora", "24 horas". */
+const linkLifetime = (seconds: number): string => {
+	const hours = Math.round(seconds / 3600);
+	return `${hours} ${plural(hours, 'hora', 'horas')}`;
+};
+
 const auth = {
-	fields: { email: 'Email', password: 'Contraseña' },
-	login: { badCredentials: 'Email o contraseña incorrectos.' }
+	linkLifetime,
+	titles: {
+		login: 'Ingresar · Gastar',
+		signup: 'Crear cuenta · Gastar',
+		forgot: 'Recuperar contraseña · Gastar',
+		reset: 'Nueva contraseña · Gastar',
+		expired: 'Enlace vencido · Gastar'
+	},
+	tabs: { label: 'Acceso', login: 'Ingresar', signup: 'Crear cuenta' },
+	fields: { email: 'Email', password: 'Contraseña', name: 'Nombre' },
+	login: {
+		badCredentials: 'Email o contraseña incorrectos.',
+		submit: 'Ingresar',
+		forgot: 'Olvidé mi contraseña',
+		resetDone: 'Contraseña actualizada.'
+	},
+	google: {
+		continue: 'Continuar con Google',
+		or: 'o',
+		notLinked:
+			'Ya hay una cuenta con ese email sin verificar. Entrá con tu contraseña y verificá el email.',
+		denied: 'Cancelaste el ingreso con Google.',
+		failed: 'No pudimos entrar con Google. Probá de nuevo.'
+	},
+	signup: { submit: 'Crear cuenta' },
+	forgot: {
+		title: 'Recuperar contraseña',
+		body: 'Te mandamos un enlace por email.',
+		submit: 'Enviar enlace'
+	},
+	reset: { title: 'Nueva contraseña', submit: 'Guardar contraseña' },
+	/** `before` + the email (rendered in bold) + `after`. */
+	checkEmail: {
+		title: 'Revisá tu email',
+		verify: {
+			before: 'Te mandamos un enlace a ',
+			after: ` para confirmar tu cuenta. Vence en ${linkLifetime(VERIFY_EMAIL_TOKEN_TTL_S)}.`
+		},
+		reset: {
+			before: 'Si hay una cuenta con ',
+			after: `, te llega un enlace para crear una contraseña nueva. Vence en ${linkLifetime(RESET_PASSWORD_TOKEN_TTL_S)}.`
+		},
+		toLogin: 'Ir a Ingresar',
+		resend: 'Reenviar',
+		resendIn: (clock: string) => `Reenviar en ${clock}`,
+		resent: 'Enviamos otro enlace.'
+	},
+	expired: {
+		title: 'Enlace vencido',
+		reset: `Los enlaces para cambiar la contraseña duran ${linkLifetime(RESET_PASSWORD_TOKEN_TTL_S)}. Pedí uno nuevo.`,
+		verify: 'El enlace para confirmar tu cuenta venció. Pedí uno nuevo.',
+		again: 'Pedir otro',
+		toLogin: 'Ir a Ingresar'
+	}
 } as const;
 
 const movements = {
@@ -559,6 +623,7 @@ const lifecycle = {
 const ui = {
 	close: 'Cerrar',
 	back: 'Volver',
+	appName: 'Gastar',
 	/** Toast when a drawer could not be opened. */
 	openFailed: 'No se pudo abrir.',
 	search: 'Buscar',
@@ -599,6 +664,32 @@ const ui = {
 	categoriesPlural: 'categorías',
 	movementNoun: ['movimiento', 'movimientos'] as const,
 	docTitle: (t: string) => `${t} · Gastar`
+} as const;
+
+const emails = {
+	greeting: (name: string) => `Hola, ${name}.`,
+	verify: {
+		subject: 'Confirmá tu email',
+		intro: 'Confirmá tu email para empezar a usar Gastar',
+		expires: `El enlace vence en ${linkLifetime(VERIFY_EMAIL_TOKEN_TTL_S)}.`,
+		ignore: 'Si no creaste una cuenta, ignorá este mensaje.',
+		button: 'Confirmar email'
+	},
+	reset: {
+		subject: 'Restablecé tu contraseña',
+		intro: 'Restablecé tu contraseña de Gastar',
+		expires: `El enlace vence en ${linkLifetime(RESET_PASSWORD_TOKEN_TTL_S)}.`,
+		ignore: 'Si no lo pediste, ignorá este mensaje.',
+		button: 'Restablecer contraseña'
+	},
+	existing: {
+		subject: 'Ya tenés una cuenta en Gastar',
+		body: 'Alguien intentó crear una cuenta con este email, pero ya tenés una.',
+		loginPrompt: 'Iniciá sesión',
+		forgotPrompt: 'Si olvidaste tu contraseña',
+		loginButton: 'Iniciar sesión',
+		forgotButton: 'Olvidé mi contraseña'
+	}
 } as const;
 
 export const es = {
@@ -655,7 +746,7 @@ export const es = {
 	imports,
 	profile,
 	lifecycle,
-	emails: {}
+	emails
 } as const;
 
 export type Copy = typeof es;

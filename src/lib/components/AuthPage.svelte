@@ -1,63 +1,57 @@
 <script lang="ts">
-	import type { ComponentProps, Snippet } from 'svelte';
-	import Icon from '#lib/components/Icon.svelte';
+	import type { Snippet } from 'svelte';
+	import CircleButton from '#lib/components/base/CircleButton.svelte';
+	import Glyph from '#lib/components/base/Glyph.svelte';
+	import type { IconName } from '#lib/components/Icon.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
-	import * as Card from '#lib/components/ui/card/index.js';
+	import { es } from '#lib/copy/es.ts';
 
-	// Shared layout of the signed-out pages, in Home's language: an emerald band (optional "Volver"
-	// link, wordmark, status icon, title and description in on-primary) and a surface card holding
-	// the page's content, overlapping the band's lower edge. Without a title the wordmark is the page
-	// heading (Ingresar / Crear cuenta).
+	// Shared layout of the signed-out pages: one centred column on the page background, a round back
+	// button at the top left and the content centred vertically. With a title the header is an
+	// optional icon circle, the title and a muted line; without one the wordmark is the page heading
+	// (Ingresar / Crear cuenta). `back` is a resolved href.
 	let {
 		children,
-		backHref,
+		back,
 		title,
 		description,
 		icon
 	}: {
 		children: Snippet;
-		backHref?: string;
+		back?: string;
 		title?: string;
 		description?: Snippet | string;
-		icon?: ComponentProps<typeof Icon>['name'];
+		icon?: IconName;
 	} = $props();
 </script>
 
 <main class="page">
-	<div class="band">
-		<div class="column">
-			{#if backHref}
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass a resolved href -->
-				<a class="back" href={backHref}>
-					<Icon name="chevron-left" size="md" />Volver
-				</a>
-			{/if}
-
-			{#if title}
-				<div class="brand"><Wordmark size="2.25rem" tone="primary" /></div>
-				<header>
-					{#if icon}
-						<span class="media" aria-hidden="true"><Icon name={icon} size="lg" /></span>
-					{/if}
-					<h1>{title}</h1>
-					{#if typeof description === 'string'}
-						<p>{description}</p>
-					{:else if description}
-						<p>{@render description()}</p>
-					{/if}
-				</header>
-			{:else}
-				<h1 class="brand"><Wordmark size="2.25rem" tone="primary" /></h1>
-			{/if}
+	{#if back}
+		<div class="top">
+			<CircleButton icon="chevron-left" href={back} label={es.ui.back} />
 		</div>
-	</div>
+	{/if}
 
-	<div class="column body">
-		<Card.Root>
-			<Card.Content class="flex flex-col gap-(--space-5)">
-				{@render children()}
-			</Card.Content>
-		</Card.Root>
+	<div class="block">
+		{#if title}
+			<header>
+				{#if icon}
+					<Glyph {icon} tone="neutral" size="hero" />
+				{/if}
+				<h1>{title}</h1>
+				{#if typeof description === 'string'}
+					<p>{description}</p>
+				{:else if description}
+					<p>{@render description()}</p>
+				{/if}
+			</header>
+		{:else}
+			<h1 class="brand"><Wordmark /></h1>
+		{/if}
+
+		<div class="content">
+			{@render children()}
+		</div>
 	</div>
 </main>
 
@@ -67,108 +61,54 @@
 		min-height: 100vh;
 		min-height: 100dvh;
 		width: 100%;
-		display: flex;
-		flex-direction: column;
-		padding-bottom: max(var(--space-5), env(safe-area-inset-bottom));
-	}
-
-	.column {
-		box-sizing: border-box;
-		width: 100%;
-		max-width: 400px;
+		max-width: var(--auth-width);
 		margin-inline: auto;
-		padding-inline: max(var(--space-5), env(safe-area-inset-left))
-			max(var(--space-5), env(safe-area-inset-right));
-	}
-
-	/* The emerald band, as on the tab screens: the card below overlaps its lower edge. */
-	.band {
-		position: relative;
-		background: var(--primary);
-		color: var(--on-primary);
-		padding-top: max(var(--space-5), env(safe-area-inset-top));
-		padding-bottom: var(--space-8);
-		margin-bottom: calc(var(--space-6) * -1);
-	}
-
-	/* Emerald above the band, so the iOS top overscroll bounce never uncovers the cream page. */
-	.band::before {
-		content: '';
-		position: absolute;
-		bottom: 100%;
-		left: 0;
-		right: 0;
-		height: 100vh;
-		background: var(--primary);
-		pointer-events: none;
-	}
-
-	.band .column {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-5);
+		padding: max(var(--space-5), env(safe-area-inset-top))
+			max(var(--space-5), env(safe-area-inset-right))
+			max(var(--space-5), env(safe-area-inset-bottom))
+			max(var(--space-5), env(safe-area-inset-left));
 	}
 
-	/* The card paints over the band. */
-	.body {
-		position: relative;
+	.top {
+		display: flex;
 	}
 
-	.back {
-		align-self: flex-start;
-		display: inline-flex;
-		align-items: center;
-		gap: 2px;
-		min-height: var(--tap-target);
-		margin-block: calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
-		margin-inline-start: calc(-1 * var(--space-2));
-		padding-inline: var(--space-1) var(--space-3);
-		border-radius: var(--radius);
-		font-size: var(--font-size-base);
-		font-weight: 500;
-		color: var(--on-primary);
-		text-decoration: none;
-		transition: background-color var(--dur-fast) var(--ease-out);
+	.block {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: var(--space-6);
+		padding-block: var(--space-5);
 	}
 
-	.back:active {
-		background: color-mix(in oklab, var(--on-primary) 12%, transparent);
-	}
-
-	.back:focus-visible {
-		outline: 2px solid var(--on-primary);
-		outline-offset: 2px;
-	}
-
-	.brand {
-		margin: 0;
-		font: inherit;
+	.content {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
 	}
 
 	header {
 		display: flex;
 		flex-direction: column;
-		align-items: flex-start;
+		align-items: center;
 		gap: var(--space-3);
+		text-align: center;
 	}
 
-	.media {
-		display: grid;
-		place-items: center;
-		width: 3.5rem;
-		height: 3.5rem;
-		border-radius: var(--radius-card);
-		background: color-mix(in oklab, var(--on-primary) 12%, transparent);
-		color: var(--on-primary);
+	.brand {
+		display: flex;
+		justify-content: center;
+		margin: 0;
 	}
 
 	h1 {
 		margin: 0;
-		font-family: var(--font-display);
 		font-size: var(--font-size-xl);
-		font-weight: 500;
+		font-weight: 700;
 		line-height: 1.15;
-		letter-spacing: -0.01em;
 		text-wrap: balance;
 	}
 
@@ -176,11 +116,12 @@
 		margin: 0;
 		font-size: var(--font-size-base);
 		line-height: 1.5;
-		color: var(--on-primary);
+		color: var(--text-muted);
 		overflow-wrap: anywhere;
 	}
 
 	p :global(b) {
 		font-weight: 600;
+		color: var(--text);
 	}
 </style>
