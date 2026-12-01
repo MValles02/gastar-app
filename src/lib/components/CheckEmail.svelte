@@ -2,9 +2,10 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import AuthPage from '#lib/components/AuthPage.svelte';
+	import Button from '#lib/components/base/Button.svelte';
 	import { RESEND_COOLDOWN_SECONDS } from '#lib/constants.ts';
+	import { es } from '#lib/copy/es.ts';
 	import { appear } from '#lib/motion.ts';
 
 	// Shared "Revisá tu email" screen. The page that renders it must have a `resend` action.
@@ -30,17 +31,13 @@
 		return () => clearInterval(timer);
 	});
 
+	const copy = $derived(es.auth.checkEmail[kind]);
 	const clock = $derived(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`);
 </script>
 
-<AuthPage {backHref} title="Revisá tu email" icon="mail">
+<AuthPage back={backHref} title={es.auth.checkEmail.title} icon="mail">
 	{#snippet description()}
-		{#if kind === 'verify'}
-			Te mandamos un enlace a <b>{email}</b> para confirmar tu cuenta. Vence en 24 horas.
-		{:else}
-			Si hay una cuenta con ese email, te llega un enlace para crear una contraseña nueva. Vence en
-			1 hora.
-		{/if}
+		{copy.before}<b>{email}</b>{copy.after}
 	{/snippet}
 
 	<form
@@ -60,19 +57,17 @@
 		}}
 	>
 		<input type="hidden" name="email" value={email} />
-		{#if kind === 'reset'}
-			<Button href={resolve('login')} class="w-full">Ir a Ingresar</Button>
-		{/if}
+		<Button href={resolve('login')} class="w-full">{es.auth.checkEmail.toLogin}</Button>
 		<Button
 			type="submit"
 			variant="outline"
 			class="w-full aria-disabled:opacity-50"
 			aria-disabled={seconds > 0}
 		>
-			{seconds > 0 ? `Reenviar en ${clock}` : 'Reenviar'}
+			{seconds > 0 ? es.auth.checkEmail.resendIn(clock) : es.auth.checkEmail.resend}
 		</Button>
 		{#if sent}
-			<p class="sent" role="status" in:appear>Enviamos otro enlace.</p>
+			<p class="sent" role="status" in:appear>{es.auth.checkEmail.resent}</p>
 		{/if}
 	</form>
 </AuthPage>

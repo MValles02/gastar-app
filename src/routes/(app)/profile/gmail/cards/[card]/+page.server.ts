@@ -1,4 +1,5 @@
 import { error, redirect } from '@sveltejs/kit';
+import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
 import { readFields } from '#lib/server/forms.ts';
 import { creditOnly, getCardForm, parseCardSlug, saveCard } from '#lib/server/imports/cards.ts';
@@ -11,7 +12,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 /** The one 404 for a card that is not a valid slug or not one of the user's. */
 function cardNotFound(): never {
-	error(404, 'Tarjeta no encontrada.');
+	error(404, es.profile.errors.cardNotFound);
 }
 
 /** `visa-0515` into its network and last 4; 404 for anything else. */

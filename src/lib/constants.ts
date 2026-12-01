@@ -16,6 +16,10 @@ export const PASSWORD_MAX_LENGTH = 128;
 export const SAVINGS_PERCENT_MAX = 10000;
 export const MAX_DAY_OF_MONTH = 31;
 
+/** Link lifetimes in seconds (Better Auth takes seconds). The auth screens and emails state them, derived from these. */
+export const RESET_PASSWORD_TOKEN_TTL_S = 3600;
+export const VERIFY_EMAIL_TOKEN_TTL_S = 86400;
+
 /** Seconds before the verification email can be sent again. */
 export const RESEND_COOLDOWN_SECONDS = 60;
 

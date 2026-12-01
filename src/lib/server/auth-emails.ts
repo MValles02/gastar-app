@@ -1,9 +1,13 @@
+import { es } from '#lib/copy/es.ts';
+
 type Template = { subject: string; text: string; html: string };
 
 // Inline styles: email clients ignore <style> blocks and CSS variables.
 const CONTAINER_STYLE = 'font-family:system-ui,sans-serif;max-width:480px';
+/* eslint-disable gastar/no-raw-color -- email clients ignore CSS variables */
 const BUTTON_STYLE =
 	'display:inline-block;padding:10px 18px;background:#0f766e;color:#fff;border-radius:8px;text-decoration:none';
+/* eslint-enable gastar/no-raw-color */
 
 function esc(s: string): string {
 	return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -17,40 +21,35 @@ function layout(
 	const buttons = links
 		.map(([label, url]) => `<p><a href="${esc(url)}" style="${BUTTON_STYLE}">${esc(label)}</a></p>`)
 		.join('');
-	return `<div style="${CONTAINER_STYLE}"><p>Hola, ${esc(name)}.</p><p>${body}</p>${buttons}</div>`;
+	return `<div style="${CONTAINER_STYLE}"><p>${esc(es.emails.greeting(name))}</p><p>${body}</p>${buttons}</div>`;
 }
 
 export function verifyEmail(name: string, link: string): Template {
+	const c = es.emails.verify;
 	return {
-		subject: 'Confirmá tu email',
-		text: `Hola, ${name}.\n\nConfirmá tu email para empezar a usar Gastar:\n${link}\n\nEl enlace vence en 24 horas. Si no creaste una cuenta, ignorá este mensaje.`,
-		html: layout(
-			name,
-			'Confirmá tu email para empezar a usar Gastar. El enlace vence en 24 horas. Si no creaste una cuenta, ignorá este mensaje.',
-			[['Confirmar email', link]]
-		)
+		subject: c.subject,
+		text: `${es.emails.greeting(name)}\n\n${c.intro}:\n${link}\n\n${c.expires} ${c.ignore}`,
+		html: layout(name, `${c.intro}. ${c.expires} ${c.ignore}`, [[c.button, link]])
 	};
 }
 
 export function resetPassword(name: string, link: string): Template {
+	const c = es.emails.reset;
 	return {
-		subject: 'Restablecé tu contraseña',
-		text: `Hola, ${name}.\n\nRestablecé tu contraseña de Gastar:\n${link}\n\nEl enlace vence en 1 hora. Si no lo pediste, ignorá este mensaje.`,
-		html: layout(
-			name,
-			'Restablecé tu contraseña de Gastar. El enlace vence en 1 hora. Si no lo pediste, ignorá este mensaje.',
-			[['Restablecer contraseña', link]]
-		)
+		subject: c.subject,
+		text: `${es.emails.greeting(name)}\n\n${c.intro}:\n${link}\n\n${c.expires} ${c.ignore}`,
+		html: layout(name, `${c.intro}. ${c.expires} ${c.ignore}`, [[c.button, link]])
 	};
 }
 
 export function existingAccount(name: string, loginLink: string, forgotLink: string): Template {
+	const c = es.emails.existing;
 	return {
-		subject: 'Ya tenés una cuenta en Gastar',
-		text: `Hola, ${name}.\n\nAlguien intentó crear una cuenta con este email, pero ya tenés una.\nIniciá sesión: ${loginLink}\nSi olvidaste tu contraseña: ${forgotLink}`,
-		html: layout(name, 'Alguien intentó crear una cuenta con este email, pero ya tenés una.', [
-			['Iniciar sesión', loginLink],
-			['Olvidé mi contraseña', forgotLink]
+		subject: c.subject,
+		text: `${es.emails.greeting(name)}\n\n${c.body}\n${c.loginPrompt}: ${loginLink}\n${c.forgotPrompt}: ${forgotLink}`,
+		html: layout(name, c.body, [
+			[c.loginButton, loginLink],
+			[c.forgotButton, forgotLink]
 		])
 	};
 }

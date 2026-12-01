@@ -1,13 +1,14 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
+	import Button from '#lib/components/base/Button.svelte';
+	import { es } from '#lib/copy/es.ts';
 
 	// "Continuar con Google" above the email form of /login and /signup. A plain POST (no enhance):
 	// the ?/google action answers with a 303 to Google, which the browser must follow itself.
 </script>
 
 <form method="POST" action="?/google" class="google">
-	<Button type="submit" variant="outline" class="w-full">Continuar con Google</Button>
-	<p class="or" aria-hidden="true">o</p>
+	<Button type="submit" variant="outline" class="w-full">{es.auth.google.continue}</Button>
+	<p class="or" aria-hidden="true">{es.auth.google.or}</p>
 </form>
 
 <style>

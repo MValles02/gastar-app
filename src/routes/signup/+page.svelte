@@ -8,9 +8,7 @@
 	import CheckEmail from '#lib/components/CheckEmail.svelte';
 	import { rememberPendingEmail } from '#lib/pending-email.ts';
 	import TextField from '#lib/components/base/Field.svelte';
-	import * as Field from '#lib/components/ui/field/index.js';
 	import GoogleButton from '#lib/components/GoogleButton.svelte';
-	import { Input } from '#lib/components/ui/input/index.js';
 	import type { ActionData, PageData } from './$types';
 
 	let { form, data }: { form: ActionData; data: PageData } = $props();
@@ -19,7 +17,7 @@
 </script>
 
 <svelte:head>
-	<title>Crear cuenta · Gastar</title>
+	<title>{es.auth.titles.signup}</title>
 </svelte:head>
 
 {#if form?.checkEmail}
@@ -37,24 +35,17 @@
 			<GoogleButton />
 		{/if}
 
-		<AuthForm action="?/signup" submitLabel="Crear cuenta">
-			<Field.Field>
-				<Field.Label for="name">Nombre</Field.Label>
-				<Input
-					id="name"
-					type="text"
-					name="name"
-					autocomplete="name"
-					maxlength={USER_NAME_MAX_LENGTH}
-					value={form?.name ?? ''}
-					required
-					aria-invalid={form?.errors?.name ? true : undefined}
-					aria-describedby={form?.errors?.name ? 'name-error' : undefined}
-				/>
-				{#if form?.errors?.name}
-					<Field.Error id="name-error">{form.errors.name}</Field.Error>
-				{/if}
-			</Field.Field>
+		<AuthForm action="?/signup" submitLabel={es.auth.signup.submit} error={form?.formError}>
+			<TextField
+				id="name"
+				name="name"
+				label={es.auth.fields.name}
+				autocomplete="name"
+				maxlength={USER_NAME_MAX_LENGTH}
+				required
+				value={form?.name ?? ''}
+				error={form?.errors?.name}
+			/>
 
 			<TextField
 				id="email"
@@ -79,10 +70,6 @@
 				error={form?.errors?.password}
 				hint={es.common.fields.passwordMin}
 			/>
-
-			{#if form?.formError}
-				<Field.Error>{form.formError}</Field.Error>
-			{/if}
 		</AuthForm>
 	</AuthPage>
 {/if}

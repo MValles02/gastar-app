@@ -66,7 +66,7 @@ export async function submitLogin(page: Page, email: string, password = SEED_PAS
 	await gotoHydrated(page, '/login');
 	await page.getByLabel('Email').fill(email);
 	await page.getByLabel('Contraseña', { exact: true }).fill(password);
-	await page.getByRole('button', { name: 'Ingresar' }).click();
+	await page.getByRole('button', { name: es.auth.login.submit }).click();
 }
 
 /**
@@ -82,11 +82,11 @@ export async function signUpVerified(
 	o: { email: string; password: string; name: string }
 ) {
 	await gotoHydrated(page, '/signup');
-	await page.getByLabel('Nombre').fill(o.name);
+	await page.getByLabel(es.auth.fields.name).fill(o.name);
 	await page.getByLabel('Email').fill(o.email);
 	await page.getByLabel('Contraseña', { exact: true }).fill(o.password);
-	await page.getByRole('button', { name: 'Crear cuenta' }).click();
-	await expect(page.getByRole('heading', { name: 'Revisá tu email' })).toBeVisible();
+	await page.getByRole('button', { name: es.auth.signup.submit }).click();
+	await expect(page.getByRole('heading', { name: es.auth.checkEmail.title })).toBeVisible();
 	await page.goto((await waitForLink(request, o.email, /Confirmá/)).link);
 	await expect(page).toHaveURL(/\/$/);
 }

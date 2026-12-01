@@ -8,7 +8,6 @@
 	import { rememberPendingEmail } from '#lib/pending-email.ts';
 	import TextField from '#lib/components/base/Field.svelte';
 	import { es } from '#lib/copy/es.ts';
-	import * as Field from '#lib/components/ui/field/index.js';
 	import GoogleButton from '#lib/components/GoogleButton.svelte';
 	import Status from '#lib/components/base/Status.svelte';
 	import { appear } from '#lib/motion.ts';
@@ -24,15 +23,14 @@
 	const googleError = $derived.by(() => {
 		const code = page.url.searchParams.get('error');
 		if (!code) return undefined;
-		if (code === 'account_not_linked')
-			return 'Ya hay una cuenta con ese email sin verificar. Entrá con tu contraseña y verificá el email.';
-		if (code === 'access_denied') return 'Cancelaste el ingreso con Google.';
-		return 'No pudimos entrar con Google. Probá de nuevo.';
+		if (code === 'account_not_linked') return es.auth.google.notLinked;
+		if (code === 'access_denied') return es.auth.google.denied;
+		return es.auth.google.failed;
 	});
 </script>
 
 <svelte:head>
-	<title>Ingresar · Gastar</title>
+	<title>{es.auth.titles.login}</title>
 </svelte:head>
 
 {#if form?.checkEmail}
@@ -48,19 +46,20 @@
 
 		{#if reset && !form}
 			<p class="note" role="status" in:appear>
-				<Status tone="ok" label="Contraseña actualizada." />
+				<Status tone="ok" label={es.auth.login.resetDone} />
 			</p>
-		{/if}
-
-		{#if googleError && !form}
-			<Field.Error>{googleError}</Field.Error>
 		{/if}
 
 		{#if data.googleEnabled}
 			<GoogleButton />
 		{/if}
 
-		<AuthForm action="?/login" submitLabel="Ingresar" onupdated={() => (password = '')}>
+		<AuthForm
+			action="?/login"
+			submitLabel={es.auth.login.submit}
+			error={form?.formError ?? (!form ? googleError : undefined)}
+			onupdated={() => (password = '')}
+		>
 			<TextField
 				id="email"
 				name="email"
@@ -84,11 +83,7 @@
 				error={form?.passwordError}
 			/>
 
-			<a class="forgot" href={resolve('forgot-password')}>Olvidé mi contraseña</a>
-
-			{#if form?.formError}
-				<Field.Error>{form.formError}</Field.Error>
-			{/if}
+			<a class="forgot" href={resolve('forgot-password')}>{es.auth.login.forgot}</a>
 		</AuthForm>
 	</AuthPage>
 {/if}

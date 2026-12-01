@@ -8,7 +8,7 @@ const password = 'e2e-pass-1234';
 let n = 0;
 const uniqueEmail = () => `e2e+google-${Date.now()}-${n++}@gastar.local`;
 
-const GENERIC_ERROR = 'No pudimos entrar con Google. Probá de nuevo.';
+const GENERIC_ERROR = es.auth.google.failed;
 
 /** Clicks "Continuar con Google" on /login and answers the fake consent page. */
 async function continueWithGoogle(
@@ -16,7 +16,7 @@ async function continueWithGoogle(
 	o: { email: string; name?: string; verified?: boolean }
 ) {
 	await page.goto('/login');
-	await page.getByRole('button', { name: 'Continuar con Google' }).click();
+	await page.getByRole('button', { name: es.auth.google.continue }).click();
 	await page.getByLabel('Email', { exact: true }).fill(o.email);
 	await page.getByLabel('Name', { exact: true }).fill(o.name ?? 'Google E2E');
 	await page.getByLabel('Email verified').setChecked(o.verified ?? true);
@@ -67,18 +67,16 @@ test('Google joins a verified password account with the same email', async ({
 test('Google does not join an unverified password account', async ({ page }) => {
 	const email = uniqueEmail();
 	await page.goto('/signup');
-	await page.getByLabel('Nombre').fill('E2E');
+	await page.getByLabel(es.auth.fields.name).fill('E2E');
 	await page.getByLabel('Email').fill(email);
 	await page.getByLabel('Contraseña', { exact: true }).fill(password);
-	await page.getByRole('button', { name: 'Crear cuenta' }).click();
-	await expect(page.getByRole('heading', { name: 'Revisá tu email' })).toBeVisible();
+	await page.getByRole('button', { name: es.auth.signup.submit }).click();
+	await expect(page.getByRole('heading', { name: es.auth.checkEmail.title })).toBeVisible();
 
 	await continueWithGoogle(page, { email });
 
 	await expect(page).toHaveURL(/\/login\?error=/);
-	await expect(page.getByRole('alert')).toContainText(
-		'Ya hay una cuenta con ese email sin verificar.'
-	);
+	await expect(page.getByRole('alert')).toContainText(es.auth.google.notLinked);
 	await page.goto('/');
 	await expect(page).toHaveURL(/\/login/);
 });
