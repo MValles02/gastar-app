@@ -103,9 +103,9 @@ async function withOutcome(
 	try {
 		await fillMovement(page, {
 			type: 'Gasto',
-			// The 1st of the Buenos Aires month: still this month, but not the newest movement, so specs
-			// that open "the first outcome" in parallel never pick (and lose) this transient one.
-			date: `${todayInAppTz().slice(0, 8)}01`,
+			// No date: the form defaults to today, which is always this month. The caller runs as this
+			// file's own user, so no parallel spec can pick this transient movement. (Picking the 1st
+			// broke on the 1st: the calendar deselects an already-selected day and the drawer stays open.)
 			amount: o.amount,
 			description,
 			account: o.account,
