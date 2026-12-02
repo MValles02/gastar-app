@@ -215,7 +215,7 @@
 	}
 
 	.lead.dimmed {
-		opacity: 0.5;
+		opacity: var(--opacity-dimmed);
 	}
 
 	.content {

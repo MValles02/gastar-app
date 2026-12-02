@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import Check from '@lucide/svelte/icons/check';
 	import { CURRENCY_SYMBOL, formatMoney, type Currency } from '#lib/money.ts';
 	import {
 		otherSavings,
@@ -15,6 +14,8 @@
 	} from '#lib/plan.ts';
 	import Segmented from '#lib/components/base/Segmented.svelte';
 	import Field from '#lib/components/base/Field.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { es } from '#lib/copy/es.ts';
 
 	/**
 	 * The Ahorro choice as a list (the wizard's step 3): Nada, 10 %, 20 %, Otro (a percentage or a fixed
@@ -58,9 +59,9 @@
 	}
 
 	const rows: { key: SavingsOption; label: string }[] = [
-		{ key: 'none', label: 'Nada' },
-		...SAVINGS_PRESETS.map((n) => ({ key: `${n}` as const, label: `${n} %` })),
-		{ key: 'other', label: 'Otro' }
+		{ key: 'none', label: es.plan.savings.none },
+		...SAVINGS_PRESETS.map((n) => ({ key: `${n}` as const, label: es.plan.savings.preset(n) })),
+		{ key: 'other', label: es.plan.savings.other }
 	];
 </script>
 
@@ -75,7 +76,7 @@
 					<span class="name" class:on>{row.label}</span>
 					{#if saved !== null}<span class="meta">{meta(saved)}</span>{/if}
 				</span>
-				{#if on}<Check size={20} strokeWidth={1.75} aria-hidden="true" class="check" />{/if}
+				{#if on}<Icon name="check" size="md" />{/if}
 			</button>
 		{/each}
 	</div>
@@ -86,7 +87,7 @@
 				layout="row"
 				id="savings-value"
 				name={SAVINGS_FIELDS.value}
-				label="Ahorro"
+				label={es.plan.savings.title}
 				bind:value
 				placeholder="0"
 				inputmode="decimal"
@@ -95,7 +96,7 @@
 				errorId="savings-error"
 			>
 				{#snippet end()}
-					<span id="savings-unit-label" class="visually-hidden">Unidad</span>
+					<span id="savings-unit-label" class="visually-hidden">{es.plan.savings.unit}</span>
 					<Segmented
 						name={SAVINGS_FIELDS.unit}
 						options={units}

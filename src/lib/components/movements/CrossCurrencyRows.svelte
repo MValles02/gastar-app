@@ -2,7 +2,7 @@
 	import { appear } from '#lib/motion.ts';
 	import { es } from '#lib/copy/es.ts';
 	import type { Snippet } from 'svelte';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Icon from '#lib/components/Icon.svelte';
 	import InlineText from '#lib/components/InlineText.svelte';
 	import { formatMoney, RATE_CURRENCY, type Currency } from '#lib/money.ts';
 
@@ -69,7 +69,7 @@
 								? `1 USD = ${formatMoney(rateCents, RATE_CURRENCY)}`
 								: es.movements.enterRate}</span
 						>
-						<ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" class="chev" />
+						<span class="chev"><Icon name="chevron-right" size="sm" /></span>
 					{/snippet}
 				</InlineText>
 			</span>
@@ -158,7 +158,8 @@
 		cursor: pointer;
 	}
 
-	.rate :global(.chev) {
+	.chev {
+		display: flex;
 		flex: none;
 		color: var(--text-muted);
 	}

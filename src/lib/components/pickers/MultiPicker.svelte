@@ -1,8 +1,7 @@
 <script lang="ts">
-	import Check from '@lucide/svelte/icons/check';
 	import { toneOf, type SwatchKey } from '#lib/appearance.ts';
 	import Glyph from '#lib/components/base/Glyph.svelte';
-	import type { IconName } from '#lib/components/Icon.svelte';
+	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 	import * as Item from '#lib/components/ui/item/index.js';
 	import { ARCHIVED_LABEL } from '#lib/movement.ts';
 	import Picker from './Picker.svelte';
@@ -78,12 +77,8 @@
 							</Item.Content>
 							{#if on || item.meta}
 								<Item.Actions class="text-muted-foreground text-sm">
-									{#if on}<Check
-											size={20}
-											strokeWidth={1.75}
-											aria-hidden="true"
-											class="text-foreground"
-										/>{/if}
+									{#if on}<span class="flex text-foreground"><Icon name="check" size="md" /></span
+										>{/if}
 									{item.meta ?? ''}
 								</Item.Actions>
 							{/if}

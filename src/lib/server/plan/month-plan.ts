@@ -1,15 +1,8 @@
 import { toCategoryIconKey, toSwatchKey } from '#lib/appearance.ts';
 import { DESCRIPTION_MAX_LENGTH } from '#lib/constants.ts';
-import {
-	CURRENCIES,
-	formatAmountInput,
-	formatMoney,
-	roundToStep,
-	type Currency
-} from '#lib/money.ts';
+import { CURRENCIES, formatAmountInput, roundToStep, type Currency } from '#lib/money.ts';
 import { MAX_DAY_OF_MONTH } from '#lib/constants.ts';
 import {
-	dueInLabel,
 	dueLabel,
 	inactiveReason,
 	effectiveSavings,
@@ -169,41 +162,19 @@ export async function planPace(userId: string) {
 
 	const idealToday = Math.round((budget * s.elapsed) / s.days);
 	const diff = idealToday - points[s.elapsed];
-	const tag =
-		diff > 0
-			? { label: `${formatMoney(diff, PLAN_CURRENCY)} por debajo del ritmo`, tone: 'ok' as const }
-			: diff < 0
-				? {
-						label: `${formatMoney(-diff, PLAN_CURRENCY)} por encima del ritmo`,
-						tone: s.available < 0 ? ('bad' as const) : ('warning' as const)
-					}
-				: { label: 'En el ritmo', tone: 'ok' as const };
-	return { days: s.days, today: s.elapsed, budget, points, idealToday, tag };
+	// Behind the ideal pace is fine; ahead of it warns, and is bad once nothing is left.
+	const tone: 'ok' | 'bad' | 'warning' = diff >= 0 ? 'ok' : s.available < 0 ? 'bad' : 'warning';
+	return { days: s.days, today: s.elapsed, budget, points, idealToday, tone };
 }
 
-/** This month's fixed payments in `currency` (never converted): paid so far and the unpaid ones still due. */
+/** This month's fixed payments in `currency` (never converted): their total and what is paid so far. */
 export async function upcomingBills(userId: string, currency: Currency) {
 	const m = await monthPlan(userId);
 	const rules = m.active.filter((r) => r.type === 'outcome' && r.currency === currency);
 	if (rules.length === 0) return null;
-	const today = m.summary.elapsed;
-	const unpaid = rules
-		.filter((r) => !m.paidIds.has(r.id))
-		.map((r) => ({ r, day: recurringStatus(r.dayOfMonth, false, m.ym).day }))
-		.filter(({ day }) => day >= today)
-		.sort((a, b) => a.day - b.day || a.r.description.localeCompare(b.r.description));
 	return {
 		total: rules.reduce((a, r) => a + r.amount, 0),
-		paid: rules.filter((r) => m.paidIds.has(r.id)).reduce((a, r) => a + r.amount, 0),
-		allPaid: rules.every((r) => m.paidIds.has(r.id)),
-		items: unpaid.map(({ r, day }) => ({
-			id: r.id,
-			description: r.description,
-			amount: r.amount,
-			currency: r.currency,
-			label: dueInLabel(day - today),
-			soon: day - today <= 1
-		}))
+		paid: rules.filter((r) => m.paidIds.has(r.id)).reduce((a, r) => a + r.amount, 0)
 	};
 }
 

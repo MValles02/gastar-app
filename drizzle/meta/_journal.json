@@ -253,6 +253,20 @@
       "when": 1795809351224,
       "tag": "0035_backfill_icon_color",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796215368885,
+      "tag": "0036_backfill_icon_color_again",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796215392876,
+      "tag": "0037_icon_color_not_null",
+      "breakpoints": true
     }
   ]
 }

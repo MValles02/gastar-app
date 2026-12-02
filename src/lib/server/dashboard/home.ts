@@ -75,7 +75,7 @@ export async function homeView(userId: string, currency: Currency, now: Date) {
 				points: pace.points,
 				days: pace.days,
 				budget: pace.budget,
-				tone: pace.tag.tone
+				tone: pace.tone
 			},
 			summary: plan.summary && {
 				available: plan.summary.available,

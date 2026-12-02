@@ -40,9 +40,6 @@ export function dueLabel(
 	return es.plan.recurring.due.pending(day);
 }
 
-/** How far off a due day is, `n` days from today. */
-export const dueInLabel = (n: number) => (n === 0 ? 'hoy' : n === 1 ? 'mañana' : `en ${n} días`);
-
 export type RuleState = {
 	archivedAt: Date | null;
 	/** An installment rule past its last month. */

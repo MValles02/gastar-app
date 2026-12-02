@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { endOfMonth, startOfMonth, today } from '@internationalized/date';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Item from '#lib/components/ui/item/index.js';
 	import { RangeCalendar } from '#lib/components/ui/range-calendar/index.js';
 	import { thisMonth, toCalendarDate } from '#lib/dates.ts';
 	import { APP_TZ, formatDay } from '#lib/locale.ts';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
+	import { es } from '#lib/copy/es.ts';
+	import Icon from '#lib/components/Icon.svelte';
 	import OptionList from './OptionList.svelte';
 	import Picker, { type Pick } from './Picker.svelte';
 
@@ -28,18 +29,18 @@
 
 	const presets = [
 		{
-			label: 'Este mes',
+			label: es.ui.dateRange.thisMonth,
 			range: thisMonth
 		},
 		{
-			label: 'Mes pasado',
+			label: es.ui.dateRange.lastMonth,
 			range: () => {
 				const prev = startOfMonth(today(APP_TZ)).subtract({ months: 1 });
 				return [prev, endOfMonth(prev)];
 			}
 		},
 		{
-			label: 'Últimos 30 días',
+			label: es.ui.dateRange.last30,
 			range: () => {
 				const t = today(APP_TZ);
 				return [t.subtract({ days: 29 }), t];
@@ -62,11 +63,11 @@
 			: from && to
 				? from === to
 					? formatDay(from)
-					: `${formatDay(from)} – ${formatDay(to)}`
+					: es.ui.dateRange.range(formatDay(from), formatDay(to))
 				: from
-					? `Desde ${formatDay(from)}`
+					? es.ui.dateRange.since(formatDay(from))
 					: to
-						? `Hasta ${formatDay(to)}`
+						? es.ui.dateRange.until(formatDay(to))
 						: ''
 	);
 
@@ -79,7 +80,7 @@
 
 {#snippet chevron(p: { range: unknown })}
 	{#if !p.range}
-		<Item.Actions><ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" /></Item.Actions>
+		<Item.Actions><Icon name="chevron-right" size="sm" /></Item.Actions>
 	{/if}
 {/snippet}
 
@@ -90,11 +91,11 @@
 			onValueChange={(v) => v.start && v.end && apply(pick, v.start.toString(), v.end.toString())}
 		/>
 		<Button variant="ghost" class="mt-3 h-11 w-full" onclick={() => (custom = false)}>
-			Volver
+			{es.ui.dateRange.back}
 		</Button>
 	{:else}
 		<OptionList
-			items={[...presets, { label: 'Personalizado', range: null }]}
+			items={[...presets, { label: es.ui.dateRange.custom, range: null }]}
 			key={(p) => p.label}
 			title={(p) => p.label}
 			on={(p) => (p.range ? presetLabel === p.label : !!summary && !presetLabel)}
@@ -108,7 +109,7 @@
 	{/if}
 	{#if from || to}
 		<Button variant="outline" class="mt-3 h-11 w-full" onclick={() => apply(pick, '', '')}>
-			Quitar fechas
+			{es.ui.dateRange.clear}
 		</Button>
 	{/if}
 {/snippet}
@@ -117,8 +118,8 @@
 	<div class="field">
 		<Picker
 			{labelId}
-			label="Fechas"
-			value={summary || 'Todas'}
+			label={es.ui.dateRange.label}
+			value={summary || es.ui.dateRange.all}
 			placeholder={!summary}
 			changeFrom={hidden}
 			onopen={() => (custom = false)}
@@ -131,9 +132,9 @@
 	</div>
 {:else}
 	<fieldset class="native">
-		<legend>Fechas</legend>
-		<label>Desde <input type="date" name="from" bind:value={from} /></label>
-		<label>Hasta <input type="date" name="to" bind:value={to} /></label>
+		<legend>{es.ui.dateRange.label}</legend>
+		<label>{es.ui.dateRange.from} <input type="date" name="from" bind:value={from} /></label>
+		<label>{es.ui.dateRange.to} <input type="date" name="to" bind:value={to} /></label>
 	</fieldset>
 {/if}
 
