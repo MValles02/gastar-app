@@ -191,7 +191,7 @@
 	}
 
 	.hint {
-		padding-inline: var(--space-4);
+		padding: var(--space-row-y) var(--space-row-x);
 		color: var(--text-muted);
 		font-size: var(--font-size-sm);
 	}
