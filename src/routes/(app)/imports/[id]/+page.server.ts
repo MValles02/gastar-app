@@ -118,7 +118,7 @@ export const actions: Actions = {
 		if (type === 'transfer') {
 			if (!isUuid(values.counterAccountId)) errors.counterAccountId = es.common.fields.pickAccount;
 			else if (!accounts.some((a) => a.id === values.counterAccountId))
-				errors.counterAccountId = `Elegí una cuenta en ${CURRENCY_NAME[item.currency]} que no esté archivada.`;
+				errors.counterAccountId = es.imports.errors.counterAccount(CURRENCY_NAME[item.currency]);
 		} else if (type && !isUuid(values.categoryId)) errors.categoryId = es.movements.errors.category;
 		if (type && type !== 'transfer' && values.recurringId && !item.installments) {
 			const rules = await activeRuleItems(

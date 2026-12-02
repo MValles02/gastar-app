@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import { es } from '#lib/copy/es.ts';
+	import Button from '#lib/components/base/Button.svelte';
 	import EmptyState from '#lib/components/base/EmptyState.svelte';
 	import Header from '#lib/components/base/Header.svelte';
 
@@ -12,16 +13,15 @@
 </script>
 
 <Header
-	title={notFound ? 'No encontrado' : 'Algo salió mal'}
-	back={{ href: resolve(''), label: 'Volver al inicio' }}
+	title={notFound ? es.ui.error.notFound : es.ui.error.failed}
+	back={{ href: resolve(''), label: es.ui.error.back }}
 />
 
 <EmptyState
 	icon="home"
-	text={detail ??
-		(notFound ? 'No encontramos lo que buscabas.' : 'Ocurrió un error. Probá de nuevo.')}
+	text={detail ?? (notFound ? es.ui.error.notFoundText : es.ui.error.failedText)}
 >
 	{#snippet action()}
-		<Button href={resolve('')}>Volver a Inicio</Button>
+		<Button href={resolve('')}>{es.ui.error.home}</Button>
 	{/snippet}
 </EmptyState>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { navigating } from '$app/state';
 	import { NAV_PROGRESS_DELAY_MS } from '#lib/constants.ts';
+	import { es } from '#lib/copy/es.ts';
 
 	let visible = $state(false);
 
@@ -20,7 +21,7 @@
 	transition's snapshots (`nav-progress` in app.css). Reduced motion shows it still.
 -->
 {#if visible}
-	<div class="nav-progress" role="progressbar" aria-label="Cargando"><span></span></div>
+	<div class="nav-progress" role="progressbar" aria-label={es.ui.loading}><span></span></div>
 {/if}
 
 <style>

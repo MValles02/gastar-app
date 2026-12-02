@@ -32,6 +32,8 @@
 		| 'trash'
 		| 'undo'
 		| 'arrow-up-right'
+		| 'arrow-down'
+		| 'loader'
 		| 'link';
 </script>
 
@@ -58,6 +60,8 @@
 	import Trash from '@lucide/svelte/icons/trash';
 	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import Zap from '@lucide/svelte/icons/zap';
 	import Bell from '@lucide/svelte/icons/bell';
 	import Briefcase from '@lucide/svelte/icons/briefcase';
@@ -123,6 +127,8 @@
 		trash: Trash,
 		undo: Undo2,
 		'arrow-up-right': ArrowUpRight,
+		'arrow-down': ArrowDown,
+		loader: LoaderCircle,
 		link: Link,
 		tag: Tag,
 		search: Search,

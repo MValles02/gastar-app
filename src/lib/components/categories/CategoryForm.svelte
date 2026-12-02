@@ -14,6 +14,7 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { KIND_OPTIONS } from '#lib/movement.ts';
+	import { es } from '#lib/copy/es.ts';
 	import { createdId } from '#lib/toast-flags.ts';
 	import { CATEGORY_ICONS, toCategoryIconKey } from '#lib/appearance.ts';
 	import FormShell from '#lib/components/forms/FormShell.svelte';
@@ -44,7 +45,7 @@
 	} = $props();
 
 	const drawer = formScreen().variant === 'drawer';
-	const kindOptions = [...KIND_OPTIONS, { value: '', label: 'Ambos' }];
+	const kindOptions = [...KIND_OPTIONS, { value: '', label: es.categories.kind.both }];
 
 	let name = $state(untrack(() => initial.name ?? ''));
 	let color = $state(untrack(() => (initial.color ?? 'green') as SwatchKey));
@@ -74,7 +75,7 @@
 	onfailure={(data: { errors?: Errors }) => (fieldErrors = data.errors ?? {})}
 	onsaved={drawer ? created : undefined}
 	{onclose}
-	errorToast="No se pudo crear la categoría."
+	errorToast={es.categories.createFailed}
 	cancelHref="/categories"
 	canSave={!!name.trim()}
 >
@@ -83,14 +84,14 @@
 		bind:icon
 		bind:color
 		icons={CATEGORY_ICONS}
-		placeholder="Ej.: Supermercado"
+		placeholder={es.categories.placeholder}
 		invalid={!!shown.name}
 		describedby={firstError ? 'category-error' : undefined}
 	/>
 	{#if firstError}<p class="error" id="category-error" role="alert">{firstError}</p>{/if}
 
 	<div class="kind">
-		<span id="category-kind-label" class="label">Se usa para</span>
+		<span id="category-kind-label" class="label">{es.categories.kind.title}</span>
 		<Segmented
 			name="kind"
 			options={kindOptions}

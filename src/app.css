@@ -383,6 +383,8 @@
 	--tint-soft: 14%;
 	--tint-header: 92%;
 	--tint-glass: 62%;
+	/* The dimmed state of archived or inactive items (Row `dimmed`, the archived category hero). */
+	--opacity-dimmed: 0.5;
 	/* Component sizes: pill, meter, glyph icons, sheet. */
 	--size-pill: 2rem;
 	--size-meter: 0.375rem;

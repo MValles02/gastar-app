@@ -10,16 +10,14 @@ import {
 } from '#lib/server/auth-forms.ts';
 import { deleteUserAndData } from '#lib/server/delete-user.ts';
 import { str } from '#lib/server/forms.ts';
-import { deletionSummary } from '#lib/server/profile-queries.ts';
 import { requireUser } from '#lib/server/guards.ts';
 import { reauthMode } from '#lib/server/reauth.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-/** What the confirmation lists: the user's real counts, so it says what is about to go. */
+/** How the confirmation re-authenticates (password or Google) and the email it shows. */
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = requireUser(locals);
 	return {
-		summary: await deletionSummary(user.id),
 		reauthMode: await reauthMode(user.id, locals.session),
 		email: user.email
 	};

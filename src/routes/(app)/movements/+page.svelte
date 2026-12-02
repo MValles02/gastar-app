@@ -5,8 +5,7 @@
 	import { untrack } from 'svelte';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import { fade, recordOffsets, slide } from '#lib/motion.ts';
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Icon from '#lib/components/Icon.svelte';
 	import Button from '#lib/components/base/Button.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import { signTone } from '#lib/money.ts';
@@ -217,17 +216,12 @@
 					<nav class="pager" aria-label={es.movements.pagerLabel}>
 						{#if data.page > 1}
 							<Button href={resolve(`movements?${pageQuery(data.page - 1)}`)} variant="outline">
-								<ChevronLeft size={18} strokeWidth={1.75} aria-hidden="true" />{es.movements.pager
-									.newer}
+								<Icon name="chevron-left" size="sm" />{es.movements.pager.newer}
 							</Button>
 						{/if}
 						{#if data.hasNext}
 							<Button href={resolve(`movements?${pageQuery(data.page + 1)}`)} variant="outline">
-								{es.movements.pager.older}<ChevronRight
-									size={18}
-									strokeWidth={1.75}
-									aria-hidden="true"
-								/>
+								{es.movements.pager.older}<Icon name="chevron-right" size="sm" />
 							</Button>
 						{/if}
 					</nav>

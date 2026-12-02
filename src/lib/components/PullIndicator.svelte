@@ -1,6 +1,5 @@
 <script lang="ts">
-	import ArrowDown from '@lucide/svelte/icons/arrow-down';
-	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+	import Icon from '#lib/components/Icon.svelte';
 </script>
 
 <!--
@@ -10,8 +9,8 @@
 	data reloads. Decorative (aria-hidden); the status line announces "Actualizando…" and "Actualizado".
 -->
 <div class="pull-indicator" data-pull-indicator data-state="idle" aria-hidden="true">
-	<span class="arrow" data-pull-arrow><ArrowDown class="size-4" /></span>
-	<span class="spinner"><LoaderCircle class="size-4" /></span>
+	<span class="arrow" data-pull-arrow><Icon name="arrow-down" size="sm" /></span>
+	<span class="spinner"><Icon name="loader" size="sm" /></span>
 </div>
 <!-- A live region without role="status": it is always mounted, and screens keep their own status lines. -->
 <p class="sr-only" aria-live="polite" aria-atomic="true" data-pull-status></p>

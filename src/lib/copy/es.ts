@@ -131,6 +131,8 @@ const movements = {
 	},
 	toasts: {
 		saved: 'Guardado.',
+		/** The no-JavaScript status line after saving a new movement. */
+		savedStatus: 'Movimiento guardado.',
 		saveFailed: 'No se pudo guardar el movimiento.',
 		accountFailed: 'No se guardó el cambio de cuenta.'
 	},
@@ -221,6 +223,8 @@ const categories = {
 	bothCurrencies: 'Ambas',
 	noun: ['categoría', 'categorías'] as const,
 	create: 'Crear categoría',
+	createFailed: 'No se pudo crear la categoría.',
+	placeholder: 'Ej.: Supermercado',
 	empty: 'Todavía no tenés categorías. Creá la primera para clasificar tus movimientos.',
 	noMatch: 'No hay categorías que coincidan con la búsqueda.',
 	/** The detail's hero. */
@@ -277,7 +281,34 @@ const plan = {
 		drawerTitle: (monthName: string) => `Ahorro de ${monthName}`,
 		/** The drawer's unit switch. */
 		amount: 'Monto',
-		percent: '% del ingreso'
+		percent: '% del ingreso',
+		/** The wizard's Ahorro list. */
+		none: 'Nada',
+		preset: (n: number) => `${n} %`,
+		other: 'Otro',
+		unit: 'Unidad'
+	},
+	/** The plan wizard (/plan/setup). */
+	setup: {
+		title: 'Crear plan',
+		steps: 'Pasos',
+		progress: (step: number, total: number) => `Plan · paso ${step} de ${total}`,
+		add: '+ Agregar',
+		prev: 'Atrás',
+		next: 'Siguiente',
+		total: 'Total',
+		suggestionsTitle: 'Detectamos que se repiten',
+		suggestionsHint: 'Tocá uno para agregarlo como pago fijo.',
+		useSuggested: 'Usar sugeridos',
+		/** "Tu plan para noviembre". */
+		summaryTitle: (title: string, monthName: string) => `${title} para ${monthName}`,
+		limitOf: (name: string) => `Límite · ${name}`,
+		noLimits: 'Sin límites',
+		forSpending: 'Para gastar',
+		overBudget: 'Tus pagos y ahorro superan tus ingresos.',
+		repeat: 'Usar este plan todos los meses',
+		repeatOn: 'El plan se repite cada mes con tus ingresos y pagos fijos.',
+		repeatOff: (monthName: string) => `El plan vale solo para ${monthName}.`
 	},
 	limits: {
 		title: 'Límites',
@@ -447,7 +478,10 @@ const imports = {
 		undoChanged: 'No se pudo deshacer: el movimiento ya cambió.',
 		approveFailed: 'No se pudo aprobar.',
 		review: 'Revisá este movimiento.',
-		discardChanged: 'No se pudo descartar: el movimiento ya cambió.'
+		discardChanged: 'No se pudo descartar: el movimiento ya cambió.',
+		/** The review's transfer counter-account is missing, archived or in another currency. */
+		counterAccount: (currencyName: string) =>
+			`Elegí una cuenta en ${currencyName} que no esté archivada.`
 	},
 	sync: {
 		busy: 'Ya hay una sincronización en curso. Probá en unos minutos.',
@@ -675,7 +709,47 @@ const ui = {
 	accountsPlural: 'cuentas',
 	categoriesPlural: 'categorías',
 	movementNoun: ['movimiento', 'movimientos'] as const,
-	docTitle: (t: string) => `${t} · Gastar`
+	docTitle: (t: string) => `${t} · Gastar`,
+	/** The undo toast's action and its failure. */
+	undo: 'Deshacer',
+	undoFailed: 'No se pudo deshacer.',
+	/** The navigation progress bar's accessible name. */
+	loading: 'Cargando',
+	/** The toast region's accessible name. */
+	toasts: 'Notificaciones',
+	year: 'Año',
+	calendar: 'Calendario',
+	/** The app's error page. */
+	error: {
+		notFound: 'No encontrado',
+		failed: 'Algo salió mal',
+		back: 'Volver al inicio',
+		notFoundText: 'No encontramos lo que buscabas.',
+		failedText: 'Ocurrió un error. Probá de nuevo.',
+		home: 'Volver a Inicio'
+	},
+	/** The day-of-month and date-range pickers. */
+	dayOfMonth: {
+		label: 'Día del mes',
+		pick: 'Elegir',
+		hint: 'Si el mes tiene menos días, se usa el último.'
+	},
+	dateRange: {
+		label: 'Fechas',
+		all: 'Todas',
+		thisMonth: 'Este mes',
+		lastMonth: 'Mes pasado',
+		last30: 'Últimos 30 días',
+		custom: 'Personalizado',
+		back: 'Volver',
+		clear: 'Quitar fechas',
+		from: 'Desde',
+		to: 'Hasta',
+		/** Dates arrive formatted (formatDay). */
+		since: (day: string) => `Desde ${day}`,
+		until: (day: string) => `Hasta ${day}`,
+		range: (from: string, to: string) => `${from} – ${to}`
+	}
 } as const;
 
 const emails = {

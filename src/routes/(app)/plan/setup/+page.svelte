@@ -3,12 +3,13 @@
 	import Row from '#lib/components/base/Row.svelte';
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import { untrack } from 'svelte';
-	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import { enhance } from '$app/forms';
 	import { followRedirect } from '#lib/nav-stack.svelte.ts';
 	import { resolve } from '$app/paths';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import Card from '#lib/components/base/Card.svelte';
+	import Button from '#lib/components/base/Button.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { es } from '#lib/copy/es.ts';
 	import FormActions from '#lib/components/FormActions.svelte';
 	import ActionLink from '#lib/components/ActionLink.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
@@ -36,13 +37,13 @@
 </script>
 
 <svelte:head>
-	<title>Crear plan · Gastar</title>
+	<title>{es.ui.docTitle(es.plan.setup.title)}</title>
 </svelte:head>
 
 {#snippet bar(submitLabel: string, nextHref?: string)}
 	<FormActions
 		cancelHref={data.step === 1 ? '/plan' : setupStepHref(data.step - 1)}
-		cancelLabel={data.step === 1 ? 'Cancelar' : 'Atrás'}
+		cancelLabel={data.step === 1 ? es.ui.cancel : es.plan.setup.prev}
 		{submitLabel}
 		submitHref={nextHref}
 	/>
@@ -53,7 +54,11 @@
 {/snippet}
 
 {#snippet add(href: string, key: 'newRule' | 'newLimit')}
-	<ActionLink {href} label="+ Agregar" onclick={(e) => openShallow(e, resolve(href as ''), key)} />
+	<ActionLink
+		{href}
+		label={es.plan.setup.add}
+		onclick={(e) => openShallow(e, resolve(href as ''), key)}
+	/>
 {/snippet}
 
 {#snippet addRule()}
@@ -65,7 +70,7 @@
 {/snippet}
 
 <div class="wizard root">
-	<ol class="steps" aria-label="Pasos">
+	<ol class="steps" aria-label={es.plan.setup.steps}>
 		{#each WIZARD_TITLES as label, i (label)}
 			<li
 				class:done={i + 1 < data.step}
@@ -76,23 +81,27 @@
 			</li>
 		{/each}
 	</ol>
-	<SectionLabel as="p" text={`Plan · paso ${data.step} de ${WIZARD_STEPS.length}`} />
+	<SectionLabel as="p" text={es.plan.setup.progress(data.step, WIZARD_STEPS.length)} />
 
 	{#if data.step === 1 || data.step === 2}
 		{@const income = data.step === 1}
 		{@render question()}
 		<section class="group">
-			<SectionLabel as="h3" text={income ? 'Ingresos fijos' : 'Pagos fijos'} aside={addRule} />
+			<SectionLabel
+				as="h3"
+				text={income ? es.plan.recurring.incomeTitle : es.plan.recurring.outcomeTitle}
+				aside={addRule}
+			/>
 			<Group>
 				{#each data.active as r (r.id)}
 					<RecurringRow row={r} wizard={data.step} />
 				{:else}
-					<p class="empty">{income ? 'Sin ingresos fijos.' : 'Sin pagos fijos.'}</p>
+					<p class="empty">{income ? es.plan.recurring.noIncomes : es.plan.recurring.noOutcomes}</p>
 				{/each}
 			</Group>
 			{#if data.active.length}
 				<p class="total">
-					<span>Total</span>
+					<span>{es.plan.setup.total}</span>
 					<Amount
 						cents={income ? data.total : -data.total}
 						currency={PLAN_CURRENCY}
@@ -102,7 +111,7 @@
 			{/if}
 		</section>
 		{#if data.inactive.length}
-			<SectionLabel as="h3" text="Inactivos" />
+			<SectionLabel as="h3" text={es.plan.recurring.inactiveTitle} />
 			<Group>
 				{#each data.inactive as r (r.id)}
 					<RecurringRow row={r} wizard={data.step} />
@@ -110,8 +119,8 @@
 			</Group>
 		{/if}
 		{#if data.suggestions.length}
-			<SectionLabel as="h3" text="Detectamos que se repiten" />
-			<p class="muted small">Tocá uno para agregarlo como pago fijo.</p>
+			<SectionLabel as="h3" text={es.plan.setup.suggestionsTitle} />
+			<p class="muted small">{es.plan.setup.suggestionsHint}</p>
 			<Group>
 				{#each data.suggestions as s (s.id)}
 					{@const href = `${withWizard('/plan/recurring/new?type=outcome', wizardStep('bills'))}&suggestion=${s.id}`}
@@ -124,12 +133,12 @@
 						glyph={{ category: null }}
 						title={s.description}
 						trailing={value}
-						subtitle={`Día ${s.dayOfMonth} · ${s.accountName}`}
+						subtitle={es.plan.recurring.meta(s.dayOfMonth, s.accountName)}
 					/>
 				{/each}
 			</Group>
 		{/if}
-		{@render bar('Siguiente', setupStepHref(data.step + 1))}
+		{@render bar(es.plan.setup.next, setupStepHref(data.step + 1))}
 	{:else if data.step === 3}
 		{@render question()}
 		<form
@@ -139,70 +148,71 @@
 			class="wizard"
 			novalidate
 		>
-			<Card.Root class="gap-0 py-2">
+			<Card pad="sm">
 				<SavingsOptions
 					currency={PLAN_CURRENCY}
 					income={data.income}
 					initial={data.savings}
 					error={form?.formError}
 				/>
-			</Card.Root>
-			{@render bar('Siguiente')}
+			</Card>
+			{@render bar(es.plan.setup.next)}
 		</form>
 	{:else if data.step === 4}
 		{@render question()}
 		{#if data.canSuggest}
 			<form method="POST" action="?/suggested" use:enhance class="suggest">
-				<Button type="submit" variant="outline" class="w-full">Usar sugeridos</Button>
+				<Button type="submit" variant="outline" class="w-full">{es.plan.setup.useSuggested}</Button>
 			</form>
 		{/if}
 		<section class="group">
-			<SectionLabel as="h3" text="Límites" aside={addLimit} />
+			<SectionLabel as="h3" text={es.plan.limits.title} aside={addLimit} />
 			<LimitList limits={data.limits} wizard={wizardStep('limits')} />
 		</section>
-		{@render bar('Siguiente', setupStepHref(wizardStep('summary')))}
+		{@render bar(es.plan.setup.next, setupStepHref(wizardStep('summary')))}
 	{:else}
 		{@const s = data.summary!}
-		<h1 class="question">{WIZARD_TITLES[data.step - 1]} para {data.monthName}</h1>
-		<Card.Root class="gap-0 overflow-hidden py-0">
+		<h1 class="question">
+			{es.plan.setup.summaryTitle(WIZARD_TITLES[data.step - 1], data.monthName ?? '')}
+		</h1>
+		<Card>
 			<dl class="figures">
 				<div class="kv">
-					<dt>Ingresos</dt>
+					<dt>{es.plan.income}</dt>
 					<dd>
 						<Amount cents={s.income} currency={PLAN_CURRENCY} tone="income" />
 					</dd>
 				</div>
 				<div class="kv">
-					<dt>Pagos fijos</dt>
+					<dt>{es.plan.bills}</dt>
 					<dd>
 						<Amount cents={-s.bills} currency={PLAN_CURRENCY} tone="expense" />
 					</dd>
 				</div>
 				<div class="kv">
-					<dt>Ahorro</dt>
+					<dt>{es.plan.savings.title}</dt>
 					<dd><Amount cents={s.savings} currency={PLAN_CURRENCY} /></dd>
 				</div>
 				{#each s.limits as l (l.categoryId)}
 					<div class="kv">
-						<dt>Límite · {l.name}</dt>
+						<dt>{es.plan.setup.limitOf(l.name)}</dt>
 						<dd><Amount cents={l.amount} currency={l.currency} /></dd>
 					</div>
 				{:else}
 					<div class="kv">
-						<dt>Límites</dt>
-						<dd>Sin límites</dd>
+						<dt>{es.plan.limits.title}</dt>
+						<dd>{es.plan.setup.noLimits}</dd>
 					</div>
 				{/each}
 				<div class="kv sum">
-					<dt>Para gastar</dt>
+					<dt>{es.plan.setup.forSpending}</dt>
 					<dd><Amount cents={s.forSpending} currency={PLAN_CURRENCY} /></dd>
 				</div>
 			</dl>
-		</Card.Root>
+		</Card>
 		{#if s.forSpending < 0}
 			<p class="warn">
-				<CircleAlert size={18} strokeWidth={1.75} aria-hidden="true" />Tus pagos y ahorro superan
-				tus ingresos.
+				<Icon name="alert" size="sm" />{es.plan.setup.overBudget}
 			</p>
 		{/if}
 		<form
@@ -212,18 +222,16 @@
 			class="wizard"
 		>
 			<Group>
-				<Row title="Usar este plan todos los meses" labelFor="repeat">
+				<Row title={es.plan.setup.repeat} labelFor="repeat">
 					{#snippet trailing()}
 						<Toggle id="repeat" name="repeat" bind:checked={repeat} describedby="repeat-note" />
 					{/snippet}
 				</Row>
 			</Group>
 			<p id="repeat-note" class="muted small">
-				{repeat
-					? 'El plan se repite cada mes con tus ingresos y pagos fijos.'
-					: `El plan vale solo para ${data.monthName}.`}
+				{repeat ? es.plan.setup.repeatOn : es.plan.setup.repeatOff(data.monthName ?? '')}
 			</p>
-			{@render bar('Guardar')}
+			{@render bar(es.ui.save)}
 		</form>
 	{/if}
 </div>
