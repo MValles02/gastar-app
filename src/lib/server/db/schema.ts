@@ -224,8 +224,6 @@ export const spendingPlans = pgTable(
 		savingsPercent: integer('savings_percent'),
 		// NULL = every month; 'YYYY-MM' = that month only.
 		month: varchar('month', { length: 7 }),
-		// The unused `exchange_rate` column (and its positive CHECK) still exists in the DB, undeclared here
-		// so no query names it; phase 9c generates the DROP once this release is in production.
 		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 		updatedAt: timestamp('updated_at', { withTimezone: true })
 			.defaultNow()

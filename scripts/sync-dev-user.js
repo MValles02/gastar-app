@@ -153,22 +153,21 @@ try {
 		stage = 'drift';
 		const devCols = await columnsOf(tx);
 		const plan = {};
+		const skipped = []; // prod columns dev already dropped (contract migration not promoted yet)
 		for (const [t] of TABLES) {
 			where = t;
 			if (!devCols[t].length) throw fail('table missing');
 			if (snap.absent.has(t)) continue;
 			const have = new Set(devCols[t].map((c) => c.column_name));
 			const prodNames = new Set(snap.cols[t].map((c) => c.column_name));
-			for (const c of snap.cols[t]) {
-				where = `${t}.${c.column_name}`;
-				if (!have.has(c.column_name)) throw fail('column missing on dev');
-			}
+			for (const c of snap.cols[t])
+				if (!have.has(c.column_name)) skipped.push(`dev-sync: ${t}.${c.column_name} skipped`);
 			for (const c of devCols[t]) {
 				where = `${t}.${c.column_name}`;
 				if (!prodNames.has(c.column_name) && c.is_nullable === 'NO' && c.column_default === null)
 					throw fail('dev column required');
 			}
-			plan[t] = snap.cols[t].map((c) => c.column_name);
+			plan[t] = snap.cols[t].map((c) => c.column_name).filter((n) => have.has(n));
 		}
 
 		stage = 'save';
@@ -256,7 +255,7 @@ try {
 		}
 
 		stage = 'restore';
-		const out = [];
+		const out = [...skipped];
 		const mine = async (id) =>
 			(await tx`select 1 from financial_accounts where id = ${id} and owner_id = ${dev}`).length >
 			0;
