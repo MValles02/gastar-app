@@ -16,6 +16,7 @@
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { toastSavedMovement } from '#lib/movement-saved.ts';
 	import { savedMovement } from '#lib/toast-flags.ts';
+	import { es } from '#lib/copy/es.ts';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -82,7 +83,7 @@
 <div class="shell">
 	<main class="content" class:with-bar={showBar} use:edgeSwipeBack use:pullRefresh>
 		{#if saved.id && !mounted.current}
-			<p role="status" class="saved">Movimiento guardado.</p>
+			<p role="status" class="saved">{es.movements.toasts.savedStatus}</p>
 		{/if}
 		{@render children()}
 	</main>

@@ -1,5 +1,4 @@
 import prettier from 'eslint-config-prettier';
-import fs from 'node:fs';
 import path from 'node:path';
 import js from '@eslint/js';
 import svelte from 'eslint-plugin-svelte';
@@ -7,10 +6,6 @@ import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 import gastar from './eslint-rules/index.js';
-import legacyAllowlist from './eslint-legacy-allowlist.js';
-
-// Globs treat [id] and (app) specially; allowlisted paths are literal.
-const escapeGlob = (p) => p.replace(/[[\]{}()*?!]/g, '\\$&');
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
@@ -71,14 +66,6 @@ export default defineConfig(
 		}
 	},
 	{ files: ['src/lib/components/ui/**'], rules: { 'gastar/no-arbitrary-tailwind': 'off' } },
-	...Object.entries(legacyAllowlist)
-		.filter(([, list]) => list.length)
-		.map(([rule, list]) => {
-			for (const p of list) {
-				if (!fs.existsSync(path.resolve(import.meta.dirname, p))) {
-					throw new Error(`eslint-legacy-allowlist.js: "${p}" does not exist`);
-				}
-			}
-			return { files: list.map(escapeGlob), rules: { [rule]: 'off' } };
-		})
+	// The browser-chrome theme-color metas take literal colours, not CSS variables.
+	{ files: ['src/lib/theme.ts'], rules: { 'gastar/no-raw-color': 'off' } }
 );

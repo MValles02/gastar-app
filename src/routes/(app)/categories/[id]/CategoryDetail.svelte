@@ -167,7 +167,7 @@
 	}
 
 	.hero.archived {
-		opacity: 0.5;
+		opacity: var(--opacity-dimmed);
 	}
 
 	.hero > :global(.amount) {

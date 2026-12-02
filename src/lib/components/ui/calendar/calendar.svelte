@@ -4,6 +4,7 @@
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { LOCALE } from '#lib/locale.ts';
+	import { es } from '#lib/copy/es.ts';
 	import { cn, type WithoutChildrenOrChild } from '#lib/utils.js';
 
 	let {
@@ -41,7 +42,7 @@
 	{weekdayFormat}
 	{weekStartsOn}
 	{locale}
-	calendarLabel="Calendario"
+	calendarLabel={es.ui.calendar}
 	class={cn('w-full', className)}
 	{...restProps}
 >
@@ -49,7 +50,7 @@
 		<CalendarPrimitive.Header class="flex items-center justify-between gap-1">
 			<CalendarPrimitive.PrevButton>
 				{#snippet child({ props })}
-					<button {...props} data-slot="calendar-nav" class={nav} aria-label="Mes anterior">
+					<button {...props} data-slot="calendar-nav" class={nav} aria-label={es.ui.prevMonth}>
 						<ChevronLeftIcon class="size-4" aria-hidden="true" />
 					</button>
 				{/snippet}
@@ -63,7 +64,7 @@
 				>
 			{:else}
 				<div class="flex min-w-0 items-center gap-2">
-					<CalendarPrimitive.MonthSelect aria-label="Mes">
+					<CalendarPrimitive.MonthSelect aria-label={es.ui.month}>
 						{#snippet child({ monthItems, selectedMonthItem })}
 							<Select.Root
 								type="single"
@@ -71,7 +72,7 @@
 								onValueChange={(v) => (placeholder = placeholder?.set({ month: Number(v) }))}
 								items={monthItems.map((i) => ({ value: String(i.value), label: i.label }))}
 							>
-								<Select.Trigger aria-label="Mes">{selectedMonthItem.label}</Select.Trigger>
+								<Select.Trigger aria-label={es.ui.month}>{selectedMonthItem.label}</Select.Trigger>
 								<Select.Content>
 									{#each monthItems as item (item.value)}
 										<Select.Item value={String(item.value)} label={item.label} />
@@ -80,7 +81,7 @@
 							</Select.Root>
 						{/snippet}
 					</CalendarPrimitive.MonthSelect>
-					<CalendarPrimitive.YearSelect aria-label="Año">
+					<CalendarPrimitive.YearSelect aria-label={es.ui.year}>
 						{#snippet child({ yearItems, selectedYearItem })}
 							<Select.Root
 								type="single"
@@ -88,7 +89,7 @@
 								onValueChange={(v) => (placeholder = placeholder?.set({ year: Number(v) }))}
 								items={yearItems.map((i) => ({ value: String(i.value), label: i.label }))}
 							>
-								<Select.Trigger aria-label="Año">{selectedYearItem.label}</Select.Trigger>
+								<Select.Trigger aria-label={es.ui.year}>{selectedYearItem.label}</Select.Trigger>
 								<Select.Content>
 									{#each yearItems as item (item.value)}
 										<Select.Item value={String(item.value)} label={item.label} />
@@ -101,7 +102,7 @@
 			{/if}
 			<CalendarPrimitive.NextButton>
 				{#snippet child({ props })}
-					<button {...props} data-slot="calendar-nav" class={nav} aria-label="Mes siguiente">
+					<button {...props} data-slot="calendar-nav" class={nav} aria-label={es.ui.nextMonth}>
 						<ChevronRightIcon class="size-4" aria-hidden="true" />
 					</button>
 				{/snippet}

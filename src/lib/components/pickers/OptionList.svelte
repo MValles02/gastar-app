@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
-	import Check from '@lucide/svelte/icons/check';
+	import Icon from '#lib/components/Icon.svelte';
 	import * as Item from '#lib/components/ui/item/index.js';
 
 	/** Single-choice rows in one bordered card inside a picker drawer; the picked row shows a check. */
@@ -89,9 +89,7 @@
 						{#if desc}<Item.Description>{desc}</Item.Description>{/if}
 					</Item.Content>
 					{#if picked}
-						<Item.Actions class="check"
-							><Check size={20} strokeWidth={1.75} aria-hidden="true" /></Item.Actions
-						>
+						<Item.Actions class="check"><Icon name="check" size="md" /></Item.Actions>
 					{/if}
 					{#if metaText}<Item.Actions class="meta tabular-nums">{metaText}</Item.Actions>{/if}
 					{#if end}{@render end(item)}{/if}
