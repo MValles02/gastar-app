@@ -1,5 +1,6 @@
 import { es } from '#lib/copy/es.ts';
 import type { SyncPhase } from '#lib/imports.ts';
+import { MAX_BACKFILL_DAYS } from '#lib/server/constants.ts';
 import { dayStart, localDay } from '../month';
 import { gmailConnection, gmailOauthEnabled, revokeGmail } from './gmail/oauth';
 import { startGmailScheduler } from './gmail/scheduler';
@@ -107,7 +108,10 @@ export async function changeImportFrom(
 	const from = dayStart(ymd);
 	if (!from || ymd > localDay(new Date())) return { status: 400, error: es.imports.sync.badDate };
 	if (ymd < earliestImportDay()) {
-		return { status: 400, error: es.imports.sync.maxBackfill };
+		return {
+			status: 400,
+			error: es.imports.sync.maxBackfill(Math.round((MAX_BACKFILL_DAYS * 12) / 365))
+		};
 	}
 	const { mp, gmail } = await sourceStatus(userId);
 	if (mp?.state === 'reconnect') return { status: 400, error: es.imports.sync.reconnectMp };
