@@ -78,7 +78,8 @@ Domain wrappers that may stay as compositions only: MovementRow, LimitRow, Recur
    - Opus verifier.
 9. **Contract and cleanup**, split in two by the user.
    - **9a, cleanup with no migrations** (one PR to `develop`): delete the legacy allowlist (every listed file migrated; the only scoped exemptions are in `eslint.config.js` with a reason each), route the last direct Lucide imports through `Icon` (#502), move the remaining literal copy to the catalogue (#511), add the `--opacity-dimmed` token (#515), drop month-plan's dead pace label and bill items (#510) and the unused `deletionSummary` load (#519). #506 (page-mode code in drawer screens) stays open: bigger than a cleanup.
-   - **9b, contract migrations** (only after `develop` is promoted to `main`, so phase 3 is in production): re-run the icon/colour backfill (#507), add NOT NULL on the icon/colour columns, and drop the PL5 manual plan rate column (the user approved the drop).
+   - **9b, contract migrations** (done; only after `develop` was promoted to `main`, so phase 3 is in production): `0036_backfill_icon_color_again` re-runs the icon/colour backfill and also resets unknown keys (#507), `0037_icon_color_not_null` adds NOT NULL on the icon/colour columns, and `schema.ts` stops declaring the PL5 manual plan rate column (`spending_plans.exchange_rate`) without dropping it, so the previous release, which still selects it, keeps working during the start-first deploy.
+   - **9c, drop the PL5 column** (only after 9b is in production): `pnpm db:generate` produces the `DROP CONSTRAINT spending_plans_exchange_rate_positive_check` + `DROP COLUMN exchange_rate` migration (the user approved the drop). Also stop `scripts/sync-dev-user.js` from failing while dev lacks a column prod still has.
 
 Each screen phase moves its own text into the catalogue and removes its files from the allowlist.
 

@@ -128,8 +128,8 @@ export const financialAccounts = pgTable('financial_accounts', {
 	name: text('name').notNull(),
 	currency: currencyEnum('currency').notNull(),
 	initialBalance: bigint('initial_balance', { mode: 'number' }).notNull(),
-	icon: text('icon'),
-	color: text('color'),
+	icon: text('icon').notNull(),
+	color: text('color').notNull(),
 	archivedAt: timestamp('archived_at', { withTimezone: true }),
 	createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 	updatedAt: timestamp('updated_at', { withTimezone: true })
@@ -146,8 +146,8 @@ export const categories = pgTable(
 			.notNull()
 			.references(() => user.id),
 		name: text('name').notNull(),
-		color: text('color'),
-		icon: text('icon'),
+		color: text('color').notNull(),
+		icon: text('icon').notNull(),
 		// NULL = both income and outcome.
 		kind: movementTypeEnum('kind').$type<CategoryKind>(),
 		archivedAt: timestamp('archived_at', { withTimezone: true }),
@@ -224,8 +224,8 @@ export const spendingPlans = pgTable(
 		savingsPercent: integer('savings_percent'),
 		// NULL = every month; 'YYYY-MM' = that month only.
 		month: varchar('month', { length: 7 }),
-		// Manual plan rate (rate x 100, whole pesos); NULL = the latest ARS<->USD transfer rate.
-		exchangeRate: bigint('exchange_rate', { mode: 'number' }),
+		// The unused `exchange_rate` column (and its positive CHECK) still exists in the DB, undeclared here
+		// so no query names it; phase 9c generates the DROP once this release is in production.
 		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 		updatedAt: timestamp('updated_at', { withTimezone: true })
 			.defaultNow()
@@ -238,10 +238,6 @@ export const spendingPlans = pgTable(
 		check(
 			'spending_plans_savings_percent_check',
 			sql`${table.savingsPercent} IS NULL OR ${table.savingsPercent} BETWEEN 0 AND ${sql.raw(String(SAVINGS_PERCENT_MAX))}`
-		),
-		check(
-			'spending_plans_exchange_rate_positive_check',
-			sql`${table.exchangeRate} IS NULL OR ${table.exchangeRate} > 0`
 		),
 		check(
 			'spending_plans_month_check',
