@@ -1,55 +1,12 @@
-<script lang="ts">
-	import type { Component } from 'svelte';
+<script module lang="ts">
 	import type { AccountIconKey, CategoryIconKey } from '#lib/appearance.ts';
-	import CircleAlert from '@lucide/svelte/icons/circle-alert';
-	import LogOut from '@lucide/svelte/icons/log-out';
-	import FileUp from '@lucide/svelte/icons/file-up';
-	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
-	import Banknote from '@lucide/svelte/icons/banknote';
-	import Bus from '@lucide/svelte/icons/bus';
-	import Car from '@lucide/svelte/icons/car';
-	import Clapperboard from '@lucide/svelte/icons/clapperboard';
-	import Gift from '@lucide/svelte/icons/gift';
-	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
-	import HandCoins from '@lucide/svelte/icons/hand-coins';
-	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
-	import PawPrint from '@lucide/svelte/icons/paw-print';
-	import Plane from '@lucide/svelte/icons/plane';
-	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
-	import Shirt from '@lucide/svelte/icons/shirt';
-	import Utensils from '@lucide/svelte/icons/utensils';
-	import Zap from '@lucide/svelte/icons/zap';
-	import Bell from '@lucide/svelte/icons/bell';
-	import Briefcase from '@lucide/svelte/icons/briefcase';
-	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
-	import ChartColumn from '@lucide/svelte/icons/chart-column';
-	import Check from '@lucide/svelte/icons/check';
-	import Clock from '@lucide/svelte/icons/clock';
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import CircleDollarSign from '@lucide/svelte/icons/circle-dollar-sign';
-	import Coins from '@lucide/svelte/icons/coins';
-	import CreditCard from '@lucide/svelte/icons/credit-card';
-	import Eye from '@lucide/svelte/icons/eye';
-	import EyeOff from '@lucide/svelte/icons/eye-off';
-	import House from '@lucide/svelte/icons/house';
-	import Landmark from '@lucide/svelte/icons/landmark';
-	import Lock from '@lucide/svelte/icons/lock';
-	import List from '@lucide/svelte/icons/list';
-	import Mail from '@lucide/svelte/icons/mail';
-	import PiggyBank from '@lucide/svelte/icons/piggy-bank';
-	import Plus from '@lucide/svelte/icons/plus';
-	import Search from '@lucide/svelte/icons/search';
-	import Smartphone from '@lucide/svelte/icons/smartphone';
-	import Tag from '@lucide/svelte/icons/tag';
-	import User from '@lucide/svelte/icons/user';
-	import Vault from '@lucide/svelte/icons/vault';
-	import Wallet from '@lucide/svelte/icons/wallet';
 
-	type IconName =
+	export type IconName =
 		| AccountIconKey
 		| CategoryIconKey
 		| 'search'
+		| 'close'
+		| 'filters'
 		| 'home'
 		| 'accounts'
 		| 'plus'
@@ -70,12 +27,81 @@
 		| 'mail'
 		| 'clock'
 		| 'file-up'
-		| 'lock';
+		| 'lock'
+		| 'refresh'
+		| 'trash'
+		| 'undo'
+		| 'arrow-up-right'
+		| 'arrow-down'
+		| 'loader'
+		| 'link';
+</script>
 
-	/** Lucide at stroke 1.75; `size` is a CSS length (1rem, 1.25rem or 1.5rem) or a percentage of the parent. */
-	let { name, size = '1.5rem' }: { name: IconName; size?: string } = $props();
+<script lang="ts">
+	import type { Component } from 'svelte';
+	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import LogOut from '@lucide/svelte/icons/log-out';
+	import FileUp from '@lucide/svelte/icons/file-up';
+	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
+	import Banknote from '@lucide/svelte/icons/banknote';
+	import Bus from '@lucide/svelte/icons/bus';
+	import Car from '@lucide/svelte/icons/car';
+	import Clapperboard from '@lucide/svelte/icons/clapperboard';
+	import Gift from '@lucide/svelte/icons/gift';
+	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
+	import HandCoins from '@lucide/svelte/icons/hand-coins';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
+	import PawPrint from '@lucide/svelte/icons/paw-print';
+	import Plane from '@lucide/svelte/icons/plane';
+	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
+	import Shirt from '@lucide/svelte/icons/shirt';
+	import Utensils from '@lucide/svelte/icons/utensils';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import Trash from '@lucide/svelte/icons/trash';
+	import Undo2 from '@lucide/svelte/icons/undo-2';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+	import Zap from '@lucide/svelte/icons/zap';
+	import Bell from '@lucide/svelte/icons/bell';
+	import Briefcase from '@lucide/svelte/icons/briefcase';
+	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
+	import ChartColumn from '@lucide/svelte/icons/chart-column';
+	import Check from '@lucide/svelte/icons/check';
+	import Clock from '@lucide/svelte/icons/clock';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import CircleDollarSign from '@lucide/svelte/icons/circle-dollar-sign';
+	import Coins from '@lucide/svelte/icons/coins';
+	import CreditCard from '@lucide/svelte/icons/credit-card';
+	import Eye from '@lucide/svelte/icons/eye';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
+	import House from '@lucide/svelte/icons/house';
+	import Landmark from '@lucide/svelte/icons/landmark';
+	import Lock from '@lucide/svelte/icons/lock';
+	import Link from '@lucide/svelte/icons/link';
+	import List from '@lucide/svelte/icons/list';
+	import Mail from '@lucide/svelte/icons/mail';
+	import PiggyBank from '@lucide/svelte/icons/piggy-bank';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Search from '@lucide/svelte/icons/search';
+	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+	import X from '@lucide/svelte/icons/x';
+	import Smartphone from '@lucide/svelte/icons/smartphone';
+	import Tag from '@lucide/svelte/icons/tag';
+	import User from '@lucide/svelte/icons/user';
+	import Vault from '@lucide/svelte/icons/vault';
+	import Wallet from '@lucide/svelte/icons/wallet';
 
-	const icons: Record<IconName, Component<{ size?: number | string; strokeWidth?: number }>> = {
+	/** Lucide at stroke 1.75; `size` picks --icon-sm, --icon-md or --icon-lg (default lg). Classes spelled out so Tailwind sees them. */
+	let { name, size = 'lg' }: { name: IconName; size?: 'sm' | 'md' | 'lg' } = $props();
+
+	const sizeClass = { sm: 'size-icon-sm', md: 'size-icon-md', lg: 'size-icon-lg' } as const;
+
+	const icons: Record<
+		IconName,
+		Component<{ class?: string; strokeWidth?: number; 'aria-hidden'?: 'true' }>
+	> = {
 		home: House,
 		accounts: Wallet,
 		plus: Plus,
@@ -97,8 +123,17 @@
 		clock: Clock,
 		'file-up': FileUp,
 		lock: Lock,
+		refresh: RefreshCw,
+		trash: Trash,
+		undo: Undo2,
+		'arrow-up-right': ArrowUpRight,
+		'arrow-down': ArrowDown,
+		loader: LoaderCircle,
+		link: Link,
 		tag: Tag,
 		search: Search,
+		close: X,
+		filters: SlidersHorizontal,
 		bank: Landmark,
 		wallet: Wallet,
 		cash: Banknote,
@@ -127,4 +162,4 @@
 	const Lucide = $derived(icons[name]);
 </script>
 
-<Lucide {size} strokeWidth={1.75} />
+<Lucide class={sizeClass[size]} strokeWidth={1.75} aria-hidden="true" />

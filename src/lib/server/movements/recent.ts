@@ -2,7 +2,7 @@ import { categoryLook } from '#lib/appearance.ts';
 import type { Currency } from '#lib/money.ts';
 import { signOf, type MovementType } from '#lib/movement.ts';
 import { dayHeading, localDay, monthHeading } from '../month';
-import { PAGE_SIZE } from './queries';
+import { MOVEMENTS_PAGE_SIZE } from '#lib/server/constants.ts';
 
 export type RecentRow = {
 	id: string;
@@ -59,14 +59,20 @@ export function groupByMonthDay(
 		days: {
 			day: string;
 			heading: string;
-			spend: { cents: number; currency: Currency }[];
+			net: { cents: number; currency: Currency }[];
 			items: Item[];
 		}[];
 	}[] = [];
 	for (const r of rows) {
 		const day = localDay(r.occurredAt);
 		const ym = day.slice(0, 7);
-		const currency = filterCurrency ?? r.accountCurrency;
+		// A cross-currency transfer with no currency filter leads with its destination side.
+		const crossCurrency =
+			r.type === 'transfer' &&
+			r.destinationCurrency !== null &&
+			r.destinationCurrency !== r.accountCurrency &&
+			r.destinationAmount !== null;
+		const currency = filterCurrency ?? (crossCurrency ? r.destinationCurrency! : r.accountCurrency);
 		let month = months.at(-1);
 		if (month?.ym !== ym) {
 			month = { ym, label: monthHeading(ym), days: [] };
@@ -74,18 +80,19 @@ export function groupByMonthDay(
 		}
 		let group = month.days.at(-1);
 		if (group?.day !== day) {
-			group = { day, heading: dayHeading(day, today, true), spend: [], items: [] };
+			// The current month's days use the short heading; any other month the long one.
+			const heading = dayHeading(day, today, ym === today.slice(0, 7));
+			group = { day, heading, net: [], items: [] };
 			month.days.push(group);
 		}
-		// Cross-currency transfer shown in its origin currency: the destination amount goes underneath.
-		const secondary =
-			r.type === 'transfer' &&
-			currency === r.accountCurrency &&
-			r.destinationCurrency &&
-			r.destinationCurrency !== currency &&
-			r.destinationAmount !== null
-				? { cents: r.destinationAmount, currency: r.destinationCurrency }
-				: null;
+		// Cross-currency transfer: the other side's amount goes underneath.
+		const secondary = !crossCurrency
+			? null
+			: currency === r.accountCurrency
+				? { cents: r.destinationAmount!, currency: r.destinationCurrency! }
+				: !filterCurrency
+					? { cents: r.amount, currency: r.accountCurrency }
+					: null;
 		group.items.push({ ...toRecentItem(r, currency), currency, secondary });
 	}
 	return months;
@@ -93,6 +100,6 @@ export function groupByMonthDay(
 
 /** One page of rows (fetched with a lookahead row) grouped by month and day, and whether another page follows. */
 export function movementPage(rows: RecentRow[], today: string, currency: Currency | undefined) {
-	const hasNext = rows.length > PAGE_SIZE;
-	return { months: groupByMonthDay(rows.slice(0, PAGE_SIZE), today, currency), hasNext };
+	const hasNext = rows.length > MOVEMENTS_PAGE_SIZE;
+	return { months: groupByMonthDay(rows.slice(0, MOVEMENTS_PAGE_SIZE), today, currency), hasNext };
 }

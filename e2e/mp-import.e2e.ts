@@ -1,7 +1,9 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { es } from '../src/lib/copy/es';
 import {
 	deleteMovements,
 	findMovements,
+	idByName,
 	IMPORT_EMAIL,
 	login,
 	MOVEMENT_DETAIL_RE,
@@ -28,7 +30,7 @@ test.describe.configure({ mode: 'serial' });
 
 let page: Page;
 
-const rows = () => page.locator('[data-slot="item-group"] [role="listitem"]');
+const rows = () => page.locator('[role="list"] > [role="listitem"]');
 const fake = (path: string, body?: unknown) =>
 	fetch(FAKE_MP.url + path, {
 		method: body === undefined ? 'GET' : 'POST',
@@ -68,7 +70,7 @@ async function syncNow(expected = SYNCED) {
 /** Links Mercado Pago through the UI (fake OAuth) and picks the receiving account. */
 async function link(p: Page, accountName: string) {
 	await p.goto(MP_PATH);
-	await p.getByRole('button', { name: 'Vincular Mercado Pago' }).click();
+	await p.getByRole('button', { name: es.profile.linkAction.connect, exact: true }).click();
 	await expect(p).toHaveURL(/\/profile\/mercado-pago\?linked=1$/);
 	await waitForHydration(p);
 	await pick(p, 'Entra en', accountName);
@@ -108,7 +110,8 @@ const flash = (text: string) => expect(page.getByText(text)).toBeVisible();
 const drawer = () => reviewDrawer(page);
 const approve = () => drawer().getByRole('button', { name: 'Aprobar', exact: true });
 
-const rememberBox = () => page.getByRole('checkbox', { name: 'Recordar para la próxima' });
+const rememberBox = (label = '') =>
+	page.getByRole('switch', { name: es.imports.review.remember(label) });
 
 test.beforeAll(async ({ browser }) => {
 	await fake('/__fake/reset', {});
@@ -203,7 +206,9 @@ test('sync fills the inbox and leaves balances alone', async () => {
 	expect(await accountRow()).toBe(balance);
 
 	await page.goto('/profile/vinculaciones');
-	await expect(page.getByRole('link', { name: /Mercado Pago/ })).toContainText('Vinculado');
+	await expect(page.getByRole('link', { name: /Mercado Pago/ })).toContainText(
+		es.profile.links.status.linked
+	);
 });
 
 test('a second sync searches from the last payment and keeps the same items', async () => {
@@ -225,7 +230,9 @@ test('a sync that times out in MP queue is retried on the same report, not a new
 	// Ready 8s after its creation: past the 5s report wait of the first sync, before the second one ends.
 	await fake('/__fake/report-delay', { ms: 8_000 });
 	try {
-		await syncNow(/Mercado Pago tardó demasiado en generar el reporte/);
+		await syncNow(
+			new RegExp(es.imports.mpSyncError.report_timeout.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+		);
 		await fake('/__fake/report-delay', { ms: 0 });
 		await syncNow();
 	} finally {
@@ -247,17 +254,21 @@ test('every MP call carries a token the fake issued, and no page shows it', asyn
 });
 
 test('approving a payment keeps its exact cents, time of day and moves the balance', async () => {
-	await page.goto('/categories/new');
+	const origin = new URL(page.url()).origin;
+	await gotoHydrated(page, '/categories/new');
 	await page.locator('input[name="name"]').fill(CATEGORY);
-	await page.getByRole('radio', { name: 'Ingresos' }).check({ force: true });
+	await page.getByRole('radio', { name: 'Ingresos' }).check();
 	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-	await expect(page).toHaveURL(/\/categories\/[0-9a-f-]{36}$/);
-	categoryUrl = page.url();
-	await page.goto('/accounts/new');
+	// Saving closes the drawer: still on the list.
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect(page).toHaveURL(/\/categories$/);
+	categoryUrl = `${origin}/categories/${await idByName('categories', IMPORT_EMAIL, CATEGORY)}`;
+	await gotoHydrated(page, '/accounts/new');
 	await page.getByLabel('Nombre').fill(SECOND);
-	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-	await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]{36}$/);
-	secondUrl = page.url();
+	await page.getByRole('button', { name: es.accounts.create, exact: true }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect(page).toHaveURL(/\/accounts$/);
+	secondUrl = `${origin}/accounts/${await idByName('financial_accounts', IMPORT_EMAIL, SECOND)}`;
 
 	const before = await balanceOf('Mercado Pago');
 	await openItem(page, 'FAKE AMIGA', '$1.235');
@@ -270,7 +281,6 @@ test('approving a payment keeps its exact cents, time of day and moves the balan
 	await page.locator('input[name="description"]').fill(AMIGA_DESC);
 	await pick(page, 'Categoría', CATEGORY);
 	await expect(rememberBox()).not.toBeChecked();
-	await expect(page.getByText('Los próximos de FAKE AMIGA se completan así.')).toBeVisible();
 	await rememberBox().check();
 	await approve().click();
 	await flash('Movimiento aprobado.');
@@ -286,7 +296,7 @@ test('approving a payment keeps its exact cents, time of day and moves the balan
 	await page.getByRole('textbox', { name: 'Descripción' }).fill(`${AMIGA_DESC} editado`);
 	await page.keyboard.press('Enter');
 	await expect(page.getByText('Cambio guardado.')).toBeVisible();
-	await expect(page.getByText('Los montos en pesos van sin decimales.')).toHaveCount(0);
+	await expect(page.getByText(es.common.amount.arsWhole)).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Monto: 1.234,56' })).toBeVisible();
 	await page.getByRole('button', { name: 'Deshacer' }).click();
 	await expect(page.getByRole('button', { name: `Descripción: ${AMIGA_DESC}` })).toBeVisible();
@@ -299,7 +309,7 @@ test('a remembered rule suggests the category for the next item', async () => {
 	await page.goto('/imports');
 	const row = rows().filter({ hasText: 'FAKE AMIGA' });
 	await expect(row).toHaveCount(1);
-	await expect(row).toContainText(`${CATEGORY} · sugerido`);
+	await expect(row).toContainText(CATEGORY);
 	pendingId = (await row.getByRole('link').getAttribute('href'))!.split('/').pop()!;
 	await row.getByRole('link').click();
 	await expect(drawer()).toBeVisible();
@@ -327,14 +337,16 @@ test('a sync auto-approves recognized items, and one undone stays for review on 
 	}
 	// The remembered counterparty is approved; an unknown item stays for review.
 	await expect(rows().filter({ hasText: 'FAKE AMIGA' })).toHaveCount(0);
-	await expect(rows().filter({ hasText: 'CAFE DE PRUEBA' })).toContainText('No sabemos qué es');
+	await expect(rows().filter({ hasText: 'CAFE DE PRUEBA' })).toContainText(
+		es.imports.inbox.unknown
+	);
 	const approved = await amigaItem();
 	expect(approved.status).toBe('approved');
 	expect(approved.movementId).not.toBeNull();
 	expect(Math.abs((await balanceOf('Mercado Pago')) - before - 800.5)).toBeLessThanOrEqual(1);
 
 	await page.goto('/imports');
-	await page.getByRole('link', { name: /1 aprobado automáticamente/ }).click();
+	await page.getByRole('link', { name: es.imports.inbox.autoLink(1) }).click();
 	await expect(page).toHaveURL(/\/imports\/auto$/);
 	await waitForHydration(page);
 	const auto = page.getByRole('listitem').filter({ hasText: 'FAKE AMIGA' });
@@ -352,8 +364,8 @@ test('a sync auto-approves recognized items, and one undone stays for review on 
 	// Undone once, never auto-approved again: still suggested for a manual approval.
 	await syncNow();
 	expect(await amigaItem()).toMatchObject({ status: 'pending', movementId: null });
-	await expect(rows().filter({ hasText: 'FAKE AMIGA' })).toContainText(`${CATEGORY} · sugerido`);
-	await expect(page.getByRole('link', { name: /aprobados? automáticamente/ })).toHaveCount(0);
+	await expect(rows().filter({ hasText: 'FAKE AMIGA' })).toContainText(CATEGORY);
+	await expect(page.getByRole('link', { name: es.imports.inbox.autoLink(1) })).toHaveCount(0);
 });
 
 test('discarding an item removes it for good', async () => {
@@ -390,13 +402,13 @@ test('approving without remembering leaves the other yield unsuggested', async (
 	await page.locator('input[name="description"]').fill(YIELD_DESC);
 	await page.getByRole('radio', { name: 'Ingreso' }).check({ force: true });
 	await pick(page, 'Categoría', CATEGORY);
-	await expect(page.getByText('Los próximos de Rendimientos se completan así.')).toBeVisible();
+	await expect(rememberBox('Rendimientos')).toBeVisible();
 	await expect(rememberBox()).not.toBeChecked();
 	await approve().click();
 	await flash('Movimiento aprobado.');
 	const other = rows().filter({ hasText: 'Rendimientos' });
 	await expect(other).toHaveCount(1);
-	await expect(other).not.toContainText(/sugerido/i);
+	await expect(other.getByRole('button', { name: es.imports.inbox.approve })).toHaveCount(0);
 
 	await openItem(page, 'Rendimientos');
 	// The remaining yield day lost money: a debit, so it defaults to Gasto.
@@ -454,7 +466,7 @@ test('Deshacer of a quick approve fails and keeps everything when the movement w
 	const { movementId } = await amigaItem();
 	// Edit the new movement through the UI (the toast is gone once we leave the inbox).
 	const href = (await findMovements(page, AMIGA_DESC)).find((h) => h.endsWith(movementId!))!;
-	await page.goto(href);
+	await gotoHydrated(page, href);
 	await page.getByRole('button', { name: `Descripción: ${AMIGA_DESC}` }).click();
 	await page.getByRole('textbox', { name: 'Descripción' }).fill(`${AMIGA_DESC} editado`);
 	await page.keyboard.press('Enter');
@@ -469,7 +481,8 @@ test('Deshacer of a quick approve fails and keeps everything when the movement w
 		);
 	expect(await (await undo()).text()).toContain('"failure"');
 	// The edit remains and nothing was undone.
-	await page.reload();
+	// A reload of the parent drops the drawer: reopen it from its URL.
+	await gotoHydrated(page, href);
 	await expect(
 		page.getByRole('button', { name: `Descripción: ${AMIGA_DESC} editado` })
 	).toBeVisible();
@@ -648,20 +661,23 @@ test('a callback with a tampered state is rejected', async ({ browser }) => {
 		expect(start.ok()).toBe(true);
 		await p.goto(`${MP_PATH}/callback?code=TG-forged&state=tampered`);
 		await expect(p).toHaveURL(/error=state/);
-		await expect(p.getByRole('button', { name: 'Vincular Mercado Pago' })).toBeVisible();
+		await expect(
+			p.getByRole('button', { name: es.profile.linkAction.connect, exact: true })
+		).toBeVisible();
 	} finally {
 		await ctx.close();
 	}
 });
 
 test('the receiving account must be an active ARS account of the user', async ({ browser }) => {
-	await page.goto('/accounts/new');
+	await gotoHydrated(page, '/accounts/new');
 	await page.getByLabel('Nombre').fill(`Cuenta USD ${sfx}`);
-	await page.getByRole('radio', { name: 'Dólares' }).check({ force: true });
-	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-	await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]{36}$/);
-	usdUrl = page.url();
-	const usdId = usdUrl.split('/').pop()!;
+	await page.getByRole('radio', { name: 'Dólares' }).check();
+	await page.getByRole('button', { name: es.accounts.create, exact: true }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect(page).toHaveURL(/\/accounts$/);
+	const usdId = await idByName('financial_accounts', IMPORT_EMAIL, `Cuenta USD ${sfx}`);
+	usdUrl = `${new URL(page.url()).origin}/accounts/${usdId}`;
 
 	const { ctx, p } = await asUser(browser, OTHER_EMAIL);
 	await p.goto('/accounts');
@@ -704,14 +720,21 @@ test('a revoked connection asks to reconnect in Perfil and in the inbox', async 
 		await expect(page.getByRole('link', { name: 'Reconectar' })).toBeVisible();
 	}).toPass(SYNC_WAIT);
 	await expect(page.getByRole('button', { name: 'Sincronizar' })).toHaveCount(0);
-	await expect(page.getByRole('status')).toContainText('volver a vincular');
+	// The status capitalises the catalogue fragment ("Hay que volver a vincular …").
+	await expect(page.getByRole('status')).toContainText(es.imports.mpSyncError.reconnect, {
+		ignoreCase: true
+	});
 	// The items already imported stay listed.
 	await expect(rows().first()).toBeVisible();
 
 	await page.goto('/profile/vinculaciones');
-	await expect(page.getByRole('link', { name: /Mercado Pago/ })).toContainText('Reconectar');
+	await expect(page.getByRole('link', { name: /Mercado Pago/ })).toContainText(
+		es.profile.links.status.reconnect
+	);
 	await page.goto(MP_PATH);
-	await expect(page.getByRole('button', { name: 'Reconectar' })).toBeVisible();
+	await expect(
+		page.getByRole('button', { name: es.profile.linkAction.reconnect, exact: true })
+	).toBeVisible();
 });
 
 test('another user links their own account and sees only their own inbox', async ({ browser }) => {
@@ -723,7 +746,7 @@ test('another user links their own account and sees only their own inbox', async
 			p.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/imports')),
 			p.getByRole('button', { name: 'Sincronizar' }).click()
 		]);
-		const theirs = p.locator('[data-slot="item-group"] [role="listitem"]');
+		const theirs = p.locator('[role="list"] > [role="listitem"]');
 		// Their own full import (the fake serves the same payments), not the importer's current inbox.
 		await expect(theirs).toHaveCount(8, { timeout: SYNC_WAIT.timeout });
 		expect((await p.goto(`/imports/${pendingId}`))!.status()).toBe(404);
@@ -748,7 +771,7 @@ async function otherSync(browser: Browser, expected: RegExp) {
 			await p.reload();
 			await expect(p.getByRole('status')).toHaveText(expected);
 		}).toPass(SYNC_WAIT);
-		return await p.locator('[data-slot="item-group"] [role="listitem"]').count();
+		return await p.locator('[role="list"] > [role="listitem"]').count();
 	} finally {
 		await p.request.post('/dev/mp-reset', { headers: { origin } });
 		await ctx.close();
@@ -794,10 +817,15 @@ test('an account without a release report configuration gets one created and syn
 
 test('disconnecting removes the link and the inbox keeps only the pending items', async () => {
 	await gotoHydrated(page, MP_PATH);
-	await page.getByRole('button', { name: 'Desvincular' }).click();
+	await page.getByRole('button', { name: es.profile.linkAction.disconnect, exact: true }).click();
 	await expect(page.getByRole('alertdialog')).toContainText('revocar el acceso');
-	await page.getByRole('alertdialog').getByRole('button', { name: 'Desvincular' }).click();
-	await expect(page.getByRole('button', { name: 'Vincular Mercado Pago' })).toBeVisible();
+	await page
+		.getByRole('alertdialog')
+		.getByRole('button', { name: es.profile.linkAction.disconnect, exact: true })
+		.click();
+	await expect(
+		page.getByRole('button', { name: es.profile.linkAction.connect, exact: true })
+	).toBeVisible();
 
 	// Disconnecting keeps the imported items: the inbox still lists them, without a sync line.
 	await page.goto('/imports');
@@ -805,7 +833,9 @@ test('disconnecting removes the link and the inbox keeps only the pending items'
 	await expect(rows().first()).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Sincronizar' })).toHaveCount(0);
 	await page.goto('/profile/vinculaciones');
-	await expect(page.getByRole('link', { name: /Mercado Pago/ })).toContainText('Vincular');
+	await expect(page.getByRole('link', { name: /Mercado Pago/ })).toContainText(
+		es.profile.links.status.unlinked
+	);
 });
 
 test('users without a connection are sent to link', async ({ browser }) => {
@@ -813,7 +843,9 @@ test('users without a connection are sent to link', async ({ browser }) => {
 		const { ctx, p } = await asUser(browser, email);
 		await p.goto('/imports');
 		await expect(p).toHaveURL(/\/profile\/vinculaciones$/);
-		await expect(p.getByRole('link', { name: /Mercado Pago/ })).toContainText('Vincular');
+		await expect(p.getByRole('link', { name: /Mercado Pago/ })).toContainText(
+			es.profile.links.status.unlinked
+		);
 		await ctx.close();
 	}
 });

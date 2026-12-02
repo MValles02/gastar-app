@@ -2,27 +2,15 @@ import { and, desc, eq, gte, ilike, inArray, isNotNull, lt, or, sql } from 'driz
 import type { Currency } from '#lib/money.ts';
 import { db, type Tx } from '../db';
 import { categories, financialAccounts, movements } from '../db/schema';
-import { dest, exists, localDate, sumOfType, total } from '../db/sql';
+import { dest, localDate, sumOfType } from '../db/sql';
 import { canAccessMovement, canAccessOwn, ownedDestination, userOwned } from '../access';
 import { categoryFields } from '../categories/queries';
 import { linkRuleFor, lockRules, unlinkRevert } from '../recurring/link';
 import { escapeLike } from '../db/util';
+import { MOVEMENTS_PAGE_SIZE, RECENT_MOVEMENTS_LIMIT } from '#lib/server/constants.ts';
 import { dayStart, nextDay } from '../month';
 import type { MovementFilterQuery } from './filters';
 import type { MovementRow } from './form';
-
-export const PAGE_SIZE = 50;
-const RECENT_LIMIT = 10;
-
-export function hasAnyMovement(userId: string) {
-	return exists(
-		db
-			.select({ id: movements.id })
-			.from(movements)
-			.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
-			.where(canAccessMovement(userId))
-	);
-}
 
 /**
  * Inserts an income/outcome/transfer. The link to a fixed-payment rule is decided first (explicit
@@ -144,11 +132,11 @@ function movementRowQuery(userId: string, query: MovementFilterQuery) {
 		.orderBy(desc(movements.occurredAt), desc(movements.createdAt), desc(movements.id));
 }
 
-/** Fetches PAGE_SIZE + 1 rows so the caller can tell whether there is a next page. */
+/** Fetches MOVEMENTS_PAGE_SIZE + 1 rows so the caller can tell whether there is a next page. */
 export function listMovements(userId: string, query: MovementFilterQuery, page: number) {
 	return movementRowQuery(userId, query)
-		.limit(PAGE_SIZE + 1)
-		.offset((page - 1) * PAGE_SIZE);
+		.limit(MOVEMENTS_PAGE_SIZE + 1)
+		.offset((page - 1) * MOVEMENTS_PAGE_SIZE);
 }
 
 export function recentMovements(userId: string, currency: Currency) {
@@ -160,7 +148,7 @@ export function recentMovements(userId: string, currency: Currency) {
 		account: [],
 		category: [],
 		currency
-	}).limit(RECENT_LIMIT);
+	}).limit(RECENT_MOVEMENTS_LIMIT);
 }
 
 /** Returns an array of 0 or 1 rows, like getAccount/getCategory. */
@@ -231,13 +219,14 @@ export function deleteMovement(userId: string, id: string, tx?: Tx) {
 	return tx ? run(tx) : db.transaction(run);
 }
 
-/** Outcome totals per local day and currency between two days (inclusive), over every row the filters match. */
-export function daySpend(userId: string, query: MovementFilterQuery, from: string, to: string) {
+/** Income and outcome totals per local day and currency between two days (inclusive), over every row the filters match. Transfers count in neither. */
+export function dayNet(userId: string, query: MovementFilterQuery, from: string, to: string) {
 	return db
 		.select({
 			day: localDate,
 			currency: financialAccounts.currency,
-			amount: total(movements.amount)
+			income: sumOfType('income'),
+			outcome: sumOfType('outcome')
 		})
 		.from(movements)
 		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
@@ -249,7 +238,7 @@ export function daySpend(userId: string, query: MovementFilterQuery, from: strin
 		.where(
 			and(
 				filterWhere(userId, query),
-				eq(movements.type, 'outcome'),
+				inArray(movements.type, ['income', 'outcome']),
 				gte(movements.occurredAt, dayStart(from)!),
 				lt(movements.occurredAt, dayStart(nextDay(to))!)
 			)

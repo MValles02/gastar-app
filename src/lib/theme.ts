@@ -1,12 +1,6 @@
 export const THEMES = ['light', 'dark', 'system'] as const;
 export type Theme = (typeof THEMES)[number];
 
-export const THEME_OPTIONS: { value: Theme; label: string }[] = [
-	{ value: 'light', label: 'Claro' },
-	{ value: 'dark', label: 'Oscuro' },
-	{ value: 'system', label: 'Sistema' }
-];
-
 export const isTheme = (value: unknown): value is Theme =>
 	typeof value === 'string' && (THEMES as readonly string[]).includes(value);
 

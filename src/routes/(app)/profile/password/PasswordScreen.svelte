@@ -1,27 +1,20 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { es } from '#lib/copy/es.ts';
 	import FormScreen from '#lib/components/forms/FormScreen.svelte';
 	import { closeAfterSave } from '#lib/components/forms/form-enhance.ts';
 	import PasswordForm from './PasswordForm.svelte';
-	import type { ActionData, PageData } from './$types';
+	import type { PageData } from './$types';
 
-	let { data, form, onclose }: { data: PageData; form?: ActionData; onclose?: () => void } =
-		$props();
+	let { data, onclose }: { data: PageData; onclose?: () => void } = $props();
 
 	const changing = $derived(data.reauthMode === 'password');
 </script>
 
 <FormScreen
-	title={changing ? 'Cambiar contraseña' : 'Crear contraseña'}
-	close={{ href: resolve('profile') }}
+	title={changing ? es.profile.password.title : es.profile.password.createTitle}
 	{onclose}
 	onsaved={onclose &&
-		closeAfterSave(onclose, changing ? 'Contraseña cambiada.' : 'Contraseña creada.')}
+		closeAfterSave(onclose, changing ? es.profile.password.changed : es.profile.password.created)}
 >
-	<PasswordForm
-		errors={form?.errors}
-		formError={form?.formError}
-		reauthMode={data.reauthMode}
-		reauth={!!form?.reauth}
-	/>
+	<PasswordForm reauthMode={data.reauthMode} />
 </FormScreen>

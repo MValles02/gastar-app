@@ -3,7 +3,8 @@
 	import AuthForm from '#lib/components/AuthForm.svelte';
 	import AuthPage from '#lib/components/AuthPage.svelte';
 	import CheckEmail from '#lib/components/CheckEmail.svelte';
-	import EmailField from '#lib/components/EmailField.svelte';
+	import Field from '#lib/components/base/Field.svelte';
+	import { es } from '#lib/copy/es.ts';
 	import type { ActionData } from './$types';
 
 	let { form }: { form: ActionData } = $props();
@@ -13,19 +14,30 @@
 </script>
 
 <svelte:head>
-	<title>Recuperar contraseña · Gastar</title>
+	<title>{es.auth.titles.forgot}</title>
 </svelte:head>
 
 {#if form?.checkEmail}
 	<CheckEmail email={form.checkEmail} kind="reset" backHref={resolve('forgot-password')} />
 {:else}
 	<AuthPage
-		backHref={resolve('login')}
-		title="Recuperar contraseña"
-		description="Te mandamos un enlace por email."
+		back={resolve('login')}
+		icon="lock"
+		title={es.auth.forgot.title}
+		description={es.auth.forgot.body}
 	>
-		<AuthForm action="?/request" submitLabel="Enviar enlace">
-			<EmailField value={initialEmail} error={form?.emailError} />
+		<AuthForm action="?/request" submitLabel={es.auth.forgot.submit}>
+			<Field
+				id="email"
+				name="email"
+				label={es.auth.fields.email}
+				type="email"
+				autocapitalize="none"
+				required
+				autocomplete="username"
+				value={initialEmail}
+				error={form?.emailError}
+			/>
 		</AuthForm>
 	</AuthPage>
 {/if}

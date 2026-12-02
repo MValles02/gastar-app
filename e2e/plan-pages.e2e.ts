@@ -1,8 +1,10 @@
 import { expect, test, type Cookie, type Page } from '@playwright/test';
+import { es } from '../src/lib/copy/es';
 import {
 	createAccount,
 	createVia,
 	fillSavings,
+	fillSavingsDrawer,
 	limitsRegion,
 	linkId,
 	monthDay,
@@ -38,12 +40,19 @@ test.beforeAll(async ({ browser, baseURL }) => {
 		ids.food = await create('/categories/new', {
 			name: 'Comida e2e',
 			color: 'green',
+			icon: 'tag',
 			kind: 'outcome'
 		});
-		ids.gym = await create('/categories/new', { name: 'Gym e2e', color: 'blue', kind: 'outcome' });
+		ids.gym = await create('/categories/new', {
+			name: 'Gym e2e',
+			color: 'blue',
+			icon: 'tag',
+			kind: 'outcome'
+		});
 		ids.salary = await create('/categories/new', {
 			name: 'Cobro e2e',
 			color: 'teal',
+			icon: 'tag',
 			kind: 'income'
 		});
 		// Last month's spending gives Comida a suggested limit (30.000 over 3 months = 10.000).
@@ -66,9 +75,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 /** A row of the Disponible card by its label. */
-const kv = (page: Page, label: string) => page.locator('.kv', { hasText: label });
+const kv = (page: Page, label: string) => page.locator('.figures .tile', { hasText: label });
 const available = (page: Page) =>
-	page.getByRole('region', { name: /^Disponible$/ }).locator('.hero-amount');
+	page.getByRole('region', { name: /^Disponible$/ }).locator(".amount[data-size='hero']");
 
 test('the wizard saves the income, savings and limits its summary shows', async ({ page }) => {
 	await gotoHydrated(page, '/plan/setup');
@@ -117,9 +126,13 @@ test('10 % savings follows an income change, Otro validates and saves both', asy
 	await expect(available(page)).toContainText('900.000');
 
 	// The Ahorro drawer opens over the plan; 10 % is the pick.
-	await page.getByRole('link', { name: 'Ahorro', exact: true }).click();
+	await page.getByRole('link', { name: es.plan.savings.title, exact: true }).click();
 	await expect(page).toHaveURL(/\/plan$/);
-	await expect(page.getByRole('button', { name: /^10 %/ })).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('radio', { name: es.plan.savings.percent })).toBeChecked();
+	await expect(page.locator('input[name="savingsValue"]')).toHaveValue('10');
+	// Close it, so the reload below doesn't keep the drawer's shallow state in history.
+	await page.goBack();
+	await expect(page.getByRole('dialog')).toBeHidden();
 
 	// Raise the income through the rule's update action.
 	await gotoHydrated(page, '/plan');
@@ -131,31 +144,30 @@ test('10 % savings follows an income change, Otro validates and saves both', asy
 	await expect(kv(page, 'Ahorro')).toContainText('200.000');
 	await expect(available(page)).toContainText('1.800.000');
 
-	// Otro (direct URL renders the page variant): invalid values are rejected, valid ones saved.
+	// The Ahorro drawer: invalid values are rejected, valid ones saved and the drawer closes.
+	const openDrawer = async () => {
+		await gotoHydrated(page, '/plan');
+		await page.getByRole('link', { name: es.plan.savings.title, exact: true }).click();
+		return page.getByRole('dialog');
+	};
 	const alert = page.getByRole('alert');
-	await gotoHydrated(page, '/plan/savings');
-	for (const [unit, value, message] of [
-		['%', '150', 'Ingresá un porcentaje entre 0 y 100.']
-	] as const) {
-		await fillSavings(page, { option: 'Otro', unit, value });
-		await save(page).click();
-		await expect(alert).toHaveText(message);
-	}
-	await fillSavings(page, { option: 'Otro', unit: '$', value: '1.000,50' });
-	await save(page).click();
+	let drawer = await openDrawer();
+	await fillSavingsDrawer(page, { unit: 'percent', value: '150' });
+	await save(drawer).click();
+	await expect(alert).toHaveText('Ingresá un porcentaje entre 0 y 100.');
+	await fillSavingsDrawer(page, { unit: 'amount', value: '1.000,50' });
+	await save(drawer).click();
 	await expect(alert).toContainText(WHOLE_PESOS_ERROR);
 
-	await fillSavings(page, { option: 'Otro', unit: '%', value: '12,5' });
-	await save(page).click();
-	await expect(page.getByRole('button', { name: /^Otro/ })).toContainText('250.000');
-	await gotoHydrated(page, '/plan');
+	await fillSavingsDrawer(page, { unit: 'percent', value: '12,5' });
+	await save(drawer).click();
+	await expect(drawer).toBeHidden();
 	await expect(kv(page, 'Ahorro')).toContainText('250.000');
 
-	await gotoHydrated(page, '/plan/savings');
-	await fillSavings(page, { option: 'Otro', unit: '$', value: '100.000' });
-	await save(page).click();
-	await expect(page.getByRole('button', { name: /^Otro/ })).toContainText('100.000');
-	await gotoHydrated(page, '/plan');
+	drawer = await openDrawer();
+	await fillSavingsDrawer(page, { unit: 'amount', value: '100.000' });
+	await save(drawer).click();
+	await expect(drawer).toBeHidden();
 	await expect(kv(page, 'Ahorro')).toContainText('100.000');
 });
 
@@ -171,6 +183,7 @@ test('new limit: invalid amount, then the average saves', async ({ page, baseURL
 	await page.getByRole('button', { name: /^Usar promedio/ }).click();
 	await expect(page.locator('input[name="amount"]')).toHaveValue(/^10\.?000$/);
 	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(page).toHaveURL(/\/plan$/);
 	await expect(limitsRegion(page)).toContainText('Comida e2e');
 });

@@ -1,19 +1,15 @@
-import { NAME_MAX_LENGTH, tooLongMessage } from '#lib/fields.ts';
+import { NAME_MAX_LENGTH } from '#lib/constants.ts';
+import { es } from '#lib/copy/es.ts';
 import { CATEGORY_ICONS, SWATCHES, toCategoryIconKey, toSwatchKey } from '#lib/appearance.ts';
 import { CATEGORY_KINDS, type CategoryKind } from '#lib/movement.ts';
 import { editFormData, readFields, requiredText } from '../forms';
-
-export const NOT_FOUND_MESSAGE = 'Categoría no encontrada.';
-export const DUPLICATE_NAME_MESSAGE = 'Ya tenés una categoría con ese nombre.';
-export const DELETE_REFERENCED_MESSAGE = 'Esta categoría tiene movimientos. Podés archivarla.';
-export const KIND_LOCKED_MESSAGE = 'Tiene movimientos, solo se puede cambiar a Ambos.';
 
 export const FIELDS = ['name', 'color', 'icon', 'kind'] as const;
 
 export type CategoryData = {
 	name: string;
 	color: string;
-	icon: string | null;
+	icon: string;
 	kind: CategoryKind | null;
 };
 export type CategoryFormErrors = Partial<Record<keyof CategoryData, string>>;
@@ -22,8 +18,8 @@ export type CategoryFormResult =
 	| { ok: false; values: Record<string, string>; errors: CategoryFormErrors };
 
 const nameField = requiredText(NAME_MAX_LENGTH, {
-	empty: 'Ingresá un nombre.',
-	long: tooLongMessage('El nombre', NAME_MAX_LENGTH)
+	empty: es.common.fields.enterName,
+	long: es.common.fields.tooLong('El nombre', NAME_MAX_LENGTH)
 });
 
 export const toFormValues = (c: {
@@ -33,7 +29,7 @@ export const toFormValues = (c: {
 	kind: string | null;
 }) => ({
 	name: c.name,
-	icon: toCategoryIconKey(c.icon) ?? '',
+	icon: toCategoryIconKey(c.icon) ?? 'tag',
 	color: toSwatchKey(c.color) ?? 'green',
 	kind: c.kind ?? ''
 });
@@ -47,10 +43,8 @@ export function parseCategoryForm(fd: FormData): CategoryFormResult {
 
 	const name = nameField(values.name);
 	if (name.error) errors.name = name.error;
-	if (!SWATCHES.some((s) => s.key === values.color)) errors.color = 'Elegí un color.';
-	// '' (or a missing field) means no icon.
-	if (values.icon !== '' && !CATEGORY_ICONS.some((i) => i.key === values.icon))
-		errors.icon = 'Elegí un ícono.';
+	if (!SWATCHES.some((s) => s.key === values.color)) errors.color = es.common.fields.pickColor;
+	if (!CATEGORY_ICONS.some((i) => i.key === values.icon)) errors.icon = es.common.fields.pickIcon;
 	// '' (or a missing field) means both.
 	const kind = CATEGORY_KINDS.find((k) => k === values.kind) ?? null;
 	if (values.kind !== '' && !kind) errors.kind = 'Elegí un tipo.';
@@ -58,6 +52,6 @@ export function parseCategoryForm(fd: FormData): CategoryFormResult {
 	if (Object.keys(errors).length > 0) return { ok: false, values, errors };
 	return {
 		ok: true,
-		data: { name: name.value, color: values.color, icon: values.icon || null, kind }
+		data: { name: name.value, color: values.color, icon: values.icon, kind }
 	};
 }

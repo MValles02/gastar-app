@@ -4,14 +4,13 @@ import {
 	PLAN_CURRENCY,
 	limitPace,
 	paceOf,
-	perDayLeft,
 	type PlanStatus,
 	type RecurringStatus,
 	type RecurringType,
 	type RuleState
 } from '#lib/plan.ts';
 import type { MovementType } from '#lib/movement.ts';
-import { daysInMonth, daysLeftIn, elapsedDays } from '../month';
+import { daysInMonth, elapsedDays } from '../month';
 
 export function convertTo(
 	amount: number,
@@ -112,8 +111,6 @@ export function planSummary<L extends { amount: number; spent: number; currency:
 	const available = income - p.savings - p.spent - p.pendingBills;
 	const days = daysInMonth(p.ym);
 	const elapsed = elapsedDays(p.ym, p.todayYmd);
-	// Today still counts as a day to spend in.
-	const daysLeft = daysLeftIn(p.ym, p.todayYmd);
 	const elapsedShare = elapsed / days;
 	// Pace is variable spending against what variable spending could reach (paid bills are already settled).
 	const pace = paceOf(p.variableSpent, available + p.variableSpent, elapsedShare);
@@ -129,8 +126,6 @@ export function planSummary<L extends { amount: number; spent: number; currency:
 		spent: p.spent,
 		variableSpent: p.variableSpent,
 		available,
-		perDay: perDayLeft(available, daysLeft, PLAN_CURRENCY),
-		daysLeft,
 		elapsed,
 		days,
 		spentShare,

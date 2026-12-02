@@ -6,12 +6,11 @@
 	import AuthTabs from '#lib/components/AuthTabs.svelte';
 	import CheckEmail from '#lib/components/CheckEmail.svelte';
 	import { rememberPendingEmail } from '#lib/pending-email.ts';
-	import EmailField from '#lib/components/EmailField.svelte';
-	import * as Field from '#lib/components/ui/field/index.js';
+	import TextField from '#lib/components/base/Field.svelte';
+	import { es } from '#lib/copy/es.ts';
 	import GoogleButton from '#lib/components/GoogleButton.svelte';
-	import StatusPill from '#lib/components/StatusPill.svelte';
+	import Status from '#lib/components/base/Status.svelte';
 	import { appear } from '#lib/motion.ts';
-	import PasswordField from '#lib/components/PasswordField.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	let { form, data }: { form: ActionData; data: PageData } = $props();
@@ -24,15 +23,14 @@
 	const googleError = $derived.by(() => {
 		const code = page.url.searchParams.get('error');
 		if (!code) return undefined;
-		if (code === 'account_not_linked')
-			return 'Ya hay una cuenta con ese email sin verificar. Entrá con tu contraseña y verificá el email.';
-		if (code === 'access_denied') return 'Cancelaste el ingreso con Google.';
-		return 'No pudimos entrar con Google. Probá de nuevo.';
+		if (code === 'account_not_linked') return es.auth.google.notLinked;
+		if (code === 'access_denied') return es.auth.google.denied;
+		return es.auth.google.failed;
 	});
 </script>
 
 <svelte:head>
-	<title>Ingresar · Gastar</title>
+	<title>{es.auth.titles.login}</title>
 </svelte:head>
 
 {#if form?.checkEmail}
@@ -48,36 +46,44 @@
 
 		{#if reset && !form}
 			<p class="note" role="status" in:appear>
-				<StatusPill tone="ok" label="Contraseña actualizada." />
+				<Status tone="ok" label={es.auth.login.resetDone} />
 			</p>
-		{/if}
-
-		{#if googleError && !form}
-			<Field.Error>{googleError}</Field.Error>
 		{/if}
 
 		{#if data.googleEnabled}
 			<GoogleButton />
 		{/if}
 
-		<AuthForm action="?/login" submitLabel="Ingresar" onupdated={() => (password = '')}>
-			<EmailField
+		<AuthForm
+			action="?/login"
+			submitLabel={es.auth.login.submit}
+			error={form?.formError ?? (!form ? googleError : undefined)}
+			onupdated={() => (password = '')}
+		>
+			<TextField
+				id="email"
+				name="email"
+				label={es.auth.fields.email}
+				type="email"
+				autocapitalize="none"
+				required
+				autocomplete="username"
 				value={form?.email ?? ''}
-				ariaWiring={false}
 				describedby={form?.passwordError ? 'password-error' : undefined}
 			/>
 
-			<PasswordField
+			<TextField
+				id="password"
+				name="password"
+				label={es.auth.fields.password}
+				type="password"
+				required
 				bind:value={password}
 				autocomplete="current-password"
 				error={form?.passwordError}
 			/>
 
-			<a class="forgot" href={resolve('forgot-password')}>Olvidé mi contraseña</a>
-
-			{#if form?.formError}
-				<Field.Error>{form.formError}</Field.Error>
-			{/if}
+			<a class="forgot" href={resolve('forgot-password')}>{es.auth.login.forgot}</a>
 		</AuthForm>
 	</AuthPage>
 {/if}

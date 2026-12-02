@@ -7,21 +7,10 @@ import {
 	planCategoryLimits,
 	spendingPlans
 } from '../db/schema';
-import { exists, inRange, localDate, type Range } from '../db/sql';
+import { inRange, localDate, type Range } from '../db/sql';
 import { canAccessMovement, canAccessOwn, userOwned } from '../access';
 import type { Currency } from '#lib/money.ts';
 import { PLAN_CURRENCY, type PlanSavings } from '#lib/plan.ts';
-import { localDay } from '../month';
-
-/** Whether the user has a spending plan (first-run checklist); legacy USD rows do not count. */
-export function hasAnyPlan(userId: string) {
-	return exists(
-		db
-			.select({ id: spendingPlans.id })
-			.from(spendingPlans)
-			.where(and(canAccessOwn(userId, spendingPlans), eq(spendingPlans.currency, PLAN_CURRENCY)))
-	);
-}
 
 /** The plan is the user's `PLAN_CURRENCY` row; legacy USD rows are never read. */
 export function getPlan(userId: string) {
@@ -31,8 +20,7 @@ export function getPlan(userId: string) {
 			currency: spendingPlans.currency,
 			savings: spendingPlans.savings,
 			savingsPercent: spendingPlans.savingsPercent,
-			month: spendingPlans.month,
-			exchangeRate: spendingPlans.exchangeRate
+			month: spendingPlans.month
 		})
 		.from(spendingPlans)
 		.where(and(canAccessOwn(userId, spendingPlans), eq(spendingPlans.currency, PLAN_CURRENCY)))
@@ -59,16 +47,6 @@ export async function latestTransferRate(userId: string) {
 		.orderBy(desc(movements.occurredAt), desc(movements.createdAt))
 		.limit(1);
 	return row ? { rate: row.rate!, occurredAt: row.occurredAt } : null;
-}
-
-export async function planRate(userId: string) {
-	const [[plan], transfer] = await Promise.all([getPlan(userId), latestTransferRate(userId)]);
-	if (plan?.exchangeRate) return { value: plan.exchangeRate, manual: true, day: null };
-	return {
-		value: transfer?.rate ?? null,
-		manual: false,
-		day: transfer ? localDay(transfer.occurredAt) : null
-	};
 }
 
 export function planLimits(userId: string, planId: string) {
@@ -153,10 +131,7 @@ export function upsertPlan(userId: string, v: PlanSavings & PlanMonth) {
 		.returning({ id: spendingPlans.id });
 }
 
-export function updatePlan(
-	userId: string,
-	patch: Partial<PlanSavings & PlanMonth & { exchangeRate: number | null }>
-) {
+export function updatePlan(userId: string, patch: Partial<PlanSavings & PlanMonth>) {
 	return db
 		.update(spendingPlans)
 		.set({ ...patch, updatedAt: new Date() })

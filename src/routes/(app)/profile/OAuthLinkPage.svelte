@@ -2,102 +2,95 @@
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import StatusPill from '#lib/components/StatusPill.svelte';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import Header from '#lib/components/base/Header.svelte';
+	import Button from '#lib/components/base/Button.svelte';
+	import SourceLogo from '#lib/components/links/SourceLogo.svelte';
+	import SourceStatus from '#lib/components/links/SourceStatus.svelte';
+	import { es } from '#lib/copy/es.ts';
 
-	// The page of one OAuth link (Gmail, Mercado Pago): notices, the intro / reconnect / linked states and
-	// Desvincular. The provider's own copy comes in as snippets.
+	// The page of one OAuth link (Gmail, Mercado Pago): notices, the unlinked / linked / reconnect states
+	// and Desvincular. The provider's own copy comes in as props and snippets.
 	let {
+		source,
 		name,
 		data,
-		introTitle,
-		intro,
-		reconnect,
-		linkedTitle,
+		tagline,
+		detail,
+		connectNote,
+		disconnectNote,
 		linked,
-		children,
-		disconnectNote
+		children
 	}: {
+		source: 'mp' | 'gmail';
 		/** The provider as the copy names it: "Gmail", "Mercado Pago". */
 		name: string;
-		data: { flash: string | null; linked: boolean; connection: { needsReconnect: boolean } | null };
-		introTitle: string;
-		intro: Snippet;
-		reconnect: Snippet;
-		/** When set, the linked state is a card with this heading around `linked`. */
-		linkedTitle?: string;
-		linked: Snippet;
-		/** Below the state, whether linked or not. */
+		data: { flash: string | null; connection: { needsReconnect: boolean } | null };
+		/** One line under the name while nothing is connected. */
+		tagline: string;
+		/** Under the name once connected (the Gmail address). */
+		detail?: string;
+		/** A muted line under Vincular. */
+		connectNote?: string;
+		disconnectNote: string;
+		/** The linked state's settings; not shown while the link needs reconnecting. */
+		linked?: Snippet;
+		/** Below, whenever connected. */
 		children?: Snippet;
-		disconnectNote: Snippet;
 	} = $props();
+
+	const needsReconnect = $derived(!!data.connection?.needsReconnect);
 </script>
 
 <svelte:head>
-	<title>{name} · Gastar</title>
+	<title>{es.ui.docTitle(name)}</title>
 </svelte:head>
 
-<PageHeader
+<Header
 	title={name}
-	back={{
-		href: resolve('profile/vinculaciones'),
-		label: 'Volver a Vinculaciones',
-		text: 'Vinculaciones'
-	}}
+	back={{ href: resolve('profile/vinculaciones'), label: es.profile.links.backToLinks }}
 />
 
 <div class="page">
-	{#if data.flash}<Card.Root size="sm" class="flash bad" role="alert"
-			><Card.Content>{data.flash}</Card.Content></Card.Root
-		>{/if}
-	{#if data.linked}<Card.Root size="sm" class="flash" role="status"
-			><Card.Content>{name} vinculado.</Card.Content></Card.Root
-		>{/if}
+	{#if data.flash}<p class="flash" role="alert">{data.flash}</p>{/if}
 
-	<!-- One state card; `ok` shows the heading as a green status pill (the linked state). -->
-	{#snippet state(title: string, content: Snippet, action?: string, ok = false)}
-		<section aria-labelledby="intro">
-			<Card.Root>
-				<Card.Content class="state">
-					<h2 id="intro" class:pill={ok}>
-						{#if ok}<StatusPill tone="ok" label={title} />{:else}{title}{/if}
-					</h2>
-					{@render content()}
-					{#if action}
-						<form method="POST" action="?/connect">
-							<Button type="submit" class="w-full">{action}</Button>
-						</form>
-					{/if}
-				</Card.Content>
-			</Card.Root>
-		</section>
-	{/snippet}
-
-	{#if !data.connection}
-		{@render state(introTitle, intro, `Vincular ${name}`)}
-	{:else if data.connection.needsReconnect}
-		{@render state('Hay que volver a vincular', reconnect, 'Reconectar')}
-	{:else if linkedTitle}
-		{@render state(linkedTitle, linked, undefined, true)}
-	{:else}
-		{@render linked()}
-	{/if}
-
-	{@render children?.()}
+	<div class="intro">
+		<SourceLogo {source} size="hero" />
+		<p class="name" aria-hidden="true">{name}</p>
+		{#if !data.connection}
+			<p class="muted">{tagline}</p>
+		{:else}
+			{#if detail}<p class="muted detail">{detail}</p>{/if}
+			<SourceStatus state={needsReconnect ? 'reconnect' : 'linked'} />
+		{/if}
+	</div>
 
 	{#if data.connection}
-		<ConfirmDialog
-			triggerLabel="Desvincular"
-			triggerClass="w-full"
-			title="¿Desvincular {name}?"
-			confirmLabel="Desvincular"
-			action="?/disconnect"
-		>
-			{@render disconnectNote()}
-		</ConfirmDialog>
+		{#if !needsReconnect}{@render linked?.()}{/if}
+		{@render children?.()}
 	{/if}
+
+	<div class="actions">
+		{#if !data.connection || needsReconnect}
+			<form method="POST" action="?/connect">
+				<Button type="submit" class="w-full">
+					{needsReconnect ? es.profile.linkAction.reconnect : es.profile.linkAction.connect}
+				</Button>
+			</form>
+			{#if !data.connection && connectNote}<p class="muted note">{connectNote}</p>{/if}
+		{/if}
+		{#if data.connection}
+			<ConfirmDialog
+				triggerLabel={es.profile.linkAction.disconnect}
+				triggerVariant="destructive"
+				triggerClass="w-full"
+				title={es.profile.linkAction.disconnectTitle(name)}
+				confirmLabel={es.profile.linkAction.disconnect}
+				action="?/disconnect"
+			>
+				{disconnectNote}
+			</ConfirmDialog>
+		{/if}
+	</div>
 </div>
 
 <style>
@@ -108,43 +101,42 @@
 		padding-top: var(--space-1);
 	}
 
-	.page :global(.state) {
+	.flash {
+		margin: 0;
+		color: var(--negative);
+	}
+
+	.intro {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--space-2);
+		text-align: center;
+	}
+
+	.name {
+		margin: 0;
+		font-size: var(--font-size-xl);
+		font-weight: 600;
+	}
+
+	.muted {
+		margin: 0;
+		color: var(--text-muted);
+	}
+
+	.detail {
+		overflow-wrap: anywhere;
+	}
+
+	.actions {
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-3);
 	}
 
-	.page :global(.state h2) {
-		margin: 0;
-		font-size: var(--font-size-lg);
-		font-weight: 600;
-	}
-
-	.pill {
-		display: flex;
-	}
-
-	/* The paragraphs come from the provider's snippets, so they carry the page's scope, not this one's. */
-	.page :global(.state p) {
-		margin: 0;
-		color: var(--text-muted);
-	}
-
-	.page :global(.state p.email) {
-		overflow-wrap: anywhere;
-		color: var(--text);
-		font-weight: 500;
-	}
-
-	.page :global(.state form) {
-		padding-top: var(--space-2);
-	}
-
-	.page :global(.flash) {
-		font-size: var(--font-size-base);
-	}
-
-	.page :global(.flash.bad) {
-		color: var(--negative);
+	.note {
+		font-size: var(--font-size-sm);
+		text-align: center;
 	}
 </style>

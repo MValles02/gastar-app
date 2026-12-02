@@ -7,12 +7,15 @@ import {
 	fillSavings,
 	findMovements,
 	foreignIds,
+	idByName,
 	limitsRegion,
 	linkId,
 	login,
 	pick,
 	post,
+	postAction,
 	postDelete,
+	SEED_EMAIL,
 	signUpVerified,
 	todayInAppTz,
 	gotoHydrated
@@ -37,7 +40,12 @@ test.beforeAll(async ({ browser, baseURL }) => {
 			createVia(page, baseURL!, path, form);
 		const usd = await createAccount(page, baseURL!, 'Otra cuenta', 'USD', '500');
 		const ars = await createAccount(page, baseURL!, 'Otra cuenta pesos', 'ARS', '500');
-		const category = await create('/categories/new', { name: 'Ajena', color: 'blue', kind: '' });
+		const category = await create('/categories/new', {
+			name: 'Ajena',
+			color: 'blue',
+			icon: 'tag',
+			kind: ''
+		});
 		await create('/plan/recurring/new', {
 			type: 'outcome',
 			description: 'Regla ajena',
@@ -95,9 +103,9 @@ async function withOutcome(
 	try {
 		await fillMovement(page, {
 			type: 'Gasto',
-			// The 1st of the Buenos Aires month: still this month, but not the newest movement, so specs
-			// that open "the first outcome" in parallel never pick (and lose) this transient one.
-			date: `${todayInAppTz().slice(0, 8)}01`,
+			// No date: the form defaults to today, which is always this month. The caller runs as this
+			// file's own user, so no parallel spec can pick this transient movement. (Picking the 1st
+			// broke on the 1st: the calendar deselects an already-selected day and the drawer stays open.)
 			amount: o.amount,
 			description,
 			account: o.account,
@@ -119,18 +127,17 @@ async function withOutcome(
 async function figures(page: Page) {
 	// Server-rendered, so no hydration wait: keeps the window in which a transient movement exists short.
 	await page.goto('/plan');
-	const dl = page.locator('dl.figures');
-	const terms = await dl.locator('dt').allInnerTexts();
-	const values = await dl.locator('dd').allInnerTexts();
 	const out: Record<string, number> = {};
 	// Savings, pending fixed payments and spent show a minus; the equation uses their magnitudes.
-	terms.forEach(
-		(t, i) => (out[t.replace(/\s*›$/, '').trim()] = Number(values[i].replace(/\D/g, '')))
-	);
+	for (const tile of await page.locator('.figures .tile').all()) {
+		const label = ((await tile.locator('p').first().textContent()) ?? '').trim();
+		const amount = tile.locator('.amount');
+		if (await amount.count()) out[label] = Number((await amount.innerText()).replace(/\D/g, ''));
+	}
 	// Disponible is the hero amount of the summary card (signed).
 	const hero = await page
 		.getByRole('region', { name: /^Disponible$/ })
-		.locator('.hero-amount')
+		.locator(".amount[data-size='hero']")
 		.innerText();
 	out['Disponible'] = Number(hero.replace(/\D/g, '')) * (/[-−]/.test(hero) ? -1 : 1);
 	return out;
@@ -184,13 +191,14 @@ test("another user's category and rule never leak or get written", async ({
 	await expect(dialog.getByText('Servicios', { exact: true })).toBeVisible();
 	await expect(dialog.getByText('Ajena')).toHaveCount(0);
 
-	const res = await post(page, baseURL!, '/plan/limits/new', {
+	const res = await postAction(page, baseURL!, '/plan/limits/new', {
 		categoryId: category,
 		amount: '5',
 		currency: 'ARS'
 	});
-	expect(res.status()).toBe(400);
-	expect(await res.text()).toContain(NOT_OFFERED);
+	const body = await res.json();
+	expect(body.status).toBe(400);
+	expect(body.data).toContain(NOT_OFFERED);
 	expect((await page.goto(`/plan/limits/${category}`))!.status()).toBe(404);
 	expect((await post(page, baseURL!, `/plan/limits/${category}?/delete`, {})).status()).toBe(404);
 
@@ -206,13 +214,14 @@ test("another user's category and rule never leak or get written", async ({
 		const other = await context.newPage();
 		await context.addCookies(cookies);
 		const before = await limitHrefs(other);
-		const attach = await post(other, baseURL!, '/plan/limits/new', {
+		const attach = await postAction(other, baseURL!, '/plan/limits/new', {
 			categoryId: superId,
 			amount: '5',
 			currency: 'ARS'
 		});
-		expect(attach.status()).toBe(400);
-		expect(await attach.text()).toContain(NOT_OFFERED);
+		const attachBody = await attach.json();
+		expect(attachBody.status).toBe(400);
+		expect(attachBody.data).toContain(NOT_OFFERED);
 		expect((await other.goto(`/plan/limits/${superId}`))!.status()).toBe(404);
 		expect(await limitHrefs(other)).toEqual(before);
 		await expect(limitsRegion(other)).not.toContainText('Supermercado');
@@ -228,17 +237,20 @@ test('deleting a category removes its limit', async ({ page, baseURL }) => {
 	await deleteCategories(page, baseURL!, name);
 	let categoryPath = '';
 	try {
-		await page.goto('/categories/new');
+		await gotoHydrated(page, '/categories/new');
 		await page.getByLabel('Nombre').fill(name);
 		await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-		await expect(page).toHaveURL(/\/categories\/[0-9a-f-]{36}$/);
-		categoryPath = new URL(page.url()).pathname;
-		const id = categoryPath.split('/').pop()!;
+		// Saving closes the drawer: still on the list.
+		await expect(page.getByRole('dialog')).toBeHidden();
+		await expect(page).toHaveURL(/\/categories$/);
+		const id = await idByName('categories', SEED_EMAIL, name);
+		categoryPath = `/categories/${id}`;
 
-		await page.goto('/plan/limits/new');
+		await gotoHydrated(page, '/plan/limits/new');
 		await pick(page, 'Categoría', name);
 		await page.locator('input[name="amount"]').fill('5.000');
 		await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+		await expect(page.getByRole('dialog')).toBeHidden();
 		await expect(page).toHaveURL(/\/plan$/);
 		const limits = limitsRegion(page);
 		await expect(limits).toContainText(name);
@@ -247,9 +259,10 @@ test('deleting a category removes its limit', async ({ page, baseURL }) => {
 			/de \$\s?5\.000$/
 		);
 
-		await page.goto(categoryPath);
+		await gotoHydrated(page, categoryPath);
 		await page.getByRole('button', { name: 'Eliminar' }).click();
 		await page.getByRole('alertdialog').getByRole('button', { name: 'Eliminar' }).click();
+		await expect(page.getByRole('dialog')).toBeHidden();
 		await expect(page).toHaveURL(/\/categories$/);
 		categoryPath = '';
 
@@ -286,43 +299,22 @@ test.describe('as another user', () => {
 		await page.context().addCookies(cookies);
 	});
 
-	test('the plan counts USD in pesos at the last purchase rate; a manual rate overrides it', async ({
-		page,
-		baseURL
-	}) => {
+	test('the plan counts USD in pesos at the last purchase rate', async ({ page, baseURL }) => {
 		const ruleRow = page.locator('.rule', { hasText: 'Regla ajena' });
-		try {
-			await page.goto('/plan');
-			await expect(ruleRow).toContainText('≈ $50.000');
+		await page.goto('/plan');
+		await expect(ruleRow).toContainText('≈ $50.000');
 
-			const before = await figures(page);
-			await withOutcome(
-				page,
-				baseURL!,
-				{ amount: '10,00', account: 'Otra cuenta', currency: 'USD' },
-				async () => {
-					const after = await figures(page);
-					expect(after['Disponible']).toBe(before['Disponible'] - 10_000);
-					expect(after['Gastado']).toBe(before['Gastado'] + 10_000);
-				}
-			);
-
-			await gotoHydrated(page, '/plan');
-			await page.getByRole('link', { name: /^Cotización:/ }).click();
-			const drawer = page.getByRole('dialog', { name: 'Cotización del plan' });
-			await drawer.getByLabel('Monto').fill('1.200');
-			await drawer.getByRole('button', { name: 'Guardar', exact: true }).click();
-			await expect(ruleRow).toContainText('≈ $60.000');
-
-			await page.getByRole('link', { name: /^Cotización:/ }).click();
-			await page
-				.getByRole('dialog', { name: 'Cotización del plan' })
-				.getByRole('button', { name: 'Usar la última compra' })
-				.click();
-			await expect(ruleRow).toContainText('≈ $50.000');
-		} finally {
-			await post(page, baseURL!, '/plan/rate?/auto', {});
-		}
+		const before = await figures(page);
+		await withOutcome(
+			page,
+			baseURL!,
+			{ amount: '10,00', account: 'Otra cuenta', currency: 'USD' },
+			async () => {
+				const after = await figures(page);
+				expect(after['Disponible']).toBe(before['Disponible'] - 10_000);
+				expect(after['Gastado']).toBe(before['Gastado'] + 10_000);
+			}
+		);
 	});
 
 	test('paying a fixed payment moves it from Pendientes to Gastado; paying more lowers Disponible', async ({

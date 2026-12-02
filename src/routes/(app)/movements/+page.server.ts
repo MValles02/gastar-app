@@ -8,8 +8,9 @@ import {
 	filterCurrency,
 	movementQueryFromUrl
 } from '#lib/server/movements/filters.ts';
-import { daySpend, listMovements } from '#lib/server/movements/queries.ts';
+import { dayNet, listMovements } from '#lib/server/movements/queries.ts';
 import { CURRENCIES } from '#lib/money.ts';
+import { es } from '#lib/copy/es.ts';
 import { accountItem, categoryItem } from '#lib/server/movements/pickers.ts';
 import { requireUser } from '#lib/server/guards.ts';
 
@@ -34,14 +35,17 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	// Rows are newest first: the page spans the last day to the first. Totals cover every page.
 	const days = months.flatMap((mo) => mo.days);
 	if (days.length) {
-		const spend = await daySpend(userId, query, days.at(-1)!.day, days[0].day);
-		for (const g of days)
-			g.spend = CURRENCIES.flatMap((currency) => {
-				const cents = spend
-					.filter((s) => s.day === g.day && s.currency === currency)
-					.reduce((a, s) => a + s.amount, 0);
+		const net = await dayNet(userId, query, days.at(-1)!.day, days[0].day);
+		for (const g of days) {
+			g.net = CURRENCIES.flatMap((currency) => {
+				const cents = net
+					.filter((n) => n.day === g.day && n.currency === currency)
+					.reduce((a, n) => a + n.income - n.outcome, 0);
 				return cents ? [{ cents, currency }] : [];
 			});
+			// A day with no net (transfers only) shows one neutral 0 in its first row's currency.
+			if (!g.net.length) g.net = [{ cents: 0, currency: g.items[0].currency }];
+		}
 	}
 
 	return {
@@ -52,11 +56,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		months,
 		summary,
 		accounts: [
-			{ id: '', name: 'Todas', icon: 'accounts' as const, color: null },
+			{ id: '', name: es.movements.all, icon: 'accounts' as const, color: null },
 			...accountRows.map(accountItem)
 		],
 		categories: [
-			{ id: '', name: 'Todas', icon: 'categories' as const, color: null },
+			{ id: '', name: es.movements.all, icon: 'categories' as const, color: null },
 			...categoryRows.map(categoryItem)
 		],
 		page,

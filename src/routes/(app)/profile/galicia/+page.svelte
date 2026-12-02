@@ -1,16 +1,18 @@
 <script lang="ts">
+	import Group from '#lib/components/base/Group.svelte';
 	import { resolve } from '$app/paths';
+	import { openShallow } from '#lib/open-shallow.ts';
 	import { enhance } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 	import { autosave, submitAction } from '#lib/autosave.ts';
-	import IconBadge from '#lib/components/IconBadge.svelte';
-	import ListCard from '#lib/components/ListCard.svelte';
-	import * as Card from '#lib/components/ui/card/index.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import SourceLogo from '#lib/components/links/SourceLogo.svelte';
 	import OptionPicker from '#lib/components/pickers/OptionPicker.svelte';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import type { Currency } from '#lib/money.ts';
+	import Header from '#lib/components/base/Header.svelte';
+	import Button from '#lib/components/base/Button.svelte';
+	import { es } from '#lib/copy/es.ts';
+	import { CURRENCY_NAME, type Currency } from '#lib/money.ts';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -21,7 +23,10 @@
 	let uploading = $state(false);
 	let fileName = $state('');
 
-	const ERROR = { ARS: 'Elegí una cuenta en pesos.', USD: 'Elegí una cuenta en dólares.' };
+	const ERROR = {
+		ARS: es.imports.accountIn(CURRENCY_NAME.ARS),
+		USD: es.imports.accountIn(CURRENCY_NAME.USD)
+	};
 
 	async function save(currency: Currency, next: string) {
 		const previous = ids[currency];
@@ -33,7 +38,7 @@
 			const r = await submitAction('?/account', { currency, accountId: next });
 			if (r.type === 'success') {
 				apply({ accountId: next });
-				toast.success('Cuenta guardada.');
+				toast.success(es.profile.accountSaved);
 				await refreshAll();
 			} else errors[currency] = ERROR[currency];
 			return;
@@ -49,71 +54,77 @@
 </script>
 
 <svelte:head>
-	<title>Banco Galicia · Gastar</title>
+	<title>{es.ui.docTitle(es.profile.sources.galicia)}</title>
 </svelte:head>
 
-<PageHeader
-	title="Banco Galicia"
-	back={{
-		href: resolve('profile/vinculaciones'),
-		label: 'Volver a Vinculaciones',
-		text: 'Vinculaciones'
-	}}
+<Header
+	title={es.profile.sources.galicia}
+	back={{ href: resolve('profile/vinculaciones'), label: es.profile.links.backToLinks }}
 />
 
 <div class="page">
-	<p class="lead">
-		Subí el resumen de tu tarjeta Visa o Mastercard. Cada consumo entra como un movimiento de tu
-		cuenta para revisar; los impuestos, en uno solo.
-	</p>
+	<div class="intro">
+		<SourceLogo source="galicia" size="hero" />
+		<p class="name" aria-hidden="true">{es.profile.sources.galicia}</p>
+		<p class="muted">{es.profile.galicia.tagline}</p>
+	</div>
 
-	<ListCard aria-label="Cuentas">
-		<div role="listitem">
+	<Group>
+		<li role="listitem">
 			<form method="POST" action="?/account">
 				<input type="hidden" name="currency" value="ARS" />
 				<OptionPicker
 					name="accountId"
-					legend="Pesos"
-					title="Cuenta de los consumos en pesos"
+					legend={es.accounts.currency.ARS}
+					title={es.profile.galicia.arsTitle}
 					items={data.arsAccounts}
 					bind:value={() => ids.ARS, (v) => void save('ARS', v)}
-					placeholder="Elegir"
+					placeholder={es.profile.pick}
 					error={errors.ARS}
 					errorId="ars-error"
 				>
 					{#snippet empty()}
 						<p class="hint">
-							Necesitás una cuenta en pesos. <a href={resolve('accounts/new')}>Crear cuenta</a>
+							{es.profile.needArs}
+							<a
+								href={resolve('accounts/new')}
+								onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
+								>{es.accounts.create}</a
+							>
 						</p>
 					{/snippet}
 				</OptionPicker>
-				<noscript><Button type="submit" variant="outline">Guardar</Button></noscript>
+				<noscript><Button type="submit" variant="outline">{es.ui.save}</Button></noscript>
 			</form>
-		</div>
-		<div role="listitem">
+		</li>
+		<li role="listitem">
 			<form method="POST" action="?/account">
 				<input type="hidden" name="currency" value="USD" />
 				<OptionPicker
 					name="accountId"
-					legend="Dólares"
-					title="Cuenta de los consumos en dólares"
+					legend={es.accounts.currency.USD}
+					title={es.profile.galicia.usdTitle}
 					items={data.usdAccounts}
 					bind:value={() => ids.USD, (v) => void save('USD', v)}
-					placeholder="Opcional"
+					placeholder={es.profile.optional}
 					error={errors.USD}
 					errorId="usd-error"
 				>
 					{#snippet empty()}
 						<p class="hint">
-							No tenés cuentas en dólares. <a href={resolve('accounts/new')}>Crear cuenta</a>
+							{es.profile.noUsd}
+							<a
+								href={resolve('accounts/new')}
+								onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
+								>{es.accounts.create}</a
+							>
 						</p>
 					{/snippet}
 				</OptionPicker>
-				<noscript><Button type="submit" variant="outline">Guardar</Button></noscript>
+				<noscript><Button type="submit" variant="outline">{es.ui.save}</Button></noscript>
 			</form>
-		</div>
-	</ListCard>
-	<p class="hint">Solo hace falta si el resumen tiene consumos en dólares.</p>
+		</li>
+	</Group>
 
 	<form
 		class="upload"
@@ -128,30 +139,23 @@
 			};
 		}}
 	>
-		<Card.Root class="py-0">
-			<label class="file" class:chosen={!!fileName}>
-				<IconBadge icon="file-up" color={null} neutral size="2.25rem" />
-				<span class="name">{fileName || 'Elegir el PDF del resumen'}</span>
-				<input
-					type="file"
-					name="statement"
-					accept="application/pdf,.pdf"
-					required
-					aria-describedby={form?.upload ? 'upload-error' : undefined}
-					onchange={(e) => (fileName = e.currentTarget.files?.[0]?.name ?? '')}
-				/>
-			</label>
-		</Card.Root>
+		<label class="file" class:chosen={!!fileName}>
+			<Icon name="file-up" />
+			<span class="file-name">{fileName || es.profile.galicia.choosePdf}</span>
+			<input
+				type="file"
+				name="statement"
+				accept="application/pdf,.pdf"
+				required
+				aria-describedby={form?.upload ? 'upload-error' : undefined}
+				onchange={(e) => (fileName = e.currentTarget.files?.[0]?.name ?? '')}
+			/>
+		</label>
 		{#if form?.upload}<p id="upload-error" class="error" role="alert">{form.upload}</p>{/if}
 		<Button type="submit" class="w-full" disabled={!ids.ARS || uploading}>
-			{uploading ? 'Importando…' : 'Subir resumen'}
+			{uploading ? es.profile.galicia.uploading : es.profile.galicia.upload}
 		</Button>
-		{#if !ids.ARS}<p class="hint">Elegí primero la cuenta en pesos.</p>{/if}
 	</form>
-	<p class="hint">
-		Leemos el PDF y lo descartamos: no se guarda. Si subís el mismo resumen dos veces, no se duplica
-		nada.
-	</p>
 </div>
 
 <style>
@@ -162,13 +166,27 @@
 		padding-top: var(--space-1);
 	}
 
-	.lead,
+	.intro {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--space-2);
+		text-align: center;
+	}
+
+	.name {
+		margin: 0;
+		font-size: var(--font-size-xl);
+		font-weight: 600;
+	}
+
+	.muted,
 	.hint,
 	.error {
 		margin: 0;
 	}
 
-	.lead {
+	.muted {
 		color: var(--text-muted);
 	}
 
@@ -182,18 +200,20 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-3);
-		margin-top: var(--space-2);
 	}
 
-	/* The native input covers the whole card row: tapping anywhere opens the file chooser. */
+	/* The native input covers the whole zone: tapping anywhere opens the file chooser. */
 	.file {
 		position: relative;
 		display: flex;
 		flex-direction: row;
 		align-items: center;
+		justify-content: center;
 		gap: var(--space-3);
-		min-height: 3.5rem;
+		min-height: var(--size-hero);
 		padding: var(--space-3) var(--space-4);
+		border: 1px dashed var(--border-strong);
+		border-radius: var(--radius-card);
 		color: var(--text-muted);
 		cursor: pointer;
 	}
@@ -202,7 +222,7 @@
 		color: var(--text);
 	}
 
-	.name {
+	.file-name {
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -218,8 +238,7 @@
 
 	.file:focus-within {
 		outline: 2px solid var(--primary);
-		outline-offset: -2px;
-		border-radius: var(--radius-card);
+		outline-offset: 2px;
 	}
 
 	.error {

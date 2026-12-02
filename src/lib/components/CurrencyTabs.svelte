@@ -2,12 +2,14 @@
 	import { CURRENCIES, CURRENCY_OPTIONS, type Currency } from '#lib/money.ts';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import { es } from '#lib/copy/es.ts';
 	import { replaceGoto } from '#lib/nav-stack.svelte.ts';
-	import SegmentedControl from './SegmentedControl.svelte';
+	import Segmented from '#lib/components/base/Segmented.svelte';
 
 	/**
 	 * ARS | USD switch saved in the `currency` cookie. Default: a radiogroup labelled ARS / USD (Plan,
-	 * Reportes). `pills`: two toggle buttons labelled Pesos / Dólares (Inicio).
+	 * Reportes). `pills`: two toggle buttons labelled Pesos / Dólares. `text`: two plain ARS / USD toggle
+	 * buttons, the active one underlined (Inicio).
 	 */
 	let {
 		value,
@@ -15,7 +17,7 @@
 		tone = 'default'
 	}: {
 		value: Currency;
-		variant?: 'segmented' | 'pills';
+		variant?: 'segmented' | 'pills' | 'text';
 		/** `primary`: pills drawn on a primary band (Inicio); Reportes keeps the default. */
 		tone?: 'default' | 'primary';
 	} = $props();
@@ -31,7 +33,8 @@
 	method="POST"
 	action="/currency"
 	class="currency-tabs"
-	class:pills={variant === 'pills'}
+	class:pills={variant !== 'segmented'}
+	class:text={variant === 'text'}
 	class:on-primary={tone === 'primary'}
 	bind:this={form}
 	use:enhance={() => {
@@ -47,7 +50,7 @@
 					reset: false
 				});
 				form
-					.querySelector<HTMLElement>('[role="radio"][aria-checked="true"], [aria-pressed="true"]')
+					?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"], [aria-pressed="true"]')
 					?.focus();
 			} else {
 				await update({ reset: false });
@@ -56,17 +59,17 @@
 	}}
 >
 	<input type="hidden" name="redirectTo" value={page.url.pathname + page.url.search} />
-	{#if variant === 'pills'}
-		<div role="group" aria-label="Moneda" class="pill-group">
-			{#each pills as p (p.value)}
+	{#if variant !== 'segmented'}
+		<div role="group" aria-label={es.ui.currency} class="pill-group">
+			{#each variant === 'text' ? options : pills as p (p.value)}
 				<button type="submit" name="currency" value={p.value} aria-pressed={value === p.value}>
 					<span class="pill">{p.label}</span>
 				</button>
 			{/each}
 		</div>
 	{:else}
-		<span id="currency-tabs-label" class="visually-hidden">Moneda</span>
-		<SegmentedControl
+		<span id="currency-tabs-label" class="visually-hidden">{es.ui.currency}</span>
+		<Segmented
 			name="currency"
 			{options}
 			bind:value={selected}
@@ -127,6 +130,20 @@
 		background: var(--text);
 		color: var(--background);
 		box-shadow: none;
+	}
+
+	/* Text variant: no pill, the active option is underlined in --primary. */
+	.text .pill {
+		height: auto;
+		padding: var(--space-1) var(--space-1);
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	.text [aria-pressed='true'] .pill {
+		background: none;
+		color: var(--text);
+		box-shadow: inset 0 calc(var(--space-1) / -2) 0 var(--primary);
 	}
 
 	.on-primary .pill {

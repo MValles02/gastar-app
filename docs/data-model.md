@@ -33,8 +33,8 @@ ARS → USD: dest_cents = round_half_up(amount_cents × 100 / rate_hundredths)
 | `name` | text | |
 | `currency` | enum('ARS','USD') | |
 | `initial_balance` | bigint | minor units; may be negative |
-| `icon` | text | |
-| `color` | text | |
+| `icon` | text, nullable until phase 9 | |
+| `color` | text, nullable until phase 9 | |
 | `archived_at` | timestamptz, nullable | null = active |
 | `created_at` | timestamptz | |
 | `updated_at` | timestamptz | |
@@ -48,13 +48,16 @@ Constraints: currency is immutable once the account has ≥1 movement (app-level
 | `id` | pk | |
 | `user_id` | fk → `user.id` | |
 | `name` | text | |
-| `color` | text | |
+| `icon` | text, nullable until phase 9 | key from `CATEGORY_ICONS` |
+| `color` | text, nullable until phase 9 | |
 | `kind` | enum('income','outcome','transfer'), nullable | null = both; never `transfer` (CHECK `categories_kind_check`) |
 | `archived_at` | timestamptz, nullable | null = active |
 | `created_at` | timestamptz | |
 | `updated_at` | timestamptz | |
 
 Constraints: `UNIQUE (user_id, name)`.
+
+Icon and colour (categories and accounts) are always set by the app on create and update, but stay nullable until redesign phase 9 adds `NOT NULL` (expand/contract). Migration `0035_backfill_icon_color` fills blank (null, empty or whitespace) values and never changes non-blank ones: a category looks its normalised name (lowercase, trimmed, accents stripped) up in a catalogue of common names for icon and colour, else icon `tag`; a missing colour is picked deterministically from the id (md5 into the 16 swatches); an account gets icon `dollar` (USD) or `wallet` (ARS) and an id-derived colour. Deploys are start-first, so during that window the previous release can still insert a null icon: phase 9 must re-run the same backfill right before adding `NOT NULL`, and `categoryLook()` keeps its fallback.
 
 ### `movements`
 
@@ -139,7 +142,7 @@ One plan per user, in ARS: "the plan" is the user's row with `currency = 'ARS'`.
 | `savings` | bigint, >= 0, default 0 | minor units |
 | `savings_percent` | integer, nullable, CHECK 0..10000 | percent x 100 (1000 = 10 %); set → savings = `floor(income / 1_000_000 * percent_x100)` whole units, computed at read time from the income; null → the `savings` amount |
 | `month` | varchar(7), nullable | null = every month; `YYYY-MM` = that month only (CHECK) |
-| `exchange_rate` | bigint, nullable, CHECK > 0 | manual plan rate (rate x 100, whole pesos); null = the latest ARS↔USD transfer's rate |
+| `exchange_rate` | bigint, nullable, CHECK > 0 | unused (no longer read or written; the plan uses the latest ARS↔USD transfer's rate) |
 | `created_at` | timestamptz | |
 | `updated_at` | timestamptz | |
 
@@ -354,14 +357,12 @@ A debit card's alerts become items of the source `visa_debit` ("Visa Débito"), 
 
 ### Plan figures (one plan in ARS, per month; computed in `src/lib/server/plan/summary.ts` and `plan/month-plan.ts`)
 
-Figures are in pesos. USD items convert at the plan rate: the manual `spending_plans.exchange_rate` when set, else the latest transfer with an exchange rate and `occurred_at <= now()` (order `occurred_at` desc, `created_at` desc); with no rate, USD items are left out of the totals. Each figure (income, bills, pending bills, spent, variable spent, per-category spending, limits total) is summed per currency first and converted once with `convertAmount` (USD→ARS half up to whole pesos); rows are converted one by one for display only. A limit stays in its own currency: spending in the other currency converts into it. Savings are in ARS; a percentage applies to the total ARS income (USD income converted). Balances and Reportes are never converted.
+Figures are in pesos. USD items convert at the plan rate: the latest transfer with an exchange rate and `occurred_at <= now()` (order `occurred_at` desc, `created_at` desc); with no rate, USD items are left out of the totals. Each figure (income, bills, pending bills, spent, variable spent, per-category spending, limits total) is summed per currency first and converted once with `convertAmount` (USD→ARS half up to whole pesos); rows are converted one by one for display only. A limit stays in its own currency: spending in the other currency converts into it. Savings are in ARS; a percentage applies to the total ARS income (USD income converted). Balances and Reportes are never converted.
 
 ```
 income      = sum(active recurring incomes)
 forSpending = income - sum(active recurring bills) - savings
 available   = forSpending - spent        -- spent: see below
-perDay      = available > 0 ? floor(available / daysLeft / unit) * unit : 0
-              -- daysLeft = clamp(days - elapsed + 1, 1, days); unit = 100 (pesos)
 ```
 
 - An ended installment rule (current month after its `ends_month`) is not active: it counts in no figure and no pending list.

@@ -1,8 +1,7 @@
 <script lang="ts">
+	import Group from '#lib/components/base/Group.svelte';
+	import Row from '#lib/components/base/Row.svelte';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
-	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import { toast } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
@@ -10,34 +9,33 @@
 	import { ALREADY_REVIEWED, cardNetworkName, UNMATCHED_FAILED } from '#lib/imports.ts';
 	import { stripFlags } from '#lib/nav-stack.svelte.ts';
 	import { IMPORT_FLAGS } from '#lib/toast-flags.ts';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import EmptyState from '#lib/components/EmptyState.svelte';
+	import EmptyState from '#lib/components/base/EmptyState.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
-	import ListCard from '#lib/components/ListCard.svelte';
-	import ListRow from '#lib/components/ListRow.svelte';
-	import RowPill from '#lib/components/RowPill.svelte';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import Money from '#lib/components/Money.svelte';
+	import CircleButton from '#lib/components/base/CircleButton.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
+	import Amount from '#lib/components/base/Amount.svelte';
+	import { es } from '#lib/copy/es.ts';
 	import { formatDay } from '#lib/locale.ts';
-	import PageHeader from '#lib/components/PageHeader.svelte';
+	import Header from '#lib/components/base/Header.svelte';
 	import ImportRow from './ImportRow.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
+	const t = es.imports.inbox;
+
 	const DONE_MESSAGES = {
-		approved: 'Movimiento aprobado.',
-		rejected: 'Movimiento descartado.',
+		approved: t.approved,
+		rejected: t.rejected,
 		stale: ALREADY_REVIEWED
 	};
 
 	const bulkMessage = $derived.by(() => {
 		if (!data.bulk) return null;
 		const { approved, skipped } = data.bulk;
-		const head =
-			approved === 1 ? 'Se aprobó 1 movimiento.' : `Se aprobaron ${approved} movimientos.`;
-		if (skipped === 0) return head;
-		return `${head} ${skipped === 1 ? '1 quedó pendiente.' : `${skipped} quedaron pendientes.`}`;
+		const head = t.bulkApproved(approved);
+		return skipped === 0 ? head : `${head} ${t.bulkSkipped(skipped)}`;
 	});
 
 	// Without JavaScript there is no toast: the server-rendered status stands in until hydration.
@@ -73,43 +71,65 @@
 		if (data.running) watched = true;
 	});
 
-	const newLabel = (n: number) =>
-		n === 0 ? 'Sin movimientos nuevos' : n === 1 ? '1 movimiento nuevo' : `${n} movimientos nuevos`;
-
-	const autoLabel = (n: number) =>
-		n === 1 ? '1 aprobado automáticamente' : `${n} aprobados automáticamente`;
-
 	// After a statement upload: "3 movimientos nuevos, 2 aprobados automáticamente."
 	const uploadMessage = $derived(
 		data.upload
-			? `${newLabel(data.upload.created)}${data.upload.auto ? `, ${autoLabel(data.upload.auto)}` : ''}.`
+			? t.uploadMessage(
+					t.newLabel(data.upload.created),
+					data.upload.auto ? t.autoLabel(data.upload.auto) : null
+				)
 			: null
 	);
 
 	const status = $derived(
 		data.needsReconnect
-			? 'Hay que volver a vincular Mercado Pago.'
+			? t.reconnectMp
 			: data.lastError
-				? `No se pudo sincronizar (${data.lastError})`
+				? t.syncFailed(data.lastError)
 				: watched && data.newItems !== null
-					? `Listo. ${newLabel(data.newItems)}${data.autoApproved ? `, ${autoLabel(data.autoApproved)}` : ''}.`
-					: (data.lastRun ?? 'Todavía no se sincronizó')
+					? t.done(
+							t.newLabel(data.newItems),
+							data.autoApproved ? t.autoLabel(data.autoApproved) : null
+						)
+					: (data.lastRun ?? t.neverSynced)
 	);
 
 	// Gmail's failure shows next to Mercado Pago's result, never instead of it.
-	const gmailStatus = $derived(
-		data.gmailError ? `No se pudo sincronizar Gmail (${data.gmailError})` : null
-	);
+	const gmailStatus = $derived(data.gmailError ? t.gmailSyncFailed(data.gmailError) : null);
+
+	// The sync line is Mercado Pago's and Gmail's: without a link only the pending items show.
+	const linked = $derived(data.mpLinked || data.gmailLinked);
+	const unmatchedActions = [
+		{
+			action: 'discardUnmatched',
+			label: t.discard,
+			icon: 'close',
+			done: t.rejected,
+			failed: UNMATCHED_FAILED.discard
+		},
+		{
+			action: 'keepUnmatched',
+			label: t.keep,
+			icon: 'check',
+			done: t.kept,
+			failed: UNMATCHED_FAILED.keep
+		}
+	] as const;
 </script>
 
 <svelte:head>
-	<title>Importados · Gastar</title>
+	<title>{es.ui.docTitle(t.title)}</title>
 </svelte:head>
 
-<PageHeader
-	title="Importados"
-	back={{ href: resolve(''), label: 'Volver al inicio', text: 'Inicio' }}
-/>
+{#snippet sync()}
+	{#if linked && !data.needsReconnect}
+		<form method="POST" action="?/sync" use:enhance>
+			<CircleButton type="submit" icon="refresh" label={t.sync} disabled={data.running} />
+		</form>
+	{/if}
+{/snippet}
+
+<Header title={t.title} back={{ href: resolve(''), label: t.back }} action={sync} />
 
 <div class="page">
 	{#if data.done && !ready.current}<p role="status">{DONE_MESSAGES[data.done]}</p>{/if}
@@ -118,80 +138,52 @@
 			{uploadMessage}
 		</p>{/if}
 
-	<!-- The sync line is Mercado Pago's and Gmail's: without a link only the pending items show. -->
 	{#if data.mpLinked && data.running}
-		<Card.Root
-			role="status"
-			aria-label="Sincronización"
-			class="min-h-14 flex-row items-start gap-3 px-4 py-3"
-		>
-			<LoaderCircle class="spin" aria-hidden="true" />
-			<p class="running">
-				Sincronizando…
-				<span class="detail">Puede tardar unos minutos.</span>
+		<p class="status" role="status">{t.syncing}</p>
+	{:else if linked}
+		<div class="messages">
+			<p class="status" class:error={data.needsReconnect || !!data.lastError} role="status">
+				{status}{#if data.needsReconnect}<a class="reconnect" href={resolve('profile/mercado-pago')}
+						>{t.reconnect}</a
+					>{/if}
 			</p>
-		</Card.Root>
-	{:else if data.mpLinked || data.gmailLinked}
-		<Card.Root
-			aria-label="Sincronización"
-			class="min-h-14 flex-row items-center gap-3 px-4 py-2 [&_svg]:flex-none"
-		>
-			<div class="messages">
-				<p class="status" class:error={data.needsReconnect || !!data.lastError} role="status">
-					{status}
-				</p>
-				{#if gmailStatus}<p class="status error" role="status">{gmailStatus}</p>{/if}
-			</div>
-			{#if data.needsReconnect}
-				<Button
-					href={resolve('profile/mercado-pago')}
-					variant="outline"
-					class="h-10 rounded-full px-4">Reconectar</Button
-				>
-			{:else}
-				<form method="POST" action="?/sync" use:enhance>
-					<Button type="submit" variant="outline" class="h-10 rounded-full px-4">
-						<RefreshCw aria-hidden="true" />Sincronizar
-					</Button>
-				</form>
-			{/if}
-		</Card.Root>
+			{#if gmailStatus}<p class="status error" role="status">{gmailStatus}</p>{/if}
+		</div>
 	{/if}
 
 	{#if data.unknownCards.length > 0}
-		<ListCard aria-label="Tarjetas por definir">
+		<Group aria-label={t.cardsLabel}>
 			{#each data.unknownCards as c (c.network + c.last4)}
-				<ListRow
+				{#snippet pick()}<span class="pick">{t.pickCard}</span>{/snippet}
+				<Row
 					href={resolve(`profile/gmail/cards/${c.slug}`)}
-					lead={{ icon: 'card', color: null }}
-					title="Tarjeta {cardNetworkName(c.network)} ••{c.last4}: elegí qué es"
+					glyph={{ icon: 'card', tone: 'warning' }}
+					title={t.cardTitle(cardNetworkName(c.network), c.last4)}
+					trailing={pick}
 					chevron
 				/>
 			{/each}
-		</ListCard>
+		</Group>
 	{/if}
 
 	{#if data.unmatched.length > 0}
 		<section aria-labelledby="unmatched-title">
-			<h2 id="unmatched-title">No apareció en el resumen</h2>
-			<ListCard>
+			<SectionLabel id="unmatched-title" text={t.unmatched} />
+			<Group>
 				{#each data.unmatched as item (item.id)}
-					{#snippet meta()}
-						{formatDay(item.day)} ·
-						<Money cents={item.amount} currency={item.currency} tone="flow" direction="outcome" />
+					{#snippet value()}
+						<Amount cents={item.amount} currency={item.currency} tone="expense" />
 					{/snippet}
 					{#snippet choices()}
 						<span class="choices">
-							{#each [{ action: 'discardUnmatched', label: 'Descartar', failed: UNMATCHED_FAILED.discard }, { action: 'keepUnmatched', label: 'Dejar', failed: UNMATCHED_FAILED.keep }] as a (a.action)}
+							{#each unmatchedActions as a (a.action)}
 								<form
 									method="POST"
 									action="?/{a.action}"
 									use:enhance={() =>
 										async ({ result, update }) => {
 											if (result.type === 'success') {
-												toast.success(
-													a.action === 'discardUnmatched' ? 'Movimiento descartado.' : 'Listo.'
-												);
+												toast.success(a.done);
 											} else if (result.type === 'failure') {
 												toast.error(
 													(result.data as { message?: string } | undefined)?.message ?? a.failed
@@ -203,57 +195,58 @@
 										}}
 								>
 									<input type="hidden" name="id" value={item.id} />
-									<RowPill label={a.label} />
+									<CircleButton type="submit" icon={a.icon} label={a.label} />
 								</form>
 							{/each}
 						</span>
 					{/snippet}
-					<ListRow title={item.title} {meta} action={choices} />
+					<Row
+						title={item.title}
+						subtitle={formatDay(item.day)}
+						trailing={value}
+						action={choices}
+					/>
 				{/each}
-			</ListCard>
+			</Group>
 		</section>
+	{/if}
+
+	{#if data.groups.length === 0}
+		<EmptyState icon="movements" text={t.empty} />
+	{:else}
+		<div class="groups">
+			{#each data.groups as g (g.day)}
+				<section aria-labelledby="day-{g.day}">
+					<SectionLabel id="day-{g.day}" text={g.heading} />
+					<Group>
+						{#each g.items as item (item.id)}
+							<ImportRow {item} />
+						{/each}
+					</Group>
+				</section>
+			{/each}
+		</div>
 	{/if}
 
 	{#if data.autoCount > 0}
 		<a class="auto" href={resolve('imports/auto')}>
-			<span class="label">{autoLabel(data.autoCount)}</span>
-			<ChevronRight aria-hidden="true" />
+			<span class="label">{t.autoLink(data.autoCount)}</span>
+			<Icon name="chevron-right" size="sm" />
 		</a>
 	{/if}
 
 	{#if data.suggested > 0}
 		<ConfirmDialog
-			triggerLabel={data.suggested === 1
-				? 'Aprobar 1 sugerido'
-				: `Aprobar ${data.suggested} sugeridos`}
+			triggerLabel={t.approveSuggested(data.suggested)}
 			triggerVariant="default"
 			triggerClass="w-full"
-			title={data.suggested === 1
-				? '¿Aprobar 1 movimiento sugerido?'
-				: `¿Aprobar ${data.suggested} movimientos sugeridos?`}
-			confirmLabel="Aprobar"
+			title={t.approveSuggestedTitle(data.suggested)}
+			confirmLabel={t.approve}
 			confirmVariant="default"
 			action="?/approveSuggested"
 		>
-			Se crean con la categoría o cuenta sugerida. Los que no tienen sugerencia quedan para revisar.
+			{t.approveSuggestedBody}
 		</ConfirmDialog>
-	{/if}
-
-	{#if data.groups.length === 0}
-		<EmptyState icon="movements" description="No hay movimientos para revisar." />
-	{:else}
-		<div class="groups">
-			{#each data.groups as g (g.day)}
-				<section aria-labelledby="day-{g.day}">
-					<h2 id="day-{g.day}">{g.heading}</h2>
-					<ListCard>
-						{#each g.items as item (item.id)}
-							<ImportRow {item} />
-						{/each}
-					</ListCard>
-				</section>
-			{/each}
-		</div>
 	{/if}
 </div>
 
@@ -265,52 +258,35 @@
 	}
 
 	.messages {
-		flex: 1;
-		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		padding-inline: var(--space-4);
 	}
 
+	/* One quiet line: muted, red when something failed. */
 	.status {
-		min-width: 0;
 		margin: 0;
+		color: var(--text-muted);
 		font-size: var(--font-size-sm);
-		font-weight: 500;
+	}
+
+	.page > .status {
+		padding-inline: var(--space-4);
 	}
 
 	.status.error {
 		color: var(--negative);
-		font-weight: 400;
-		font-size: var(--font-size-sm);
 	}
 
-	.running {
-		margin: 0;
+	.reconnect {
+		margin-inline-start: var(--space-1);
+		color: var(--link);
 		font-weight: 500;
 	}
 
-	.page :global(.spin) {
-		flex: none;
-		width: 1.25rem;
-		height: 1lh;
-		color: var(--primary);
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.page :global(.spin) {
-			animation: spin 1s linear infinite;
-		}
-	}
-
-	@keyframes spin {
-		to {
-			transform: rotate(1turn);
-		}
-	}
-
-	.detail {
-		display: block;
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-		font-weight: 400;
+	.pick {
+		color: var(--warning);
 	}
 
 	/* A quiet line, not a card: what already counted, one tap away from undoing it. */
@@ -318,9 +294,9 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
-		min-height: 2.75rem;
+		min-height: var(--tap-target);
 		padding-inline: var(--space-4);
-		color: var(--text);
+		color: var(--text-muted);
 		font-size: var(--font-size-sm);
 		font-weight: 500;
 		text-decoration: none;
@@ -330,15 +306,8 @@
 		flex: 1;
 	}
 
-	.auto :global(svg) {
-		flex: none;
-		width: 1rem;
-		height: 1rem;
-		color: var(--text-muted);
-	}
-
 	.auto:focus-visible {
-		outline: 2px solid var(--primary);
+		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 		border-radius: var(--radius-card);
 	}
@@ -353,13 +322,5 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-5);
-	}
-
-	h2 {
-		font-size: var(--font-size-sm);
-		font-weight: 600;
-		color: var(--text-muted);
-		padding-inline: var(--space-4);
-		margin-bottom: var(--space-2);
 	}
 </style>

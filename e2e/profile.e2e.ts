@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { es } from '../src/lib/copy/es';
 import {
 	fillMovement,
 	fillRule,
@@ -56,7 +57,9 @@ test.describe('account changes', () => {
 
 		await stored('Nombre Viejo');
 		await edit('   ');
-		await expect(page.getByRole('alert').filter({ hasText: 'Falta el nombre.' })).toBeVisible();
+		await expect(
+			page.getByRole('alert').filter({ hasText: es.common.fields.nameMissing })
+		).toBeVisible();
 		await stored('Nombre Viejo');
 
 		await edit('  Nombre Nuevo  ');
@@ -78,23 +81,27 @@ test.describe('account changes', () => {
 		await submitLogin(pageB, email, current);
 		await expect(pageB).toHaveURL(/\/$/);
 
-		// The direct URL is the page variant of the drawer: same form and server errors.
-		await page.goto('/profile/password');
+		// The direct URL opens the same drawer over Perfil: same form and server errors.
+		await gotoHydrated(page, '/profile/password');
 		await page.locator('#current-password').fill('incorrecta-123');
 		await page.locator('#new-password').fill(newPassword);
 		await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 		await expect(page.getByText('La contraseña actual no es correcta.')).toBeVisible();
 
+		// Leave through Inicio: a reload of an entry that holds an open drawer drops it (shallow state is not restored).
+		await gotoHydrated(page, '/');
 		await gotoHydrated(page, '/profile');
 		await page.getByRole('link', { name: 'Contraseña' }).click();
-		const drawer = page.getByRole('dialog', { name: 'Cambiar contraseña' });
+		const drawer = page.getByRole('dialog', { name: es.profile.password.title });
 		await expect(page).toHaveURL(/\/profile$/);
 		const save = drawer.getByRole('button', { name: 'Guardar', exact: true });
 
 		await drawer.locator('#current-password').fill(current);
 		await drawer.locator('#new-password').fill('corta');
 		await save.click();
-		await expect(drawer.getByText('Mínimo 8 caracteres.', { exact: true }).first()).toBeVisible();
+		await expect(
+			drawer.getByText(es.common.fields.passwordMin, { exact: true }).first()
+		).toBeVisible();
 
 		await drawer.locator('#new-password').fill(newPassword);
 		await save.click();
@@ -109,7 +116,7 @@ test.describe('account changes', () => {
 
 		await page.context().clearCookies();
 		await submitLogin(page, email, current);
-		await expect(page.getByText('Email o contraseña incorrectos.')).toBeVisible();
+		await expect(page.getByText(es.auth.login.badCredentials)).toBeVisible();
 		await submitLogin(page, email, newPassword);
 		await expect(page).toHaveURL(/\/$/);
 		current = newPassword;
@@ -119,15 +126,17 @@ test.describe('account changes', () => {
 		await signIn(page);
 
 		// Data in every table with a user FK that a fresh user can create cheaply.
-		await page.goto('/accounts/new');
+		await gotoHydrated(page, '/accounts/new');
 		await page.getByLabel('Nombre').fill('Cuenta borrar');
 		await page.getByLabel('Saldo inicial').fill('1.000');
-		await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-		await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]{36}$/);
-		await page.goto('/categories/new');
+		await page.getByRole('button', { name: es.accounts.create, exact: true }).click();
+		await expect(page.getByRole('dialog')).toBeHidden();
+		await expect(page).toHaveURL(/\/accounts$/);
+		await gotoHydrated(page, '/categories/new');
 		await page.locator('input[name="name"]').fill('Categoria borrar');
 		await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-		await expect(page).toHaveURL(/\/categories\/[0-9a-f-]{36}$/);
+		await expect(page.getByRole('dialog')).toBeHidden();
+		await expect(page).toHaveURL(/\/categories$/);
 		await fillMovement(page, {
 			type: 'Gasto',
 			amount: '100',
@@ -145,25 +154,25 @@ test.describe('account changes', () => {
 			category: 'Categoria borrar'
 		});
 		await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+		await expect(page.getByRole('dialog')).toBeHidden();
 		await expect(page).toHaveURL(/\/plan/);
 
 		await gotoHydrated(page, '/profile');
-		await page.getByRole('link', { name: 'Darme de baja' }).click();
-		const drawer = page.getByRole('dialog', { name: '¿Darte de baja?' });
+		await page.getByRole('link', { name: es.profile.delete.action }).click();
+		const drawer = page.getByRole('dialog', { name: es.profile.delete.title });
 		await expect(page).toHaveURL(/\/profile$/);
-		await expect(drawer).toContainText('1 cuenta y 1 movimiento');
 		await drawer.locator('#delete-password').fill('incorrecta-123');
-		await drawer.getByRole('button', { name: 'Darme de baja' }).click();
+		await drawer.getByRole('button', { name: es.profile.delete.action }).click();
 		await expect(drawer.getByText('La contraseña no es correcta.')).toBeVisible();
 
 		await drawer.locator('#delete-password').fill(current);
-		await drawer.getByRole('button', { name: 'Darme de baja' }).click();
+		await drawer.getByRole('button', { name: es.profile.delete.action }).click();
 		await expect(page).toHaveURL(/\/login/);
 
 		await page.goto('/');
 		await expect(page).toHaveURL(/\/login/);
 		await submitLogin(page, email, current);
-		await expect(page.getByText('Email o contraseña incorrectos.')).toBeVisible();
+		await expect(page.getByText(es.auth.login.badCredentials)).toBeVisible();
 
 		// Deleting one user leaves the other users' data intact.
 		await login(page, OTHER_EMAIL);

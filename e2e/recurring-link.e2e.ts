@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { es } from '../src/lib/copy/es';
 import { visaStatement } from './galicia-pdf';
 import {
 	createAccount,
@@ -49,6 +50,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
 	const categoryId = await create('/categories/new', {
 		name: 'Fijos',
 		color: 'green',
+		icon: 'tag',
 		kind: 'outcome'
 	});
 	for (const [description, amount] of [
@@ -96,7 +98,7 @@ test('an imported charge matching a rule by description is linked on approval', 
 
 	// The rule follows the charge (2.500,50 rounds to whole pesos) and remembers what it was.
 	await page.goto('/plan');
-	await rule(page, 'Café Inventado').locator('a[data-slot="item"]').click();
+	await rule(page, 'Café Inventado').getByRole('link').click();
 	await expect(page.getByRole('button', { name: /^Monto:/ })).toContainText('2.501');
 	await expect(page.getByText('Antes $2.000')).toBeVisible();
 
@@ -104,16 +106,17 @@ test('an imported charge matching a rule by description is linked on approval', 
 	for (const href of await findMovements(page, 'CAFE INVENTADO'))
 		await postDelete(page, baseURL!, href);
 	await page.goto('/plan');
-	await rule(page, 'Café Inventado').locator('a[data-slot="item"]').click();
+	await rule(page, 'Café Inventado').getByRole('link').click();
 	await expect(page.getByRole('button', { name: /^Monto:/ })).toContainText('2.000');
 	await expect(page.getByText('Antes $')).toHaveCount(0);
 });
 
-test('Inicio lists an unpaid fixed payment still due until it is paid', async ({ baseURL }) => {
+test('Inicio counts a fixed payment as unpaid until it is paid', async ({ baseURL }) => {
 	const accountId = await createAccount(page, baseURL!, 'Caja vencimientos', 'ARS');
 	const categoryId = await createVia(page, baseURL!, '/categories/new', {
 		name: 'Vencimientos',
 		color: 'green',
+		icon: 'tag',
 		kind: 'outcome'
 	});
 	// Day 31 clamps to the month's last day, so it is always today or later.
@@ -125,10 +128,11 @@ test('Inicio lists an unpaid fixed payment still due until it is paid', async ({
 		accountId,
 		categoryId
 	});
-	const bills = page.getByRole('region', { name: 'Próximos vencimientos' });
+	const bills = (paid: string) =>
+		page.getByRole('link', { name: es.home.billsValue(paid, '$12.500') });
 
 	await gotoHydrated(page, '/');
-	await expect(bills.getByRole('link', { name: /Vence Fin De Mes/ })).toBeVisible();
+	await expect(bills('$0')).toBeVisible();
 
 	// A matching charge links to the rule by description and pays it.
 	const res = await post(page, baseURL!, '/movements/new', {
@@ -141,8 +145,7 @@ test('Inicio lists an unpaid fixed payment still due until it is paid', async ({
 	});
 	expect(res.ok()).toBe(true);
 	await gotoHydrated(page, '/');
-	await expect(bills).toBeVisible();
-	await expect(bills.getByRole('link', { name: /Vence Fin De Mes/ })).toHaveCount(0);
+	await expect(bills('$1.500')).toBeVisible();
 });
 
 test("a remembered explicit link links next month's item with another description", async () => {
@@ -159,13 +162,13 @@ test("a remembered explicit link links next month's item with another descriptio
 	await openItem(page, 'MOVISTAR DA');
 	await pick(page, 'Categoría', 'Fijos');
 	await pick(page, 'Es el pago fijo', 'Teléfono');
-	await page.getByRole('checkbox', { name: 'Recordar para la próxima' }).check();
+	await page.getByRole('switch', { name: es.imports.review.remember('') }).check();
 	await page.getByRole('button', { name: 'Aprobar', exact: true }).click();
 	await expect(page.getByText('Movimiento aprobado.')).toBeVisible();
 
 	// Last month's charge does not pay this month.
 	await page.goto('/plan');
-	await expect(rule(page, 'Teléfono')).toContainText('Pendiente · día 10');
+	await expect(rule(page, 'Teléfono')).not.toContainText(es.plan.recurring.due.outcome(10));
 
 	// This month: same merchant, another code; the upload auto-approves it into the remembered rule.
 	await uploadStatement(
@@ -179,5 +182,5 @@ test("a remembered explicit link links next month's item with another descriptio
 		})
 	);
 	await page.goto('/plan');
-	await expect(rule(page, 'Teléfono')).toContainText('Pagado');
+	await expect(rule(page, 'Teléfono')).toContainText(es.plan.recurring.due.outcome(10));
 });

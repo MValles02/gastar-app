@@ -29,18 +29,6 @@ function originPath(value: unknown, base: URL): string | null {
 	return url.pathname + url.search;
 }
 
-/** The page the new-movement form was opened from, by the Referer (no-JS; the client replaces it with its own). */
-export function refererPath(request: Request, base: URL) {
-	const referer = request.headers.get('referer');
-	if (!referer) return null;
-	try {
-		const url = new URL(referer);
-		return url.origin === base.origin ? originPath(url.pathname + url.search, base) : null;
-	} catch {
-		return null;
-	}
-}
-
 export function newMovementExtras(fd: FormData, values: Record<string, string>) {
 	// Keeps the checkbox state when the form is shown again with errors.
 	if (fd.get('repeat') === 'on') values.repeat = 'on';

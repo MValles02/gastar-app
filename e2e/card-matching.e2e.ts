@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { es } from '../src/lib/copy/es';
 import { statementOf } from './galicia-pdf';
 import {
 	CARD_EMAIL,
@@ -75,12 +76,12 @@ test.beforeAll(async ({ browser, baseURL }) => {
 	await gmailSync(page, baseURL!);
 	await page.goto('/imports');
 	const href = await page
-		.getByRole('link', { name: 'Tarjeta Visa ••5678: elegí qué es' })
+		.getByRole('link', { name: es.imports.inbox.cardTitle('Visa', '5678') })
 		.getAttribute('href');
 	await gotoHydrated(page, href!);
-	await page.getByRole('radio', { name: 'Crédito' }).check({ force: true });
-	await pick(page, 'Cuenta en pesos', 'Pesos Tarjeta');
-	await pick(page, 'Cuenta en dólares', 'Dolares Tarjeta');
+	await page.getByRole('radio', { name: es.profile.gmail.cardKind.credit }).check({ force: true });
+	await pick(page, '^' + es.accounts.currency.ARS, 'Pesos Tarjeta');
+	await pick(page, '^' + es.accounts.currency.USD, 'Dolares Tarjeta');
 	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 	await expect(page).toHaveURL(/\/imports$/);
 });
@@ -259,7 +260,7 @@ test('an alert still unmatched after two statements is listed and "Descartar" re
 		await expect(page).toHaveURL(/\/imports/);
 	}
 
-	const listed = page.getByRole('region', { name: 'No apareció en el resumen' });
+	const listed = page.getByRole('region', { name: es.imports.inbox.unmatched });
 	const row = listed.getByRole('listitem').filter({ hasText: merchant });
 	await expect(row).toBeVisible();
 	await row.getByRole('button', { name: 'Descartar' }).click();

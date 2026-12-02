@@ -1,23 +1,24 @@
 <script lang="ts">
+	import Group from '#lib/components/base/Group.svelte';
 	import { resolve } from '$app/paths';
 	import { navigating, page } from '$app/state';
 	import { untrack } from 'svelte';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import { fade, recordOffsets, slide } from '#lib/motion.ts';
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import Button from '#lib/components/base/Button.svelte';
+	import { es } from '#lib/copy/es.ts';
+	import { signTone } from '#lib/money.ts';
 	import DateRangePicker from '#lib/components/pickers/DateRangePicker.svelte';
-	import EmptyState from '#lib/components/EmptyState.svelte';
+	import EmptyState from '#lib/components/base/EmptyState.svelte';
 	import FilterBar from '#lib/components/FilterBar.svelte';
-	import ListCard from '#lib/components/ListCard.svelte';
 	import MovementFiltersDrawer from '#lib/components/movements/MovementFiltersDrawer.svelte';
-	import Money from '#lib/components/Money.svelte';
+	import Amount from '#lib/components/base/Amount.svelte';
 	import MovementRow from '#lib/components/movements/MovementRow.svelte';
 	import OptionPicker from '#lib/components/pickers/OptionPicker.svelte';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import TabBand from '#lib/components/TabBand.svelte';
-	import SegmentedControl from '#lib/components/SegmentedControl.svelte';
+	import Header from '#lib/components/base/Header.svelte';
+	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
+	import Segmented from '#lib/components/base/Segmented.svelte';
 	import { openShallow } from '#lib/open-shallow.ts';
 	import type { PageData } from './$types';
 
@@ -28,20 +29,6 @@
 
 	let filtersOpen = $state(false);
 
-	// The month headers stick under the page header, which is only sticky on tall viewports.
-	let barHeight = $state(0);
-	let header = $state<HTMLElement>();
-	$effect(() => {
-		const bar = header;
-		if (!bar) return;
-		const measure = () =>
-			(barHeight = getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0);
-		measure();
-		const ro = new ResizeObserver(measure);
-		ro.observe(bar);
-		return () => ro.disconnect();
-	});
-
 	let type = $derived<string>(data.filters.type);
 	// The drawer edits several; the in-page controls show the first.
 	let account = $derived<string>(data.accountIds[0] ?? '');
@@ -49,12 +36,10 @@
 	let from = $derived<string>(data.filters.from);
 	let to = $derived<string>(data.filters.to);
 
-	const typeOptions = [
-		{ value: '', label: 'Todos' },
-		{ value: 'income', label: 'Ingresos' },
-		{ value: 'outcome', label: 'Gastos' },
-		{ value: 'transfer', label: 'Transf.' }
-	];
+	const typeOptions = (['', 'income', 'outcome', 'transfer'] as const).map((value) => ({
+		value,
+		label: es.movements.typeLabels[value || 'all']
+	}));
 
 	const filterParams = () => {
 		// SvelteURLSearchParams: required by the svelte/prefer-svelte-reactivity lint rule.
@@ -101,38 +86,38 @@
 </script>
 
 <svelte:head>
-	<title>Movimientos · Gastar</title>
+	<title>{es.ui.docTitle(es.movements.title)}</title>
 </svelte:head>
 
-<PageHeader title="Movimientos" tone="primary" bind:ref={header} />
+<Header variant="tab" title={es.movements.title} />
 
 {#snippet fields(submit: () => void)}
-	<span id="type-label" class="visually-hidden">Tipo</span>
-	<SegmentedControl
+	<span id="type-label" class="visually-hidden">{es.ui.type}</span>
+	<Segmented
 		name="type"
 		options={typeOptions}
 		bind:value={type}
 		labelledby="type-label"
 		onchange={submit}
 	/>
-	<div class="group">
+	<div class="filter-fields">
 		<OptionPicker
 			name="account"
-			legend="Cuenta"
-			title="Cuenta"
+			legend={es.ui.account}
+			title={es.ui.account}
 			items={data.accounts}
 			bind:value={account}
-			placeholder="Todas"
+			placeholder={es.movements.all}
 		>
 			{#snippet empty()}{/snippet}
 		</OptionPicker>
 		<OptionPicker
 			name="category"
-			legend="Categoría"
-			title="Categoría"
+			legend={es.ui.category}
+			title={es.ui.category}
 			items={data.categories}
 			bind:value={category}
-			placeholder="Todas"
+			placeholder={es.movements.all}
 		>
 			{#snippet empty()}{/snippet}
 		</OptionPicker>
@@ -140,17 +125,14 @@
 	</div>
 {/snippet}
 
-<TabBand overlap={false}>
-	<FilterBar
-		q={data.filters.q}
-		label="Buscar"
-		placeholder="Buscar"
-		active={filterCount}
-		filters={fields}
-		onfilters={() => (filtersOpen = true)}
-		tone="primary"
-	/>
-</TabBand>
+<FilterBar
+	q={data.filters.q}
+	label={es.movements.search}
+	placeholder={es.movements.search}
+	active={filterCount}
+	filters={fields}
+	onfilters={() => (filtersOpen = true)}
+/>
 
 <div class="page">
 	<MovementFiltersDrawer
@@ -166,83 +148,80 @@
 		<div class="list" in:fade>
 			{#if data.months.length === 0}
 				{#if data.page > 1}
-					<EmptyState icon="search" description="Sin más movimientos.">
-						<Button href={resolve(`movements?${firstPageQuery}`)} variant="outline">
-							Ir a la primera página
-						</Button>
+					<EmptyState icon="search" text={es.movements.empty.noMore}>
+						{#snippet action()}
+							<Button href={resolve(`movements?${firstPageQuery}`)} variant="outline">
+								{es.movements.empty.firstPage}
+							</Button>
+						{/snippet}
 					</EmptyState>
 				{:else if data.activeCount === 0}
-					<EmptyState icon="movements" description="Sin movimientos.">
-						<Button
-							href={resolve('movements/new')}
-							onclick={(e) => openShallow(e, resolve('movements/new'), 'newMovement')}
-							>Nuevo movimiento</Button
-						>
+					<EmptyState icon="movements" text={es.movements.empty.none}>
+						{#snippet action()}
+							<Button
+								href={resolve('movements/new')}
+								onclick={(e) => openShallow(e, resolve('movements/new'), 'newMovement')}
+								>{es.ui.newMovement}</Button
+							>
+						{/snippet}
 					</EmptyState>
 				{:else}
-					<EmptyState icon="search" description="Sin resultados.">
-						<Button href={resolve('movements')} variant="outline">Limpiar filtros</Button>
+					<EmptyState icon="search" text={es.movements.empty.noResults}>
+						{#snippet action()}
+							<Button href={resolve('movements')} variant="outline">
+								{es.movements.clearFilters}
+							</Button>
+						{/snippet}
 					</EmptyState>
 				{/if}
 			{:else}
 				{#if data.summary}
 					<p class="summary" role="status">
 						{data.summary.count}
-						{data.summary.count === 1 ? 'movimiento' : 'movimientos'}
+						{es.movements.count[data.summary.count === 1 ? 0 : 1]}
 					</p>
 				{/if}
-				<div
-					class="groups"
-					bind:this={groups}
-					style:--month-top="{barHeight}px"
-					aria-busy={navigating.to !== null}
-				>
-					{#each data.months as mo (mo.ym)}
-						<section class="month" aria-labelledby="month-{mo.ym}" data-slide animate:slide>
-							<h2 id="month-{mo.ym}">{mo.label}</h2>
-							{#each mo.days as g (g.day)}
-								<section
-									class="day"
-									aria-labelledby="day-{g.day}"
-									data-slide
-									animate:slide
-									in:fade={{ skip: !inPlace }}
-								>
-									<div class="day-head">
-										<h3 id="day-{g.day}">{g.heading}</h3>
-										{#if g.spend.length}
-											<span class="day-total">
-												<span class="visually-hidden">Gastos del día: </span>
-												{#each g.spend as s, i (s.currency)}
-													{#if i > 0}{CURRENCY_SEP}{/if}
-													<Money cents={s.cents} currency={s.currency} />
-												{/each}
-											</span>
-										{/if}
-									</div>
-									<ListCard class="relative">
-										{#each g.items as m (m.id)}
-											<div data-slide animate:slide in:fade={{ skip: !inPlace }}>
-												<MovementRow {m} />
-											</div>
+				<div class="groups" bind:this={groups} aria-busy={navigating.to !== null}>
+					{#each data.months.flatMap((mo) => mo.days) as g (g.day)}
+						<section
+							class="day"
+							aria-labelledby="day-{g.day}"
+							data-slide
+							animate:slide
+							in:fade={{ skip: !inPlace }}
+						>
+							<SectionLabel text={g.heading} id="day-{g.day}">
+								{#snippet aside()}
+									<span class="day-total">
+										<span class="visually-hidden">{es.movements.dayNet}: </span>
+										{#each g.net as n, i (n.currency)}
+											{#if i > 0}{CURRENCY_SEP}{/if}
+											<Amount cents={n.cents} currency={n.currency} tone={signTone(n.cents)} />
 										{/each}
-									</ListCard>
-								</section>
-							{/each}
+									</span>
+								{/snippet}
+							</SectionLabel>
+							<Group class="relative">
+								{#each g.items as m (m.id)}
+									<li role="listitem" data-slide animate:slide in:fade={{ skip: !inPlace }}>
+										<MovementRow {m} item={false} />
+									</li>
+								{/each}
+							</Group>
 						</section>
 					{/each}
 				</div>
 
 				{#if data.page > 1 || data.hasNext}
-					<nav class="pager" aria-label="Paginación">
+					<nav class="pager" aria-label={es.movements.pagerLabel}>
 						{#if data.page > 1}
 							<Button href={resolve(`movements?${pageQuery(data.page - 1)}`)} variant="outline">
-								<ChevronLeft size={18} strokeWidth={1.75} aria-hidden="true" />Más recientes
+								<Icon name="chevron-left" size="sm" />{es.movements.pager.newer}
 							</Button>
 						{/if}
 						{#if data.hasNext}
 							<Button href={resolve(`movements?${pageQuery(data.page + 1)}`)} variant="outline">
-								Más antiguos<ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
+								{es.movements.pager.older}<Icon name="chevron-right" size="sm" />
 							</Button>
 						{/if}
 					</nav>
@@ -261,7 +240,7 @@
 	}
 
 	/* Rows of one card, like the movement form. */
-	.group {
+	.filter-fields {
 		overflow: hidden;
 		background: var(--surface);
 		border: 1px solid var(--card-edge);
@@ -275,9 +254,13 @@
 		gap: var(--space-5);
 	}
 
+	/* The band above has no bottom spacing of its own. */
+	.list {
+		padding-block-start: var(--space-group);
+	}
+
 	/* Offset parents for the row slide (motion.ts `slide`). */
 	.groups,
-	.month,
 	.day {
 		position: relative;
 	}
@@ -295,42 +278,10 @@
 		color: var(--text-muted);
 	}
 
-	.month {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-
-	/* Sticks under the page header; the page background hides the rows scrolling beneath it. */
-	h2 {
-		position: sticky;
-		top: var(--month-top);
-		z-index: 8;
-		margin-inline: calc(var(--gutter) * -1);
-		padding: var(--space-2) var(--gutter);
-		background: var(--bg);
-		font-size: var(--font-size-base);
-		font-weight: 600;
-	}
-
-	.day-head {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: var(--space-3);
-		padding-inline: var(--space-4);
-		margin-bottom: var(--space-2);
-		font-size: var(--font-size-sm);
-		font-weight: 600;
-		color: var(--text-muted);
-	}
-
-	h3 {
-		font-size: inherit;
-		font-weight: inherit;
-	}
-
 	.day-total {
+		font-size: var(--font-size-xs);
+		font-weight: 600;
+		letter-spacing: normal;
 		text-align: right;
 	}
 

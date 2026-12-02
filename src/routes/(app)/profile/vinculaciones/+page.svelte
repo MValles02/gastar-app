@@ -1,10 +1,13 @@
 <script lang="ts">
+	import Group from '#lib/components/base/Group.svelte';
+	import Row from '#lib/components/base/Row.svelte';
 	import { resolve } from '$app/paths';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import ListCard from '#lib/components/ListCard.svelte';
-	import ListRow from '#lib/components/ListRow.svelte';
+	import Header from '#lib/components/base/Header.svelte';
+	import Button from '#lib/components/base/Button.svelte';
+	import SourceLogo from '#lib/components/links/SourceLogo.svelte';
+	import SourceStatus from '#lib/components/links/SourceStatus.svelte';
 	import DatePicker from '#lib/components/pickers/DatePicker.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import { es } from '#lib/copy/es.ts';
 	import { autosave } from '#lib/autosave.ts';
 	import type { PageData } from './$types';
 
@@ -14,12 +17,8 @@
 	let importFrom = $derived(data.importFrom ?? '');
 	let errors = $state<{ from?: string }>({});
 
-	const linkStatus = (state: string | null | undefined) =>
-		state === 'linked'
-			? ({ tone: 'ok', label: 'Vinculado' } as const)
-			: state === 'reconnect'
-				? ({ tone: 'bad', label: 'Reconectar' } as const)
-				: undefined;
+	const linkState = (state: string | null | undefined) =>
+		state === 'linked' ? 'linked' : state === 'reconnect' ? 'reconnect' : 'unlinked';
 
 	async function saveFrom(next: string) {
 		if (!next || next === importFrom) return;
@@ -34,62 +33,58 @@
 </script>
 
 <svelte:head>
-	<title>Vinculaciones · Gastar</title>
+	<title>{es.ui.docTitle(es.profile.links.title)}</title>
 </svelte:head>
 
-<PageHeader
-	title="Vinculaciones"
-	back={{ href: resolve('profile'), label: 'Volver a Perfil', text: 'Perfil' }}
+<Header
+	title={es.profile.links.title}
+	back={{ href: resolve('profile'), label: es.profile.links.back }}
 />
 
 <div class="page">
-	<!-- A link that works shows its status as a pill; one still to set up shows the step instead. -->
-	{#snippet vincular()}<span class="val">Vincular</span>{/snippet}
-	{#snippet configurar()}<span class="val">Configurar</span>{/snippet}
+	{#snippet mpLogo()}<SourceLogo source="mp" />{/snippet}
+	{#snippet gmailLogo()}<SourceLogo source="gmail" />{/snippet}
+	{#snippet galiciaLogo()}<SourceLogo source="galicia" />{/snippet}
+	{#snippet mpStatus()}<SourceStatus state={linkState(data.mp)} />{/snippet}
+	{#snippet gmailStatus()}<SourceStatus state={linkState(data.gmail)} />{/snippet}
+	{#snippet galiciaStatus()}<SourceStatus state={data.galiciaReady ? 'ready' : 'setup'} />{/snippet}
 
-	<ListCard aria-label="Vinculaciones">
+	<Group>
 		{#if data.mp}
-			<ListRow
+			<Row
 				href={resolve('profile/mercado-pago')}
-				lead={{ icon: 'phone', color: null }}
-				title="Mercado Pago"
-				status={linkStatus(data.mp)}
-				value={linkStatus(data.mp) ? undefined : vincular}
+				lead={mpLogo}
+				title={es.profile.sources.mp}
+				trailing={mpStatus}
 				chevron
 			/>
 		{/if}
 		{#if data.gmail !== undefined}
-			<ListRow
+			<Row
 				href={resolve('profile/gmail')}
-				lead={{ icon: 'mail', color: null }}
-				title="Gmail"
-				status={linkStatus(data.gmail)}
-				value={linkStatus(data.gmail) ? undefined : vincular}
+				lead={gmailLogo}
+				title={es.profile.sources.gmail}
+				trailing={gmailStatus}
 				chevron
 			/>
 		{/if}
-		<ListRow
+		<Row
 			href={resolve('profile/galicia')}
-			lead={{ icon: 'card', color: null }}
-			title="Banco Galicia"
-			status={data.galiciaReady ? { tone: 'ok', label: 'Configurado' } : undefined}
-			value={data.galiciaReady ? undefined : configurar}
+			lead={galiciaLogo}
+			title={es.profile.sources.galicia}
+			trailing={galiciaStatus}
 			chevron
 		/>
-	</ListCard>
-
-	<p class="hint">
-		Traé tus movimientos sin tipearlos. Lo que reconocemos se aprueba solo; el resto lo revisás vos.
-	</p>
+	</Group>
 
 	{#if data.importFrom}
-		<ListCard aria-label="Importación">
-			<div role="listitem">
+		<Group>
+			<li role="listitem">
 				<form method="POST" action="?/importFrom" novalidate>
 					<fieldset disabled={data.running}>
 						<DatePicker
 							name="from"
-							label="Importar desde"
+							label={es.profile.links.importFrom}
 							bind:value={() => importFrom, (v) => void saveFrom(v)}
 							min={data.earliest}
 							max={data.today}
@@ -97,17 +92,14 @@
 							errorId="from-error"
 						/>
 					</fieldset>
-					<noscript><Button type="submit" variant="outline">Guardar fecha</Button></noscript>
+					<noscript
+						><Button type="submit" variant="outline">{es.profile.links.saveDate}</Button></noscript
+					>
 				</form>
-			</div>
-		</ListCard>
+			</li>
+		</Group>
 		{#if data.running}
-			<p class="hint">Hay una sincronización en curso. Podés cambiar la fecha cuando termine.</p>
-		{:else}
-			<p class="hint">
-				Vale para Mercado Pago y las alertas de Gmail: no se importa nada anterior. Hasta 12 meses
-				para atrás. Los resúmenes del Banco Galicia se importan completos.
-			</p>
+			<p class="note">{es.profile.links.running}</p>
 		{/if}
 	{/if}
 </div>
@@ -119,16 +111,6 @@
 		gap: var(--space-3);
 	}
 
-	.val {
-		min-width: 0;
-		max-width: 12rem;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		color: var(--text-muted);
-		font-weight: 400;
-	}
-
 	fieldset {
 		min-width: 0;
 		margin: 0;
@@ -136,7 +118,7 @@
 		border: 0;
 	}
 
-	.hint {
+	.note {
 		padding-inline: var(--space-4);
 		color: var(--text-muted);
 		font-size: var(--font-size-sm);

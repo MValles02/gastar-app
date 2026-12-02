@@ -1,27 +1,29 @@
 <script lang="ts">
+	import { DESCRIPTION_MAX_LENGTH } from '#lib/constants.ts';
 	import { MIN_DAY } from '#lib/dates.ts';
-	import { hydrated } from '#lib/hydrated.svelte.ts';
-	import { appear, fade } from '#lib/motion.ts';
+	import { appear } from '#lib/motion.ts';
 	import type { Currency } from '#lib/money.ts';
-	import { categoriesFor, MOVEMENT_MESSAGES, movementNeeds } from '#lib/movement.ts';
+	import { es } from '#lib/copy/es.ts';
+	import { categoriesFor, movementNeeds } from '#lib/movement.ts';
 	import { savedMovement } from '#lib/toast-flags.ts';
 	import { untrack, type ComponentProps } from 'svelte';
-	import Plus from '@lucide/svelte/icons/plus';
 	import { resolve } from '$app/paths';
+	import AccountForm, { type CreatedAccount } from '#lib/components/accounts/AccountForm.svelte';
 	import AmountInput from '#lib/components/AmountInput.svelte';
 	import NewCategoryScreen from '../categories/new/NewCategoryScreen.svelte';
+	import CategoryPicker from '#lib/components/categories/CategoryPicker.svelte';
 	import type { CreatedCategory } from '#lib/components/categories/CategoryForm.svelte';
-	import { swatchVar } from '#lib/appearance.ts';
-	import IconBadge from '#lib/components/IconBadge.svelte';
-	import EntryFields from '#lib/components/EntryFields.svelte';
+	import FormScreen from '#lib/components/forms/FormScreen.svelte';
 	import FormShell from '#lib/components/forms/FormShell.svelte';
 	import { formScreen } from '#lib/components/forms/form-enhance.ts';
 	import CrossCurrencyRows from '#lib/components/movements/CrossCurrencyRows.svelte';
 	import DatePicker from '#lib/components/pickers/DatePicker.svelte';
 	import OptionPicker from '#lib/components/pickers/OptionPicker.svelte';
-	import SwitchRow from '#lib/components/SwitchRow.svelte';
-	import SegmentedControl from '#lib/components/SegmentedControl.svelte';
-	import TextRow from '#lib/components/TextRow.svelte';
+	import Group from '#lib/components/base/Group.svelte';
+	import Row from '#lib/components/base/Row.svelte';
+	import Toggle from '#lib/components/base/Toggle.svelte';
+	import Segmented from '#lib/components/base/Segmented.svelte';
+	import Field from '#lib/components/base/Field.svelte';
 	import {
 		convertInput,
 		CURRENCY_LABEL,
@@ -41,6 +43,7 @@
 		| 'categoryId'
 		| 'occurredAt';
 	type Errors = Partial<Record<Fields, string>>;
+	type AccountItem = Picker & { currency: Currency; balance?: number };
 
 	let {
 		initial,
@@ -54,7 +57,7 @@
 	}: {
 		initial: Record<Fields, string>;
 		errors?: Errors;
-		accounts: (Picker & { currency: Currency; balance?: number })[];
+		accounts: AccountItem[];
 		categories: (Picker & { kind: string | null; uses?: number })[];
 		/** Where saving returns to (validated by the action); none keeps the user on the form. */
 		returnTo?: string | null;
@@ -72,24 +75,16 @@
 	const drawer = $derived(screen.variant === 'drawer');
 
 	const typeOptions = [
-		{ value: 'outcome', label: 'Gasto' },
-		{ value: 'income', label: 'Ingreso' },
-		{ value: 'transfer', label: 'Transf.' }
+		{ value: 'outcome', label: es.movements.types.outcome },
+		{ value: 'income', label: es.movements.types.income },
+		{ value: 'transfer', label: es.movements.types.transfer }
 	];
 
-	const AMOUNT_COLOR = {
-		outcome: 'var(--negative)',
-		income: 'var(--positive)',
-		transfer: 'var(--transfer)'
+	const AMOUNT_TONE = {
+		outcome: 'expense',
+		income: 'income',
+		transfer: 'neutral'
 	} as const;
-
-	const DESCRIPTION_PLACEHOLDER = {
-		outcome: 'Ej.: Supermercado',
-		income: 'Ej.: Sueldo',
-		transfer: 'Ej.: Carga Mercado Pago'
-	} as const;
-
-	const mounted = hydrated();
 
 	let type = $state(untrack(() => initial.type || 'outcome'));
 	let accountId = $state(untrack(() => initial.accountId));
@@ -125,7 +120,8 @@
 		});
 	});
 
-	// Categories created from the drawer, listed after the server's (ranked) ones.
+	// Categories and accounts created from the drawer, listed after the server's ones. Nothing is
+	// refreshed while this form is open, so everything typed here stays.
 	let created = $state<(Picker & { kind: string | null; uses?: number })[]>([]);
 	const allCategories = $derived([...categories, ...created]);
 	let createOpen = $state(false);
@@ -141,39 +137,51 @@
 		categoryId = c.id;
 	}
 
+	let createdAccounts = $state<AccountItem[]>([]);
+	const allAccounts = $derived([...accounts, ...createdAccounts]);
+	let accountOpen = $state(false);
+	// Which account row the new account fills.
+	let accountFor: 'origin' | 'destination' = 'origin';
+	function openAccount(target: 'origin' | 'destination') {
+		accountFor = target;
+		accountOpen = true;
+	}
+	function accountCreated(id: string, a: CreatedAccount) {
+		createdAccounts.push({
+			id,
+			name: a.name,
+			icon: a.icon,
+			color: a.color,
+			currency: a.currency,
+			archived: false
+		});
+		if (accountFor === 'destination') destinationId = id;
+		else accountId = id;
+		accountOpen = false;
+	}
+
 	const isTransfer = $derived(type === 'transfer');
-	const showTransfer = $derived(!mounted.current || isTransfer);
-	const showCategory = $derived(!mounted.current || !isTransfer);
 
 	$effect(() => {
 		if (destinationId && destinationId === accountId) destinationId = '';
 	});
 
-	// Without JS the type changes without a reload, so every category is listed (the server validates).
 	// A category already saved on this movement or rule stays pickable.
 	const pickableCategories = $derived(
-		!mounted.current || isTransfer
-			? allCategories
-			: categoriesFor(allCategories, type, savedCategoryId)
+		isTransfer ? allCategories : categoriesFor(allCategories, type, savedCategoryId)
 	);
-	// Drawer shortcut: the most used categories as one-tap chips (none for a user without history).
-	const frequent = $derived(
-		pickableCategories.filter((c) => (c.uses ?? 0) > 0 && !c.archived).slice(0, 6)
-	);
-	function pickFrequent(c: (typeof frequent)[number]) {
-		categoryId = c.id;
-		if (description.trim() === '') description = c.name;
-	}
 
 	$effect(() => {
 		if (categoryId && !pickableCategories.some((c) => c.id === categoryId)) categoryId = '';
 	});
 
 	// The account rows show the currency written out under the name.
-	const accountItems = $derived(accounts.map((a) => ({ ...a, meta: CURRENCY_LABEL[a.currency] })));
+	const accountItems = $derived(
+		allAccounts.map((a) => ({ ...a, meta: CURRENCY_LABEL[a.currency] }))
+	);
 
-	const originCurrency = $derived(accounts.find((a) => a.id === accountId)?.currency);
-	const destCurrency = $derived(accounts.find((a) => a.id === destinationId)?.currency);
+	const originCurrency = $derived(allAccounts.find((a) => a.id === accountId)?.currency);
+	const destCurrency = $derived(allAccounts.find((a) => a.id === destinationId)?.currency);
 	const needs = $derived(
 		movementNeeds(type, { origin: originCurrency, destination: destCurrency })
 	);
@@ -190,11 +198,11 @@
 	/** Drawer: posts only once every row has a value (same fields and messages as the server). */
 	function validate() {
 		const e: Errors = {};
-		if (!accountId) e.accountId = MOVEMENT_MESSAGES.account;
+		if (!accountId) e.accountId = es.movements.errors.account;
 		if (needs.destination) {
-			if (!destinationId) e.destinationAccountId = MOVEMENT_MESSAGES.destination;
-			if (needs.rate && !isValidRate(parseAmount(rate))) e.exchangeRate = MOVEMENT_MESSAGES.rate;
-		} else if (needs.category && !categoryId) e.categoryId = MOVEMENT_MESSAGES.category;
+			if (!destinationId) e.destinationAccountId = es.movements.errors.destination;
+			if (needs.rate && !isValidRate(parseAmount(rate))) e.exchangeRate = es.movements.errors.rate;
+		} else if (needs.category && !categoryId) e.categoryId = es.movements.errors.category;
 		if (Object.keys(e).length === 0) return true;
 		fieldErrors = e;
 		return false;
@@ -207,21 +215,16 @@
 	}
 </script>
 
-{#snippet repeat()}
-	<li>
-		<SwitchRow id="repeat" name="repeat" label="Repetir todos los meses" checked={repeatChecked} />
-	</li>
-{/snippet}
-
-{#snippet newCategoryRow(close: () => void)}
-	<button
-		type="button"
-		class="new-category"
+{#snippet addAccount(target: 'origin' | 'destination', close?: () => void)}
+	<Row
+		item={false}
+		title={es.accounts.new}
+		glyph={{ icon: 'plus' }}
 		onclick={() => {
-			close();
-			createOpen = true;
-		}}><Plus size={18} strokeWidth={2} aria-hidden="true" />Nueva categoría</button
-	>
+			close?.();
+			openAccount(target);
+		}}
+	/>
 {/snippet}
 
 <FormShell
@@ -230,22 +233,17 @@
 	validate={drawer ? validate : undefined}
 	onfailure={(data: { errors?: Errors }) => (fieldErrors = data.errors ?? {})}
 	onsaved={drawer ? saved : undefined}
-	errorToast="No se pudo guardar el movimiento."
+	errorToast={es.movements.toasts.saveFailed}
+	cancel={false}
 	{canSave}
 	scroll="drawer"
-	style="--form-gap: var(--space-5)"
 >
 	<div class="fields">
 		{#if returnTo}<input type="hidden" name="returnTo" value={returnTo} />{/if}
 
-		<div class="field" class:centered={drawer}>
-			<span id="type-label" class="visually-hidden">Tipo</span>
-			<SegmentedControl
-				name="type"
-				options={typeOptions}
-				bind:value={type}
-				labelledby="type-label"
-			/>
+		<div class="field">
+			<span id="type-label" class="visually-hidden">{es.ui.type}</span>
+			<Segmented name="type" options={typeOptions} bind:value={type} labelledby="type-label" />
 			{#if shown.type}<p class="error" role="alert" in:appear>{shown.type}</p>{/if}
 		</div>
 
@@ -254,94 +252,82 @@
 			currency={originCurrency}
 			error={shown.amount}
 			autofocus
-			color={drawer ? AMOUNT_COLOR[type as keyof typeof AMOUNT_COLOR] : undefined}
+			look="capsule"
+			tone={AMOUNT_TONE[type as keyof typeof AMOUNT_TONE]}
 		/>
 
-		{#if mounted.current && showCategory && frequent.length}
-			<div class="chips" role="group" aria-label="Categorías frecuentes" in:fade>
-				{#each frequent as c (c.id)}
-					<button
-						type="button"
-						class="chip"
-						aria-pressed={categoryId === c.id}
-						style:--swatch={swatchVar(c.color ?? null)}
-						onclick={() => pickFrequent(c)}
-					>
-						<span class="pill">
-							<IconBadge
-								icon={c.icon as ComponentProps<typeof IconBadge>['icon']}
-								color={c.color ?? null}
-								size="1.5rem"
-							/>
-							<span class="name">{c.name}</span>
-						</span>
-					</button>
-				{/each}
-			</div>
-		{/if}
+		<div class="description">
+			<Field
+				id="description"
+				name="description"
+				label={es.movements.description}
+				bind:value={description}
+				placeholder={es.movements.placeholders[type as keyof typeof es.movements.placeholders]}
+				maxlength={DESCRIPTION_MAX_LENGTH}
+				required
+				error={shown.description}
+			/>
+		</div>
 
-		<EntryFields
-			bind:description
-			descriptionId="description"
-			descriptionError={shown.description}
-			placeholder={DESCRIPTION_PLACEHOLDER[type as keyof typeof DESCRIPTION_PLACEHOLDER]}
-			outlineErrors={drawer}
-			extra={repeatable && showCategory ? repeat : undefined}
-		>
-			{#snippet account()}
-				<li class:bad={shown.accountId}>
+		<Group outlineErrors={drawer}>
+			{#if !isTransfer}
+				<li class:bad={shown.categoryId}>
+					<CategoryPicker
+						items={pickableCategories}
+						kind={type}
+						bind:value={categoryId}
+						error={shown.categoryId}
+						errorId="category-error"
+						oncreate={() => (createOpen = true)}
+					/>
+				</li>
+			{/if}
+
+			<li class:bad={shown.accountId}>
+				<OptionPicker
+					name="accountId"
+					legend={isTransfer ? es.movements.from : es.ui.account}
+					title={isTransfer ? es.movements.from : es.ui.account}
+					items={accountItems}
+					bind:value={accountId}
+					placeholder={es.movements.choose}
+					error={shown.accountId}
+					errorId="account-error"
+				>
+					{#snippet empty()}
+						<p class="hint">{es.accounts.noAccounts}</p>
+						{@render addAccount('origin')}
+					{/snippet}
+					{#snippet extra(close)}
+						<div class="extra"><Group>{@render addAccount('origin', close)}</Group></div>
+					{/snippet}
+				</OptionPicker>
+			</li>
+
+			{#if isTransfer}
+				<li class:bad={shown.destinationAccountId}>
 					<OptionPicker
-						name="accountId"
-						legend={isTransfer ? 'Desde' : 'Cuenta'}
-						title={isTransfer ? 'Desde' : 'Cuenta'}
+						name="destinationAccountId"
+						legend={es.movements.to}
+						title={es.movements.to}
 						items={accountItems}
-						bind:value={accountId}
-						placeholder="Elegir"
-						error={shown.accountId}
-						errorId="account-error"
+						bind:value={destinationId}
+						excludeId={accountId}
+						placeholder={es.movements.choose}
+						error={shown.destinationAccountId}
+						errorId="destination-error"
 					>
-						{#snippet empty()}<p class="hint pad">Todavía no tenés cuentas.</p>{/snippet}
+						{#snippet empty()}
+							<p class="hint">{es.movements.needOtherAccount}</p>
+							{@render addAccount('destination')}
+						{/snippet}
+						{#snippet extra(close)}
+							<div class="extra"><Group>{@render addAccount('destination', close)}</Group></div>
+						{/snippet}
 					</OptionPicker>
 				</li>
 
-				{#if showTransfer}
-					<li class:bad={shown.destinationAccountId} in:fade>
-						{#if !mounted.current}<p class="hint pad">Solo para transferencias</p>{/if}
-						<OptionPicker
-							name="destinationAccountId"
-							legend="Hacia"
-							title="Hacia"
-							items={accountItems}
-							bind:value={destinationId}
-							excludeId={mounted.current ? accountId : undefined}
-							placeholder="Elegir"
-							error={shown.destinationAccountId}
-							errorId="destination-error"
-						>
-							{#snippet empty()}<p class="hint pad">
-									Necesitás otra cuenta para transferir.
-								</p>{/snippet}
-						</OptionPicker>
-					</li>
-				{/if}
-
-				{#if !mounted.current}
-					<li class:bad={shown.exchangeRate}>
-						<p class="hint pad">Solo para transferencias entre monedas distintas</p>
-						<TextRow
-							id="exchangeRate"
-							name="exchangeRate"
-							label="Cotización"
-							bind:value={rate}
-							placeholder="0"
-							inputmode="numeric"
-							prefix="1 USD = $"
-							amount
-							error={shown.exchangeRate}
-							errorId="rate-error"
-						/>
-					</li>
-				{:else if needs.rate}
+				{#if needs.rate}
 					<CrossCurrencyRows
 						{rate}
 						rateCents={parseAmount(rate)}
@@ -359,64 +345,45 @@
 						{#snippet hidden()}<input type="hidden" name="exchangeRate" value={rate} />{/snippet}
 					</CrossCurrencyRows>
 				{/if}
-			{/snippet}
+			{/if}
 
-			{#snippet category()}
-				{#if showCategory}
-					<li class:bad={shown.categoryId} in:fade>
-						{#if !mounted.current}<p class="hint pad">Solo para ingresos y gastos</p>{/if}
-						<OptionPicker
-							name="categoryId"
-							legend="Categoría"
-							title="Categoría"
-							items={pickableCategories}
-							bind:value={categoryId}
-							extra={drawer ? newCategoryRow : undefined}
-							placeholder="Elegir"
-							error={shown.categoryId}
-							errorId="category-error"
-						>
-							{#snippet empty()}
-								{#if drawer}
-									<button type="button" class="new-category" onclick={() => (createOpen = true)}
-										><Plus size={18} strokeWidth={2} aria-hidden="true" />Nueva categoría</button
-									>
-								{:else}
-									<p class="hint pad">
-										Todavía no tenés categorías.
-										<a href={resolve('categories/new')}>Crear categoría</a>
-									</p>
-								{/if}
-							{/snippet}
-						</OptionPicker>
-					</li>
-				{/if}
-			{/snippet}
+			<li class:bad={shown.occurredAt}>
+				<DatePicker
+					presets
+					name="occurredAt"
+					label={es.movements.date}
+					min={MIN_DAY}
+					bind:value={occurredAt}
+					error={shown.occurredAt}
+					errorId="date-error"
+				/>
+			</li>
 
-			{#snippet when()}
-				<li class:bad={shown.occurredAt}>
-					<DatePicker
-						presets
-						name="occurredAt"
-						label="Fecha"
-						min={MIN_DAY}
-						bind:value={occurredAt}
-						error={shown.occurredAt}
-						errorId="date-error"
-					/>
+			{#if repeatable && !isTransfer}
+				<li>
+					<Row item={false} title={es.movements.repeat} labelFor="repeat">
+						{#snippet trailing()}
+							<Toggle id="repeat" name="repeat" checked={repeatChecked} />
+						{/snippet}
+					</Row>
 				</li>
-			{/snippet}
-		</EntryFields>
+			{/if}
+		</Group>
 	</div>
 </FormShell>
 
-{#if drawer}
-	<NewCategoryScreen
-		bind:open={createOpen}
-		defaultKind={type === 'income' ? 'income' : 'outcome'}
-		oncreated={categoryCreated}
-	/>
-{/if}
+<NewCategoryScreen
+	bind:open={createOpen}
+	defaultKind={type === 'income' ? 'income' : 'outcome'}
+	oncreated={categoryCreated}
+/>
+
+<FormScreen title={es.accounts.new} bind:open={accountOpen} onclose={() => (accountOpen = false)}>
+	<!-- Rendered only while open, so every opening starts blank. -->
+	{#if accountOpen}
+		<AccountForm initial={{}} onsaved={accountCreated} />
+	{/if}
+</FormScreen>
 
 <style>
 	.fields {
@@ -436,101 +403,27 @@
 		gap: var(--space-1);
 	}
 
-	.centered {
-		align-items: stretch;
-	}
-
-	/* Below the category card: a left-aligned, bold link-coloured row with a plus. */
-	.new-category {
-		display: flex;
-		align-items: center;
-		justify-content: flex-start;
-		gap: 10px;
-		width: 100%;
-		min-height: 52px;
-		margin-top: var(--space-1);
-		padding: 0 var(--space-4);
-		border: 0;
-		background: transparent;
-		text-align: left;
-		font-size: var(--font-size-base);
-		font-weight: 600;
-		color: var(--link);
-	}
-
-	.chips {
-		display: flex;
-		gap: var(--space-2);
-		overflow-x: auto;
-		overscroll-behavior-x: contain;
-		scrollbar-width: none;
-		touch-action: pan-x;
-	}
-
-	.chips::-webkit-scrollbar {
-		display: none;
-	}
-
-	.chip {
-		flex: none;
-		display: flex;
-		align-items: center;
-		min-height: 2.75rem;
+	/* The capsule's placeholder names the field; the label stays for screen readers. */
+	.description :global(.label) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
 		padding: 0;
-		border: 0;
-		background: transparent;
-		-webkit-tap-highlight-color: transparent;
-		user-select: none;
-	}
-
-	.pill {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		height: 2.25rem;
-		padding: 0 var(--space-3) 0 var(--space-2);
-		border-radius: var(--radius-pill);
-		box-shadow: inset 0 0 0 1px var(--border-strong);
-		color: var(--text);
-		font-size: 13px;
-		font-weight: 500;
-	}
-
-	.chip[aria-pressed='true'] .pill {
-		background: color-mix(in srgb, var(--swatch) 14%, var(--surface));
-		box-shadow: inset 0 0 0 2px var(--swatch);
-	}
-
-	.chip:focus-visible {
-		outline: 2px solid var(--primary);
-		outline-offset: 0;
-		border-radius: var(--radius-pill);
-	}
-
-	.name {
-		max-width: 9rem;
 		overflow: hidden;
-		text-overflow: ellipsis;
+		clip-path: inset(50%);
 		white-space: nowrap;
+		border: 0;
 	}
 
-	@media (prefers-reduced-motion: no-preference) {
-		.pill {
-			transition: transform var(--dur-fast) var(--ease-out);
-		}
-
-		.chip:active .pill {
-			transform: scale(0.96);
-		}
+	.extra {
+		margin-top: var(--space-4);
 	}
 
 	.hint {
+		padding: var(--space-3) var(--space-4);
 		color: var(--text-muted);
 		font-size: var(--font-size-sm);
-	}
-
-	.hint.pad {
-		padding: var(--space-3) var(--space-4);
 	}
 
 	.error {

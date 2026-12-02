@@ -1,20 +1,25 @@
 <script lang="ts">
-	import Plus from '@lucide/svelte/icons/plus';
+	import Group from '#lib/components/base/Group.svelte';
+	import Row from '#lib/components/base/Row.svelte';
+	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import { resolve } from '$app/paths';
-	import { swatchVar, toCategoryIconKey, toSwatchKey } from '#lib/appearance.ts';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import EmptyState from '#lib/components/EmptyState.svelte';
+	import Button from '#lib/components/base/Button.svelte';
+	import CircleButton from '#lib/components/base/CircleButton.svelte';
+	import { es } from '#lib/copy/es.ts';
+	import EmptyState from '#lib/components/base/EmptyState.svelte';
 	import FilterBar from '#lib/components/FilterBar.svelte';
 	import ListFilterDrawer from '#lib/components/ListFilterDrawer.svelte';
-	import ListCard from '#lib/components/ListCard.svelte';
-	import ListRow from '#lib/components/ListRow.svelte';
 	import { openShallow } from '#lib/open-shallow.ts';
-	import Meter from '#lib/components/Meter.svelte';
-	import Money from '#lib/components/Money.svelte';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import SectionHeader from '#lib/components/SectionHeader.svelte';
-	import { CURRENCIES, CURRENCY_OPTIONS, DEFAULT_CURRENCY, type Currency } from '#lib/money.ts';
-	import { ARCHIVED_LABEL, KIND_OPTIONS } from '#lib/movement.ts';
+	import Amount from '#lib/components/base/Amount.svelte';
+	import Header from '#lib/components/base/Header.svelte';
+	import {
+		CURRENCIES,
+		CURRENCY_OPTIONS,
+		DEFAULT_CURRENCY,
+		type Currency,
+		signTone
+	} from '#lib/money.ts';
+	import { KIND_OPTIONS } from '#lib/movement.ts';
 	import { activeListFilters } from '#lib/list-filter.ts';
 	import type { PageData } from './$types';
 
@@ -28,94 +33,78 @@
 		const present = CURRENCIES.filter((c) => totals[c] !== undefined);
 		return present.length > 0 ? present : [DEFAULT_CURRENCY];
 	};
-	/** Spend of one currency (the net when it is an outcome), for the share meter; Ambas shows none. */
-	const spend = (totals: Partial<Record<Currency, number>>) =>
-		data.filters.currency === 'both' ? 0 : Math.max(0, -(totals[data.filters.currency] ?? 0));
-	const kindOptions = [{ value: '', label: 'Todas' }, ...KIND_OPTIONS];
+	const kindOptions = [{ value: '', label: es.categories.all }, ...KIND_OPTIONS];
 </script>
 
 {#snippet add()}
-	<Button
+	<CircleButton
+		icon="plus"
+		label={es.categories.new}
 		href={resolve('categories/new')}
-		class="h-10 gap-1 rounded-full bg-primary/12 pr-3.5 pl-2.5 font-semibold text-(--link) hover:bg-primary/20"
 		onclick={(e) => openShallow(e, resolve('categories/new'), 'newCategory')}
-	>
-		<Plus size={18} strokeWidth={1.75} aria-hidden="true" />Agregar
-	</Button>
+	/>
 {/snippet}
 
 <svelte:head>
-	<title>Categorías · Gastar</title>
+	<title>{es.ui.docTitle(es.categories.title)}</title>
 </svelte:head>
 
-<PageHeader
-	title="Categorías"
-	back={{ href: resolve('profile'), label: 'Volver al perfil', text: 'Perfil' }}
+<Header
+	title={es.categories.title}
+	back={{ previous: true }}
 	action={data.hasAnyCategory ? add : undefined}
 />
 
 <div class="page">
 	{#if !data.hasAnyCategory}
-		<EmptyState
-			icon="categories"
-			description="Todavía no tenés categorías. Creá la primera para clasificar tus movimientos."
-		>
-			<Button
-				href={resolve('categories/new')}
-				onclick={(e) => openShallow(e, resolve('categories/new'), 'newCategory')}
-				>Crear categoría</Button
-			>
+		<EmptyState icon="categories" text={es.categories.empty}>
+			{#snippet action()}
+				<Button
+					href={resolve('categories/new')}
+					onclick={(e) => openShallow(e, resolve('categories/new'), 'newCategory')}
+					>{es.categories.create}</Button
+				>
+			{/snippet}
 		</EmptyState>
 	{:else}
 		<FilterBar
 			q={data.filters.q}
-			label="Buscar categoría"
-			placeholder="Buscar categoría"
+			label={es.categories.search}
 			active={activeListFilters(data.filters, DEFAULT_CURRENCY)}
 			onfilters={() => (open = true)}
 		/>
 
 		{#if data.groups.length === 0}
-			<EmptyState icon="search" description="No hay categorías que coincidan con la búsqueda." />
+			<EmptyState icon="search" text={es.categories.noMatch} />
 		{:else}
 			{#each data.groups as g (g.key)}
-				{@const groupSpend = g.categories.reduce((sum, c) => sum + spend(c.totals), 0)}
 				<section aria-labelledby="group-{g.key}">
-					<SectionHeader id="group-{g.key}" title={g.label} variant="group" />
-					<ListCard>
+					<SectionLabel id="group-{g.key}" text={g.label} />
+					<Group>
 						{#each g.categories as c (c.id)}
-							{@const icon = toCategoryIconKey(c.icon) ?? ('categories' as const)}
-							{@const share = groupSpend > 0 ? spend(c.totals) / groupSpend : 0}
 							{#snippet value()}
 								<span class="totals">
 									{#each shown(c.totals) as cur (cur)}
-										{#if c.totals[cur] === undefined}
-											<span class="zero"><Money cents={0} currency={cur} /></span>
-										{:else}
-											<Money cents={c.totals[cur]} currency={cur} tone="flow" />
-										{/if}
+										<span class:zero={!c.totals[cur]}
+											><Amount
+												cents={c.totals[cur] ?? 0}
+												currency={cur}
+												tone={signTone(c.totals[cur] ?? 0)}
+											/></span
+										>
 									{/each}
 								</span>
 							{/snippet}
-							<!-- Share of the group's month spend: only categories with spending get a bar. -->
-							{#snippet meter()}
-								<Meter percent={share * 100} color={swatchVar(toSwatchKey(c.color))} />
-							{/snippet}
-							<ListRow
+							<Row
 								href={resolve(`categories/${c.id}`)}
 								onclick={(e) => openShallow(e, resolve(`categories/${c.id}`), 'category')}
-								lead={{
-									icon,
-									color: toSwatchKey(c.color)
-								}}
+								glyph={{ category: { icon: c.icon, color: c.color } }}
 								title={c.name}
-								{value}
-								status={c.archivedAt ? { tone: 'neutral', label: ARCHIVED_LABEL } : undefined}
-								footer={share > 0 ? meter : undefined}
+								trailing={value}
 								dimmed={!!c.archivedAt}
 							/>
 						{/each}
-					</ListCard>
+					</Group>
 				</section>
 			{/each}
 		{/if}
@@ -129,10 +118,10 @@
 	filters={data.filters}
 	facets={data.facets}
 	currencyDefault="ARS"
-	currencyOptions={[{ value: 'both', label: 'Ambas' }, ...CURRENCY_OPTIONS]}
+	currencyOptions={[{ value: 'both', label: es.categories.bothCurrencies }, ...CURRENCY_OPTIONS]}
 	currencyCounts={false}
 	{kindOptions}
-	noun={['categoría', 'categorías']}
+	noun={[es.categories.noun[0], es.categories.noun[1]]}
 />
 
 <style>
@@ -142,7 +131,7 @@
 		gap: var(--space-5);
 	}
 
-	/* Month totals stacked on the right (ARS on top); an empty month is a muted zero. */
+	/* Month totals stacked on the right (ARS on top). */
 	.totals {
 		display: flex;
 		flex-direction: column;

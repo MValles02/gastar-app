@@ -5,6 +5,7 @@ import svelte from 'eslint-plugin-svelte';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
+import gastar from './eslint-rules/index.js';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
@@ -34,5 +35,37 @@ export default defineConfig(
 				parser: ts.parser
 			}
 		}
-	}
+	},
+	{
+		files: ['src/**/*.{ts,js,svelte}'],
+		plugins: { gastar },
+		rules: { 'gastar/no-arbitrary-tailwind': 'error', 'gastar/no-raw-color': 'error' }
+	},
+	{
+		files: ['src/**/*.svelte'],
+		plugins: { gastar },
+		rules: {
+			'svelte/no-inline-styles': ['error', { allowTransitions: true }],
+			'gastar/no-literal-text': 'error'
+		}
+	},
+	{
+		files: ['src/routes/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							regex: '(^|/)components/ui(/|$)',
+							message: 'Routes use base components, never ui/.'
+						}
+					]
+				}
+			]
+		}
+	},
+	{ files: ['src/lib/components/ui/**'], rules: { 'gastar/no-arbitrary-tailwind': 'off' } },
+	// The browser-chrome theme-color metas take literal colours, not CSS variables.
+	{ files: ['src/lib/theme.ts'], rules: { 'gastar/no-raw-color': 'off' } }
 );

@@ -1,4 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
+import { es } from '#lib/copy/es.ts';
 import { ALREADY_REVIEWED, UNMATCHED_FAILED } from '#lib/imports.ts';
 import type { Currency } from '#lib/money.ts';
 import { undoApprovalAction } from '#lib/server/imports/actions.ts';
@@ -30,13 +31,11 @@ import { importBulkHref, readImportFlags } from '#lib/toast-flags.ts';
 /** "Recién", "Hace 5 min", "Hace 2 h", "Hace 3 d". */
 function agoLabel(at: Date, now: Date): string {
 	const min = Math.max(0, Math.floor((now.getTime() - at.getTime()) / 60_000));
-	if (min < 1) return 'Recién';
-	if (min < 60) return `Hace ${min} min`;
-	if (min < 24 * 60) return `Hace ${Math.floor(min / 60)} h`;
-	return `Hace ${Math.floor(min / (24 * 60))} d`;
+	if (min < 1) return es.imports.inbox.ago.now;
+	if (min < 60) return es.imports.inbox.ago.min(min);
+	if (min < 24 * 60) return es.imports.inbox.ago.hour(Math.floor(min / 60));
+	return es.imports.inbox.ago.day(Math.floor(min / (24 * 60)));
 }
-
-const APPROVE_FAILED = 'No se pudo aprobar.';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const userId = requireUser(locals).id;
@@ -74,6 +73,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			currency: Currency;
 			isCredit: boolean;
 			suggestion: string | null;
+			/** The suggestion's category look, a transfer, or null when there is none. */
+			look: { category: { icon: string | null; color: string | null } } | { transfer: true } | null;
 			source: string | null;
 			/** Cuotas of an installment purchase and the fixed payment amount of each; null otherwise. */
 			cuotas: { n: number; amount: number } | null;
@@ -86,14 +87,21 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			group = { day, heading: dayHeading(day, today), items: [] };
 			groups.push(group);
 		}
-		const suggestion = importPrefill(
+		const prefill = importPrefill(
 			i,
 			ctx.rules,
 			ctx.categories,
 			counterAccountsOf(ctx.accounts, i),
 			ctx.fixed
-		).suggestion;
+		);
+		const suggestion = prefill.suggestion;
 		if (suggestion !== null) suggested++;
+		const category = ctx.categories.find((c) => c.id === prefill.categoryId);
+		const look = category
+			? { category: { icon: category.icon, color: category.color } }
+			: suggestion !== null && prefill.type === 'transfer'
+				? { transfer: true as const }
+				: null;
 		group.items.push({
 			id: i.id,
 			title: importTitle(i),
@@ -101,6 +109,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			currency: i.currency,
 			isCredit: i.isCredit,
 			suggestion,
+			look,
 			source: mixed ? importSource(i.source).label : null,
 			cuotas:
 				i.installments && i.installmentTotal
@@ -161,18 +170,18 @@ export const actions: Actions = {
 	approveOne: async ({ locals, request }) => {
 		const userId = requireUser(locals).id;
 		const id = String((await request.formData()).get('id') ?? '');
-		if (!isUuid(id)) return fail(400, { message: APPROVE_FAILED });
+		if (!isUuid(id)) return fail(400, { message: es.imports.errors.approveFailed });
 		const item = await getImport(userId, id);
 		if (!item || item.status !== 'pending') return fail(409, { message: ALREADY_REVIEWED });
 		const ctx = await suggestionContext(userId);
 		try {
 			const out = await approveSuggestion(userId, item, ctx);
-			if (out === 'none') return fail(400, { message: 'Revisá este movimiento.' });
+			if (out === 'none') return fail(400, { message: es.imports.errors.review });
 			if (out === 'approved') return { approvedId: id };
 			return fail(409, { message: ALREADY_REVIEWED });
 		} catch (e) {
 			console.error('[imports] quick approve failed', pgErrorCode(e) ?? 'unknown');
-			return fail(400, { message: APPROVE_FAILED });
+			return fail(400, { message: es.imports.errors.approveFailed });
 		}
 	},
 
@@ -185,7 +194,7 @@ export const actions: Actions = {
 		if (!isUuid(id)) return fail(400, { message: UNMATCHED_FAILED.discard });
 		const result = await discardUnmatched(userId, id);
 		if (result === 'changed') {
-			return fail(409, { message: 'No se pudo descartar: el movimiento ya cambió.' });
+			return fail(409, { message: es.imports.errors.discardChanged });
 		}
 		if (result === 'stale') return fail(409, { message: UNMATCHED_FAILED.discard });
 		return { discardedId: id };

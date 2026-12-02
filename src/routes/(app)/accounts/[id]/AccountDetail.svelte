@@ -1,18 +1,18 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { ACCOUNT_ICONS, toIconKey, toSwatchKey } from '#lib/appearance.ts';
+	import { ACCOUNT_ICONS, toIconKey, toneOf, toSwatchKey } from '#lib/appearance.ts';
 	import { autosaveChanged } from '#lib/autosave.ts';
-	import { NAME_MAX_LENGTH } from '#lib/fields.ts';
-	import { CURRENCY_LABEL, formatAmountInput } from '#lib/money.ts';
-	import { ARCHIVED_LABEL } from '#lib/movement.ts';
-	import DetailCard from '#lib/components/DetailCard.svelte';
-	import DetailHero from '#lib/components/DetailHero.svelte';
+	import { NAME_MAX_LENGTH } from '#lib/constants.ts';
+	import { formatAmountInput, signTone } from '#lib/money.ts';
 	import DetailLifecycle from '#lib/components/DetailLifecycle.svelte';
-	import DetailRow from '#lib/components/DetailRow.svelte';
-	import GlyphRow from '#lib/components/GlyphRow.svelte';
+	import IconColorDrawer from '#lib/components/IconColorDrawer.svelte';
 	import InlineText from '#lib/components/InlineText.svelte';
-	import Money from '#lib/components/Money.svelte';
-	import StatusPill from '#lib/components/StatusPill.svelte';
+	import Amount from '#lib/components/base/Amount.svelte';
+	import Glyph from '#lib/components/base/Glyph.svelte';
+	import Group from '#lib/components/base/Group.svelte';
+	import Row from '#lib/components/base/Row.svelte';
+	import { es } from '#lib/copy/es.ts';
+	import Status from '#lib/components/base/Status.svelte';
 	import type { PageData } from './$types';
 
 	type Detail = Pick<PageData, 'account' | 'balance'>;
@@ -26,12 +26,10 @@
 	let {
 		detail,
 		actions,
-		formError,
 		onsaved
 	}: {
 		detail: Detail;
 		actions: PageData['actions'];
-		formError?: string | null;
 		/** A save's (or undo's) stored account. */
 		onsaved: (next: Detail) => void;
 	} = $props();
@@ -49,63 +47,91 @@
 
 	const save = (fields: Record<string, string>) =>
 		autosaveChanged<Detail>(`${path}?/update`, values, fields, onsaved);
+	let iconOpen = $state(false);
+	let iconError = $state('');
 </script>
 
 <div class="detail">
-	<DetailHero cents={detail.balance} currency={a.currency} label="Saldo">
-		{#snippet top()}
-			{#if a.archived}<StatusPill tone="neutral" label={ARCHIVED_LABEL} />{/if}
-		{/snippet}
-	</DetailHero>
-
-	<DetailCard>
-		<DetailRow label="Nombre">
-			<InlineText
-				label="Nombre"
-				value={values.name}
-				maxlength={NAME_MAX_LENGTH}
-				required
-				onsave={(name) => save({ name })}
-			>
-				{#snippet display()}{a.name}{/snippet}
-			</InlineText>
-		</DetailRow>
-		<GlyphRow
-			icons={ACCOUNT_ICONS}
-			icon={toIconKey(a.icon)}
-			badge={toIconKey(a.icon)}
-			color={toSwatchKey(a.color)}
-			{save}
+	<div class="hero">
+		<Glyph icon={toIconKey(a.icon)} tone={toneOf(a.color)} size="hero" />
+		<p class="name">{a.name}</p>
+		<Amount
+			size="hero"
+			as="p"
+			cents={detail.balance}
+			currency={a.currency}
+			tone={signTone(detail.balance)}
 		/>
-		<DetailRow label="Saldo inicial">
-			<InlineText
-				label="Saldo inicial"
-				inputmode="decimal"
-				value={values.initialBalance}
-				onsave={(initialBalance) => save({ initialBalance })}
-			>
-				{#snippet display()}
-					<Money cents={a.initialBalance} currency={a.currency} tone="stock" />
-				{/snippet}
-			</InlineText>
-		</DetailRow>
-		<DetailRow label="Moneda">{CURRENCY_LABEL[a.currency]}</DetailRow>
-	</DetailCard>
+		{#if a.archived}<Status tone="neutral" label={es.accounts.archived} />{/if}
+	</div>
+
+	<Group>
+		<Row title={es.ui.name}>
+			{#snippet trailing()}
+				<InlineText
+					label={es.ui.name}
+					value={values.name}
+					maxlength={NAME_MAX_LENGTH}
+					required
+					onsave={(name) => save({ name })}
+				>
+					{#snippet display()}{a.name}{/snippet}
+				</InlineText>
+			{/snippet}
+		</Row>
+		<Row
+			title={es.ui.iconColor.title}
+			onclick={() => (iconOpen = true)}
+			haspopup
+			chevron
+			error={iconError}
+		>
+			{#snippet trailing()}<Glyph
+					icon={toIconKey(a.icon)}
+					tone={toneOf(a.color)}
+					size="chip"
+				/>{/snippet}
+		</Row>
+		<Row title={es.accounts.initialBalance}>
+			{#snippet trailing()}
+				<InlineText
+					label={es.accounts.initialBalance}
+					inputmode="decimal"
+					value={values.initialBalance}
+					onsave={(initialBalance) => save({ initialBalance })}
+				>
+					{#snippet display()}
+						<Amount cents={a.initialBalance} currency={a.currency} />
+					{/snippet}
+				</InlineText>
+			{/snippet}
+		</Row>
+		<Row title={es.ui.currency}
+			>{#snippet trailing()}{es.accounts.currency[a.currency]}{/snippet}</Row
+		>
+	</Group>
+
+	<IconColorDrawer
+		bind:open={iconOpen}
+		icons={ACCOUNT_ICONS}
+		icon={toIconKey(a.icon)}
+		color={toSwatchKey(a.color) ?? 'green'}
+		onpick={async (pick) => (iconError = (await save(pick)) ?? '')}
+	/>
 
 	<DetailLifecycle
 		{path}
 		sheet="account"
 		can={actions}
 		messages={{
-			archive: 'Archivar',
-			archiveTitle: '¿Archivar esta cuenta?',
-			archiveBody: 'Deja de aparecer al registrar movimientos. Podés desarchivarla cuando quieras.',
-			unarchive: 'Desarchivar',
-			deleteTitle: '¿Eliminar esta cuenta?',
-			deleteBody: 'Esta acción no se puede deshacer.'
+			archive: es.accounts.archive,
+			archiveTitle: es.accounts.archiveTitle,
+			archiveBody: es.accounts.archiveBody,
+			unarchive: es.accounts.unarchive,
+			deleteTitle: es.accounts.deleteTitle,
+			deleteBody: es.accounts.deleteBody
 		}}
-		{formError}
-		note={a.archived ? 'No aparece al registrar movimientos.' : null}
+		note={a.archived ? es.accounts.archivedNote : null}
 		movementsHref={resolve(`movements?account=${a.id}&all=1`)}
 	/>
 </div>
@@ -115,5 +141,22 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-5);
+	}
+
+	.hero {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--space-2);
+		text-align: center;
+	}
+
+	.hero > :global(.amount) {
+		align-self: stretch;
+	}
+
+	.name {
+		margin: 0;
+		color: var(--text-muted);
 	}
 </style>

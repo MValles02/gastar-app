@@ -23,7 +23,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 			currency: i.currency,
 			isCredit: i.isCredit,
 			date: shortDate(localDay(i.occurredAt)),
-			target: i.category ?? i.counterAccount
+			target: i.category ?? i.counterAccount,
+			// The movement's category look; null for a transfer (it shows the transfer icon).
+			look: i.category ? { icon: i.categoryIcon, color: i.categoryColor } : null
 		}))
 	};
 };

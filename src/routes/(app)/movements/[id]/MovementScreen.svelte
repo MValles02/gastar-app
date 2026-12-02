@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { es } from '#lib/copy/es.ts';
 	import FormScreen from '#lib/components/forms/FormScreen.svelte';
 	import MovementDetail from './MovementDetail.svelte';
 	import type { PageData } from './$types';
@@ -8,9 +8,7 @@
 </script>
 
 <FormScreen
-	title="Movimiento"
-	headTitle={data.movement.description}
-	back={{ href: resolve('movements'), label: 'Volver a movimientos', text: 'Movimientos' }}
+	title={es.movements.detailTitle}
 	{onclose}
 	drawerProps={{ title: data.movement.description, hideTitle: true, bare: true }}
 >

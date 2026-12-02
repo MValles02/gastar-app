@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
-	import { MAX_DAY_OF_MONTH } from '#lib/plan.ts';
+	import { MAX_DAY_OF_MONTH } from '#lib/constants.ts';
+	import { es } from '#lib/copy/es.ts';
 	import Picker from './Picker.svelte';
 
 	/**
@@ -28,9 +29,8 @@
 {#if mounted.current}
 	<Picker
 		{labelId}
-		label="Día del mes"
-		labelClass="text-base font-normal"
-		value={value || 'Elegir'}
+		label={es.ui.dayOfMonth.label}
+		value={value || es.ui.dayOfMonth.pick}
 		placeholder={!value}
 		strongPlaceholder
 		describedBy={error ? errorId : undefined}
@@ -41,21 +41,19 @@
 					<Button
 						type="button"
 						variant={d === value ? 'default' : 'ghost'}
-						class="h-10 rounded-full px-0 text-[15px] {d === value
-							? 'font-semibold'
-							: 'font-normal'}"
+						class="h-10 rounded-full px-0 text-base {d === value ? 'font-semibold' : 'font-normal'}"
 						aria-pressed={d === value}
 						onclick={() => pick(() => (value = d))}>{d}</Button
 					>
 				{/each}
 			</div>
-			<p class="hint">Si el mes tiene menos días, se usa el último.</p>
+			<p class="hint">{es.ui.dayOfMonth.hint}</p>
 		{/snippet}
 	</Picker>
 	<input type="hidden" name="dayOfMonth" {value} />
 {:else}
 	<label class="row" for="{labelId}-native">
-		<span>Día del mes</span>
+		<span>{es.ui.dayOfMonth.label}</span>
 		<input
 			id="{labelId}-native"
 			name="dayOfMonth"

@@ -1,20 +1,19 @@
 <script lang="ts">
-	import { CURRENCY_OPTIONS } from '#lib/money.ts';
-	import Plus from '@lucide/svelte/icons/plus';
+	import Group from '#lib/components/base/Group.svelte';
+	import Row from '#lib/components/base/Row.svelte';
+	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
+	import { CURRENCY_OPTIONS, signTone } from '#lib/money.ts';
 	import { resolve } from '$app/paths';
-	import { toIconKey, toSwatchKey } from '#lib/appearance.ts';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import EmptyState from '#lib/components/EmptyState.svelte';
+	import Button from '#lib/components/base/Button.svelte';
+	import CircleButton from '#lib/components/base/CircleButton.svelte';
+	import { es } from '#lib/copy/es.ts';
+	import EmptyState from '#lib/components/base/EmptyState.svelte';
 	import FilterBar from '#lib/components/FilterBar.svelte';
 	import ListFilterDrawer from '#lib/components/ListFilterDrawer.svelte';
 	import { activeListFilters } from '#lib/list-filter.ts';
-	import { ARCHIVED_LABEL } from '#lib/movement.ts';
-	import ListCard from '#lib/components/ListCard.svelte';
-	import ListRow from '#lib/components/ListRow.svelte';
 	import { openShallow } from '#lib/open-shallow.ts';
-	import Money from '#lib/components/Money.svelte';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import SectionHeader from '#lib/components/SectionHeader.svelte';
+	import Amount from '#lib/components/base/Amount.svelte';
+	import Header from '#lib/components/base/Header.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -23,74 +22,73 @@
 </script>
 
 {#snippet add()}
-	<Button
+	<CircleButton
+		icon="plus"
+		label={es.accounts.new}
 		href={resolve('accounts/new')}
-		class="h-10 gap-1 rounded-full bg-primary/12 pr-3.5 pl-2.5 font-semibold text-(--link) hover:bg-primary/20"
 		onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-	>
-		<Plus size={18} strokeWidth={1.75} aria-hidden="true" />Agregar
-	</Button>
+	/>
 {/snippet}
 
 <svelte:head>
-	<title>Cuentas · Gastar</title>
+	<title>{es.ui.docTitle(es.accounts.title)}</title>
 </svelte:head>
 
-<PageHeader
-	title="Cuentas"
-	back={{ href: resolve('profile'), label: 'Volver al perfil', text: 'Perfil' }}
+<Header
+	title={es.accounts.title}
+	back={{ previous: true }}
 	action={data.hasAnyAccount ? add : undefined}
 />
 
 <div class="page">
 	{#if !data.hasAnyAccount}
-		<EmptyState
-			icon="accounts"
-			description="Todavía no tenés cuentas. Creá la primera para empezar a registrar tus movimientos."
-		>
-			<Button
-				href={resolve('accounts/new')}
-				onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}>Crear cuenta</Button
-			>
+		<EmptyState icon="accounts" text={es.accounts.empty}>
+			{#snippet action()}
+				<Button
+					href={resolve('accounts/new')}
+					onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
+					>{es.accounts.create}</Button
+				>
+			{/snippet}
 		</EmptyState>
 	{:else}
 		<FilterBar
 			q={data.filters.q}
-			label="Buscar cuenta"
-			placeholder="Buscar cuenta"
+			label={es.accounts.search}
+			placeholder={es.accounts.search}
 			active={activeListFilters(data.filters, '')}
 			onfilters={() => (open = true)}
 		/>
 
 		{#if data.groups.length === 0}
-			<EmptyState icon="search" description="No hay cuentas que coincidan con los filtros." />
+			<EmptyState icon="search" text={es.accounts.noMatch} />
 		{:else}
 			<!-- Balances are totalled per currency group, never across currencies. -->
 			{#each data.groups as g (g.currency)}
 				<section aria-labelledby="group-{g.currency}">
-					<SectionHeader id="group-{g.currency}" title={g.label} variant="group">
+					<SectionLabel id="group-{g.currency}" text={g.label}>
 						{#snippet aside()}
 							<span class="group-total"
-								><Money cents={g.total} currency={g.currency} tone="stock" /></span
+								><Amount cents={g.total} currency={g.currency} tone={signTone(g.total)} /></span
 							>
 						{/snippet}
-					</SectionHeader>
-					<ListCard>
+					</SectionLabel>
+					<Group>
 						{#each g.accounts as a (a.id)}
 							{#snippet value()}
-								<Money cents={a.balance} currency={a.currency} tone="stock" />
+								<Amount cents={a.balance} currency={a.currency} tone={signTone(a.balance)} />
 							{/snippet}
-							<ListRow
+							<Row
 								href={resolve(`accounts/${a.id}`)}
 								onclick={(e) => openShallow(e, resolve(`accounts/${a.id}`), 'account')}
-								lead={{ icon: toIconKey(a.icon), color: toSwatchKey(a.color) }}
+								glyph={{ account: { icon: a.icon, color: a.color } }}
 								title={a.name}
-								{value}
-								status={a.archivedAt ? { tone: 'neutral', label: ARCHIVED_LABEL } : undefined}
+								trailing={value}
+								status={a.archivedAt ? { tone: 'neutral', label: es.accounts.archived } : undefined}
 								dimmed={!!a.archivedAt}
 							/>
 						{/each}
-					</ListCard>
+					</Group>
 				</section>
 			{/each}
 		{/if}
@@ -103,9 +101,9 @@
 	filters={data.filters}
 	facets={data.facets}
 	currencyDefault=""
-	currencyOptions={[{ value: '', label: 'Ambas' }, ...CURRENCY_OPTIONS]}
+	currencyOptions={[{ value: '', label: es.accounts.bothCurrencies }, ...CURRENCY_OPTIONS]}
 	currencyCounts
-	noun={['cuenta', 'cuentas']}
+	noun={[es.accounts.noun[0], es.accounts.noun[1]]}
 />
 
 <style>

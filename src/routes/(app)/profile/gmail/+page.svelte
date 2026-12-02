@@ -1,8 +1,9 @@
 <script lang="ts">
+	import Group from '#lib/components/base/Group.svelte';
+	import Row from '#lib/components/base/Row.svelte';
 	import { resolve } from '$app/paths';
 	import { cardNetworkName } from '#lib/imports.ts';
-	import ListCard from '#lib/components/ListCard.svelte';
-	import ListRow from '#lib/components/ListRow.svelte';
+	import { es } from '#lib/copy/es.ts';
 	import OAuthLinkPage from '../OAuthLinkPage.svelte';
 	import type { PageData } from './$types';
 
@@ -10,51 +11,36 @@
 </script>
 
 <OAuthLinkPage
-	name="Gmail"
+	source="gmail"
+	name={es.profile.sources.gmail}
 	{data}
-	introTitle="Traé tus compras con tarjeta sin tipearlas"
-	linkedTitle="Vinculado"
+	tagline={es.profile.gmail.tagline}
+	detail={data.connection?.email}
+	connectNote={es.profile.gmail.unverified}
+	disconnectNote={es.profile.gmail.disconnectNote}
 >
-	{#snippet intro()}
-		<p>
-			Leemos solo los mails de alertas de compras de Visa y de Mastercard de Galicia. Guardamos los
-			datos de la compra, nunca el mail.
-		</p>
-		<p>
-			Google va a mostrar “Google no verificó esta app”. Para seguir tocá “Configuración avanzada” y
-			después “Ir a Gastar (no seguro)”.
-		</p>
-	{/snippet}
-	{#snippet reconnect()}
-		<p>
-			Google ya no acepta el acceso guardado para {data.connection?.email}. Reconectá para seguir
-			leyendo tus alertas de compras.
-		</p>
-	{/snippet}
-	{#snippet linked()}
-		<p class="email">{data.connection?.email}</p>
-		<p>
-			Solo leemos los mails de alertas de compras de Visa y de Mastercard de Galicia y guardamos los
-			datos de la compra, nunca el mail.
-		</p>
-	{/snippet}
-	{#snippet disconnectNote()}
-		Dejamos de leer tus mails. Lo que ya importaste queda como está. También podés revocar el acceso
-		desde tu cuenta de Google.
-	{/snippet}
-
 	{#if data.cards.length > 0}
-		<ListCard aria-label="Tarjetas">
+		<Group>
 			{#each data.cards as c (c.network + c.last4)}
-				<ListRow
+				<Row
 					href={resolve(`profile/gmail/cards/${c.slug}`)}
-					lead={{ icon: 'card', color: null }}
-					title="{cardNetworkName(c.network)} ••{c.last4} · {c.type === 'debit'
-						? 'Débito'
-						: 'Crédito'}"
+					glyph={{ icon: 'card', tone: 'neutral' }}
+					title={es.imports.inbox.cardTitle(cardNetworkName(c.network), c.last4)}
+					trailing={kind}
 					chevron
 				/>
+				{#snippet kind()}<span class="kind"
+						>{c.type === 'debit'
+							? es.profile.gmail.cardKind.debit
+							: es.profile.gmail.cardKind.credit}</span
+					>{/snippet}
 			{/each}
-		</ListCard>
+		</Group>
 	{/if}
 </OAuthLinkPage>
+
+<style>
+	.kind {
+		color: var(--text-muted);
+	}
+</style>

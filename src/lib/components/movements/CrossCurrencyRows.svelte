@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { appear } from '#lib/motion.ts';
+	import { es } from '#lib/copy/es.ts';
 	import type { Snippet } from 'svelte';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Icon from '#lib/components/Icon.svelte';
 	import InlineText from '#lib/components/InlineText.svelte';
 	import { formatMoney, RATE_CURRENCY, type Currency } from '#lib/money.ts';
 
@@ -49,13 +50,13 @@
 {#snippet rateRow()}
 	<li class:bad={!!error && !!errorId}>
 		<div class="row spread rate">
-			<span class="k">Cotización</span>
+			<span class="k">{es.movements.rate}</span>
 			<span class="v">
 				<InlineText
 					bind:this={rateInput}
-					label="Cotización"
+					label={es.movements.rate}
 					inputmode="numeric"
-					prefix="1 USD = $"
+					prefix={es.movements.ratePrefix}
 					value={rate}
 					{open}
 					{required}
@@ -66,9 +67,9 @@
 						<span class:placeholder={rateCents === null}
 							>{rateCents !== null
 								? `1 USD = ${formatMoney(rateCents, RATE_CURRENCY)}`
-								: 'Ingresar'}</span
+								: es.movements.enterRate}</span
 						>
-						<ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" class="chev" />
+						<span class="chev"><Icon name="chevron-right" size="sm" /></span>
 					{/snippet}
 				</InlineText>
 			</span>
@@ -81,7 +82,7 @@
 {#snippet destinationRow()}
 	<li>
 		<p class="row spread" aria-live="polite">
-			<span class="k">En destino</span>
+			<span class="k">{es.movements.atDestination}</span>
 			{#if converted}
 				<span class="v converted">{formatMoney(converted.cents, converted.currency)}</span>
 			{:else}
@@ -157,7 +158,8 @@
 		cursor: pointer;
 	}
 
-	.rate :global(.chev) {
+	.chev {
+		display: flex;
 		flex: none;
 		color: var(--text-muted);
 	}

@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { es } from '../src/lib/copy/es';
 import { STORED_TYPE } from '../src/lib/server/imports/card-alert';
 import { statementOf } from './galicia-pdf';
 import {
@@ -58,17 +59,17 @@ const expectInInbox = (merchant: string) =>
 		await expect(pageA.getByText(merchant)).toBeVisible();
 	}).toPass(SYNC_WAIT);
 
-/** Answers the "Tarjeta Visa ••NNNN: elegí qué es" row of /imports: debit with a pesos account (and a dollar one). */
+/** Answers the "Visa ••NNNN" row of /imports: debit with a pesos account (and a dollar one). */
 async function setUpDebit(page: Page, last4: string, pesos: string, dollars?: string) {
 	await page.goto('/imports');
 	// Opens the row's link with a full load (not a client-side click), then waits for hydration.
 	const href = await page
-		.getByRole('link', { name: `Tarjeta Visa ••${last4}: elegí qué es` })
+		.getByRole('link', { name: es.imports.inbox.cardTitle('Visa', last4) })
 		.getAttribute('href');
 	await gotoHydrated(page, href!);
-	await page.getByRole('radio', { name: 'Débito' }).check({ force: true });
-	await pick(page, 'Cuenta en pesos', pesos);
-	if (dollars) await pick(page, 'Cuenta en dólares', dollars);
+	await page.getByRole('radio', { name: es.profile.gmail.cardKind.debit }).check({ force: true });
+	await pick(page, '^' + es.accounts.currency.ARS, pesos);
+	if (dollars) await pick(page, '^' + es.accounts.currency.USD, dollars);
 	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 	await expect(page).toHaveURL(/\/imports$/);
 }
@@ -118,7 +119,7 @@ test('an alert of an unknown card creates no item until the card is set up', asy
 	expect(await items(A.email)).toEqual([]);
 	await pageA.goto('/imports');
 	await expect(
-		pageA.getByRole('link', { name: 'Tarjeta Visa ••5678: elegí qué es' })
+		pageA.getByRole('link', { name: es.imports.inbox.cardTitle('Visa', '5678') })
 	).toBeVisible();
 
 	await setUpDebit(pageA, '5678', 'Pesos Visa A', 'Dolares Visa A');
@@ -214,10 +215,10 @@ test('a Galicia Mastercard alert becomes a pending credit item; an installment o
 
 	await pageA.goto('/imports');
 	const href = await pageA
-		.getByRole('link', { name: 'Tarjeta Mastercard ••3300: elegí qué es' })
+		.getByRole('link', { name: es.imports.inbox.cardTitle('Mastercard', '3300') })
 		.getAttribute('href');
 	await gotoHydrated(pageA, href!);
-	await pick(pageA, 'Cuenta en pesos', 'Pesos Visa A');
+	await pick(pageA, '^' + es.accounts.currency.ARS, 'Pesos Visa A');
 	await pageA.getByRole('button', { name: 'Guardar', exact: true }).click();
 	await expect(pageA).toHaveURL(/\/imports$/);
 
@@ -345,7 +346,7 @@ test('a learned merchant rule auto-approves the next debit alert of that merchan
 	await sync(pageA, baseURL!);
 	await openItem(pageA, 'KIOSCO EJEMPLO');
 	await pick(pageA, 'Categoría', 'Compras Visa');
-	await pageA.getByRole('checkbox', { name: 'Recordar para la próxima' }).check();
+	await pageA.getByRole('switch', { name: es.imports.review.remember('') }).check();
 	await reviewDrawer(pageA).getByRole('button', { name: 'Aprobar', exact: true }).click();
 	await expect(reviewDrawer(pageA)).toHaveCount(0);
 

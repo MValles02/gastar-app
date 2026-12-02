@@ -2,40 +2,28 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { autosave } from '#lib/autosave.ts';
-	import { swatchVar } from '#lib/appearance.ts';
-	import { CURRENCY_LABEL, formatAmountInput, formatMoney } from '#lib/money.ts';
-	import { upOnClick } from '#lib/nav-stack.svelte.ts';
-	import { limitPace, limitPercent, PLAN_STATUS_LABEL, PLAN_TONE } from '#lib/plan.ts';
-	import { withWizard } from '#lib/plan-wizard.ts';
+	import { toneOf } from '#lib/appearance.ts';
+	import { es } from '#lib/copy/es.ts';
+	import { formatAmountInput, formatMoney } from '#lib/money.ts';
+	import { limitPace, limitPercent } from '#lib/plan.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { closeAfterDelete, formScreen } from '#lib/components/forms/form-enhance.ts';
-	import IconBadge from '#lib/components/IconBadge.svelte';
+	import Amount from '#lib/components/base/Amount.svelte';
+	import Glyph from '#lib/components/base/Glyph.svelte';
+	import Group from '#lib/components/base/Group.svelte';
 	import InlineText from '#lib/components/InlineText.svelte';
-	import Meter from '#lib/components/Meter.svelte';
-	import Money from '#lib/components/Money.svelte';
-	import StatusPill from '#lib/components/StatusPill.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import Meter from '#lib/components/base/Meter.svelte';
+	import Row from '#lib/components/base/Row.svelte';
 	import type { PageData } from './$types';
 
 	/**
-	 * A category limit's detail and edit in one: the meter on top, the amount changes on tap and saves on
-	 * its own (`?/update`) with a Deshacer toast; "Usar promedio" saves the same way. A drawer over the
-	 * plan (shallow route) or the full /plan/limits/<id> page, as the enclosing FormScreen says.
+	 * A category limit's detail and edit in one, as a drawer over the plan (shallow route): the amount
+	 * changes on tap and saves on its own (`?/update`) with a Deshacer toast; "Usar promedio" saves the
+	 * same way. Eliminar sits below, behind a confirm.
 	 */
-	let {
-		data,
-		back = '/plan',
-		wizard
-	}: {
-		data: PageData;
-		/** Page variant: where Listo and a delete go (unresolved path). */
-		back?: string;
-		/** Page variant: wizard step the limit was opened from (the delete returns there). */
-		wizard?: number;
-	} = $props();
+	let { data }: { data: PageData } = $props();
 
 	const screen = formScreen();
-	const drawer = screen.variant === 'drawer';
 	const currency = $derived(data.currency);
 	const path = $derived(resolve(`/plan/limits/${data.category.id}` as ''));
 
@@ -46,8 +34,12 @@
 	const limit = $derived(cents ?? data.progress?.amount ?? 0);
 	const pace = $derived(limitPace(spent, limit, data.elapsedShare));
 	const pct = $derived(Math.min(100, limitPercent(spent, limit)));
+	const tone = $derived(
+		pace.over ? 'expense' : pace.fast ? 'warning' : toneOf(data.category.color)
+	);
 
 	let error = $state('');
+	let deleteOpen = $state(false);
 
 	async function save(next: string): Promise<string | null> {
 		if (next === amountText) return null;
@@ -61,91 +53,77 @@
 		});
 	}
 
-	/** Drawer: the delete's answer (the page follows its redirect). */
+	/** The delete's answer: a redirect closes the drawer. */
 	const deleted = closeAfterDelete(
 		() => screen.onclose?.(),
-		() => (error = 'No se pudo eliminar el límite.')
+		() => (error = es.plan.limits.delete.failed)
 	);
 </script>
 
 <div class="detail">
-	<div class="meter-block">
-		<div class="line">
-			<span class="who">
-				<IconBadge icon={data.category.icon} color={data.category.color} size="1.5rem" />
-				<span class="name">Límite de {data.category.name}</span>
-			</span>
-			{#if pace.over}<StatusPill tone={PLAN_TONE.over} label={PLAN_STATUS_LABEL.over} />
-			{:else if pace.fast}<StatusPill tone={PLAN_TONE.warn} label={PLAN_STATUS_LABEL.warn} />{/if}
-		</div>
-		<p class="of">
-			<span class="spent"><Money cents={spent} {currency} /></span> de
-			<Money cents={limit} {currency} />
-		</p>
+	<div class="hero">
+		<Glyph icon={data.category.icon} tone={toneOf(data.category.color)} size="hero" />
+		<p class="name">{data.category.name}</p>
+		<Amount size="hero" as="p" cents={spent} {currency} />
+		<p class="of">{es.plan.limits.of(formatMoney(limit, currency))}</p>
 		<Meter
 			percent={pct}
-			color={pace.over ? 'var(--negative)' : swatchVar(data.category.color)}
-			label="Límite de {data.category.name}"
-			valueText="{formatMoney(spent, currency)} de {formatMoney(limit, currency)}"
+			{tone}
+			label={es.plan.limits.meterLabel(data.category.name)}
+			valueText={es.plan.limits.meterValue(
+				formatMoney(spent, currency),
+				formatMoney(limit, currency)
+			)}
 		/>
 	</div>
 
-	<div class="amount">
-		<InlineText label="Monto del límite" inputmode="decimal" value={amountText} onsave={save}>
-			{#snippet display()}<Money cents={limit} {currency} />{/snippet}
-		</InlineText>
+	<Group>
+		<Row title={es.plan.limits.limit}>
+			{#snippet trailing()}
+				<InlineText
+					label={es.plan.limits.amountLabel}
+					inputmode="decimal"
+					value={amountText}
+					onsave={save}
+				>
+					{#snippet display()}<Amount cents={limit} {currency} />{/snippet}
+				</InlineText>
+			{/snippet}
+		</Row>
+		<Row title={es.ui.category}>
+			{#snippet trailing()}
+				<span class="cat">
+					<Glyph icon={data.category.icon} tone={toneOf(data.category.color)} size="chip" />
+					<span class="cat-name">{data.category.name}</span>
+				</span>
+			{/snippet}
+		</Row>
 		{#if data.suggested > 0 && data.suggested !== limit}
-			<Button
-				type="button"
-				variant="ghost"
-				class="average"
+			<Row
+				title={es.plan.limits.useAverage(formatMoney(data.suggested, currency))}
 				onclick={async () => {
 					const err = await save(formatAmountInput(data.suggested, currency));
 					if (err) error = err;
 				}}
-			>
-				Usar promedio · {formatMoney(data.suggested, currency)}
-			</Button>
+			/>
 		{/if}
-	</div>
-
-	<ul class="card">
-		<li class="static">
-			<span>Categoría</span>
-			<span class="value">
-				<IconBadge icon={data.category.icon} color={data.category.color} size="1.5rem" />
-				<span class="name">{data.category.name}</span>
-			</span>
-		</li>
-		<li class="static">
-			<span>Moneda</span>
-			<span class="value">{CURRENCY_LABEL[currency]}</span>
-		</li>
-	</ul>
+	</Group>
 
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 
-	<div class="actions">
-		<ConfirmDialog
-			triggerLabel="Eliminar límite"
-			triggerVariant="destructive"
-			triggerClass="w-full"
-			title="¿Eliminar este límite?"
-			confirmLabel="Eliminar"
-			action={drawer ? `${path}?/delete` : withWizard('?/delete', wizard)}
-			closeOnFailure={drawer}
-			ondone={drawer ? deleted : undefined}
-		>
-			Esta acción no se puede deshacer.
-		</ConfirmDialog>
-		{#if drawer}
-			<Button class="w-full" onclick={() => screen.onclose?.()}>Listo</Button>
-		{:else}
-			<Button class="w-full" href={resolve(back as '')} onclick={upOnClick(resolve(back as ''))}
-				>Listo</Button
-			>
-		{/if}
-	</div>
+	<Group>
+		<Row danger title={es.lifecycle.delete} onclick={() => (deleteOpen = true)} />
+	</Group>
+	<ConfirmDialog
+		bind:open={deleteOpen}
+		title={es.plan.limits.delete.title}
+		confirmLabel={es.lifecycle.delete}
+		action={`${path}?/delete`}
+		closeOnFailure
+		ondone={deleted}
+	>
+		{es.plan.limits.delete.body}
+	</ConfirmDialog>
 </div>
 
 <style>
@@ -153,88 +131,38 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-5);
-		padding: var(--space-2) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
 	}
 
-	.meter-block {
+	.hero {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-2);
-	}
-
-	.line {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-	}
-
-	.who {
-		display: flex;
 		align-items: center;
 		gap: var(--space-2);
-		min-width: 0;
-		font-weight: 600;
+		text-align: center;
 	}
 
+	.hero > :global(.amount) {
+		align-self: stretch;
+	}
+
+	.name,
 	.of {
 		margin: 0;
 		color: var(--text-muted);
+	}
+
+	.of {
 		font-size: var(--font-size-sm);
 	}
 
-	.spent {
-		color: var(--text);
-		font-weight: 600;
-	}
-
-	.amount {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		text-align: center;
-		font-family: var(--font-display);
-		font-size: var(--font-size-hero);
-		font-weight: 500;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.amount :global(.average) {
-		font-family: var(--font-body);
-		font-size: var(--font-size-sm);
-		font-weight: 500;
-		color: var(--link);
-	}
-
-	.card {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		overflow: hidden;
-		background: var(--surface);
-		border: 1px solid var(--card-edge);
-		border-radius: var(--radius-card);
-		box-shadow: var(--shadow-1);
-	}
-
-	.static {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-		min-height: 3.5rem;
-		padding: 0 var(--space-4);
-	}
-
-	.value {
-		display: flex;
+	.cat {
+		display: inline-flex;
 		align-items: center;
 		gap: var(--space-2);
 		min-width: 0;
-		font-weight: 500;
 	}
 
-	.name {
+	.cat-name {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -245,10 +173,5 @@
 		color: var(--negative);
 		font-size: var(--font-size-sm);
 		text-align: center;
-	}
-
-	.actions {
-		display: grid;
-		gap: var(--space-3);
 	}
 </style>

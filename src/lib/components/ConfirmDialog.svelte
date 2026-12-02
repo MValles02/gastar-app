@@ -4,12 +4,16 @@
 	import { enhance } from '$app/forms';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { followRedirect } from '#lib/nav-stack.svelte.ts';
+	import { es } from '#lib/copy/es.ts';
+	import CircleButton from '#lib/components/base/CircleButton.svelte';
+	import type { IconName } from '#lib/components/Icon.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 
 	let {
 		triggerLabel,
 		triggerVariant = 'outline',
+		triggerIcon,
 		title,
 		confirmLabel,
 		confirmVariant = 'destructive',
@@ -18,10 +22,14 @@
 		closeOnFailure = false,
 		ondone,
 		triggerClass,
+		open = $bindable(false),
 		children
 	}: {
-		triggerLabel: string;
+		/** No `triggerLabel`: no trigger is rendered, the caller opens the dialog with `bind:open`. */
+		triggerLabel?: string;
 		triggerVariant?: 'default' | 'outline' | 'destructive';
+		/** Renders the trigger as a danger CircleButton with this icon (`triggerLabel` is its accessible name). */
+		triggerIcon?: IconName;
 		title: string;
 		confirmLabel: string;
 		confirmVariant?: 'default' | 'destructive';
@@ -34,20 +42,26 @@
 		ondone?: (type: string, result: ActionResult) => unknown;
 		/** Extra classes for the trigger button (and the no-JS summary). */
 		triggerClass?: string;
+		open?: boolean;
 		children?: Snippet;
 	} = $props();
 
-	let open = $state(false);
 	const mounted = hydrated();
 </script>
 
 {#if mounted.current}
 	<AlertDialog.Root bind:open>
-		<AlertDialog.Trigger>
-			{#snippet child({ props })}
-				<Button {...props} variant={triggerVariant} class={triggerClass}>{triggerLabel}</Button>
-			{/snippet}
-		</AlertDialog.Trigger>
+		{#if triggerLabel}
+			<AlertDialog.Trigger>
+				{#snippet child({ props })}
+					{#if triggerIcon}
+						<CircleButton {...props} icon={triggerIcon} tone="danger" label={triggerLabel} />
+					{:else}
+						<Button {...props} variant={triggerVariant} class={triggerClass}>{triggerLabel}</Button>
+					{/if}
+				{/snippet}
+			</AlertDialog.Trigger>
+		{/if}
 		<AlertDialog.Content>
 			<AlertDialog.Header>
 				<AlertDialog.Title>{title}</AlertDialog.Title>
@@ -67,7 +81,7 @@
 				}}
 			>
 				<AlertDialog.Footer>
-					<AlertDialog.Cancel type="button">Cancelar</AlertDialog.Cancel>
+					<AlertDialog.Cancel type="button">{es.ui.cancel}</AlertDialog.Cancel>
 					<AlertDialog.Action type="submit" variant={confirmVariant}
 						>{confirmLabel}</AlertDialog.Action
 					>
@@ -75,7 +89,7 @@
 			</form>
 		</AlertDialog.Content>
 	</AlertDialog.Root>
-{:else}
+{:else if triggerLabel}
 	<!-- No-JS fallback: a plain details/summary confirm step that posts the same action. -->
 	<details class="fallback">
 		<summary class={triggerClass}>{triggerLabel}</summary>

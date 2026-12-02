@@ -1,6 +1,5 @@
 import { redirect } from '@sveltejs/kit';
 import { formFail } from '#lib/form.ts';
-import { savedMovement } from '#lib/toast-flags.ts';
 import { PREFERENCE_COOKIE_OPTIONS } from '#lib/server/cookies.ts';
 import { preferredCurrency } from '#lib/server/currency-pref.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -8,13 +7,13 @@ import { localDay } from '#lib/server/month.ts';
 import { emptyMovementValues, parseMovementForm } from '#lib/server/movements/form.ts';
 import { requireUser } from '#lib/server/guards.ts';
 import { drawerPickers, failIfUnavailable } from '#lib/server/movements/detail.ts';
-import { createNewMovement, newMovementExtras, refererPath } from '#lib/server/movements/create.ts';
+import { createNewMovement, newMovementExtras } from '#lib/server/movements/create.ts';
 import { resolvePostedMovement } from '#lib/server/movements/pickers.ts';
 
 /** Remembers the account of the last saved movement as the next form's default. */
 const LAST_ACCOUNT_COOKIE = 'last_account';
 
-export const load: PageServerLoad = async ({ locals, cookies, url, request }) => {
+export const load: PageServerLoad = async ({ locals, cookies }) => {
 	const userId = requireUser(locals).id;
 	const { accounts, categories } = await drawerPickers(userId);
 	const last = cookies.get(LAST_ACCOUNT_COOKIE);
@@ -28,9 +27,6 @@ export const load: PageServerLoad = async ({ locals, cookies, url, request }) =>
 		accounts,
 		categories,
 		now,
-		saved: savedMovement(url.searchParams, 'saved'),
-		formKey: crypto.randomUUID(),
-		from: refererPath(request, url),
 		defaultAccountId,
 		initial: emptyMovementValues(defaultAccountId, now)
 	};

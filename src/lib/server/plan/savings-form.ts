@@ -9,13 +9,12 @@ import {
 import { str } from '../forms';
 import { listRecurring } from '../recurring/queries';
 import { currentPlan } from './guard';
-import { savingsBaseline } from './month-plan';
-import { planRate, updatePlan, upsertPlan } from './queries';
+import { latestTransferRate, updatePlan, upsertPlan } from './queries';
 import { recurringIncomeInPesos } from './summary';
 
 async function planIncome(userId: string) {
-	const [rules, rate] = await Promise.all([listRecurring(userId), planRate(userId)]);
-	return recurringIncomeInPesos(rules, rate.value);
+	const [rules, rate] = await Promise.all([listRecurring(userId), latestTransferRate(userId)]);
+	return recurringIncomeInPesos(rules, rate?.rate ?? null);
 }
 
 function parseSavingsForm(fd: FormData, income: number, currency: Currency) {
@@ -30,15 +29,13 @@ function parseSavingsForm(fd: FormData, income: number, currency: Currency) {
 	);
 }
 
-/** What the savings editors show: income, the month's baseline and the plan's current savings. */
+/** What the savings editors show: income and the plan's current savings. */
 export async function savingsView(
 	userId: string,
 	plan: { savings: number; savingsPercent: number | null } | null
 ) {
-	const [income, savingsBase] = await Promise.all([planIncome(userId), savingsBaseline(userId)]);
 	return {
-		income,
-		savingsBase,
+		income: await planIncome(userId),
 		savings: plan?.savings ?? 0,
 		savingsPercent: plan?.savingsPercent ?? null
 	};

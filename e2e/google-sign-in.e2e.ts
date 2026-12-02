@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createAccount, submitLogin, signUpVerified, withDb } from './helpers';
+import { es } from '../src/lib/copy/es';
+import { createAccount, gotoHydrated, submitLogin, signUpVerified, withDb } from './helpers';
 import { latestMail } from './outbox';
 
 // Google is the fake in e2e/fake-google.js: its /authorize page asks for the profile to answer with.
@@ -7,7 +8,7 @@ const password = 'e2e-pass-1234';
 let n = 0;
 const uniqueEmail = () => `e2e+google-${Date.now()}-${n++}@gastar.local`;
 
-const GENERIC_ERROR = 'No pudimos entrar con Google. Probá de nuevo.';
+const GENERIC_ERROR = es.auth.google.failed;
 
 /** Clicks "Continuar con Google" on /login and answers the fake consent page. */
 async function continueWithGoogle(
@@ -15,7 +16,7 @@ async function continueWithGoogle(
 	o: { email: string; name?: string; verified?: boolean }
 ) {
 	await page.goto('/login');
-	await page.getByRole('button', { name: 'Continuar con Google' }).click();
+	await page.getByRole('button', { name: es.auth.google.continue }).click();
 	await page.getByLabel('Email', { exact: true }).fill(o.email);
 	await page.getByLabel('Name', { exact: true }).fill(o.name ?? 'Google E2E');
 	await page.getByLabel('Email verified').setChecked(o.verified ?? true);
@@ -66,18 +67,16 @@ test('Google joins a verified password account with the same email', async ({
 test('Google does not join an unverified password account', async ({ page }) => {
 	const email = uniqueEmail();
 	await page.goto('/signup');
-	await page.getByLabel('Nombre').fill('E2E');
+	await page.getByLabel(es.auth.fields.name).fill('E2E');
 	await page.getByLabel('Email').fill(email);
 	await page.getByLabel('Contraseña', { exact: true }).fill(password);
-	await page.getByRole('button', { name: 'Crear cuenta' }).click();
-	await expect(page.getByRole('heading', { name: 'Revisá tu email' })).toBeVisible();
+	await page.getByRole('button', { name: es.auth.signup.submit }).click();
+	await expect(page.getByRole('heading', { name: es.auth.checkEmail.title })).toBeVisible();
 
 	await continueWithGoogle(page, { email });
 
 	await expect(page).toHaveURL(/\/login\?error=/);
-	await expect(page.getByRole('alert')).toContainText(
-		'Ya hay una cuenta con ese email sin verificar.'
-	);
+	await expect(page.getByRole('alert')).toContainText(es.auth.google.notLinked);
 	await page.goto('/');
 	await expect(page).toHaveURL(/\/login/);
 });
@@ -115,10 +114,10 @@ test('a Google-only user creates a password after confirming with Google and the
 	await continueWithGoogle(page, { email });
 	await expectHome(page);
 
-	await page.goto('/profile/password');
-	await expect(page.getByRole('heading', { name: 'Crear contraseña' })).toBeVisible();
+	await gotoHydrated(page, '/profile/password');
+	await expect(page.getByRole('heading', { name: es.profile.password.createTitle })).toBeVisible();
 	await ageSession(email);
-	await page.getByLabel('Contraseña nueva').fill(password);
+	await page.getByLabel(es.profile.password.next, { exact: true }).fill(password);
 	await page.getByRole('button', { name: 'Guardar' }).click();
 
 	await expect(page.getByRole('alert')).toContainText('confirmá con Google antes de crear');
@@ -128,11 +127,14 @@ test('a Google-only user creates a password after confirming with Google and the
 	);
 	expect(credentials).toHaveLength(0);
 
-	await page.getByRole('button', { name: 'Confirmar con Google' }).click();
+	await page.getByRole('button', { name: es.profile.reauth.confirm }).click();
 	await answerGoogle(page, email);
-	await expect(page).toHaveURL(/\/profile\/password$/);
-	await page.getByLabel('Contraseña nueva').fill(password);
+	// The return URL is the drawer's: it opens over Perfil.
+	await expect(page).toHaveURL(/\/profile$/);
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.getByLabel(es.profile.password.next, { exact: true }).fill(password);
 	await page.getByRole('button', { name: 'Guardar' }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(page).toHaveURL(/\/profile$/);
 
 	await page.context().clearCookies();
@@ -150,11 +152,11 @@ test('a Google-only user deletes the account only after confirming with Google',
 	await createAccount(page, baseURL!, `Cuenta baja ${Date.now()}`, 'ARS');
 	const [{ id: userId }] = await withDb((sql) => sql`select id from "user" where email = ${email}`);
 
-	await page.goto('/profile/delete');
-	await expect(page.getByText(`Cuenta: ${email}`)).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Darme de baja' })).toBeEnabled();
+	await gotoHydrated(page, '/profile/delete');
+	await expect(page.getByText(es.profile.delete.account(email))).toBeVisible();
+	await expect(page.getByRole('button', { name: es.profile.delete.action })).toBeEnabled();
 	await ageSession(email);
-	await page.getByRole('button', { name: 'Darme de baja' }).click();
+	await page.getByRole('button', { name: es.profile.delete.action }).click();
 
 	await expect(page.getByRole('alert')).toContainText('Pasaron más de 5 minutos');
 	const kept = await withDb(
@@ -164,10 +166,11 @@ test('a Google-only user deletes the account only after confirming with Google',
 	);
 	expect(kept).toEqual([{ users: 1, accounts: 1 }]);
 
-	await page.getByRole('button', { name: 'Confirmar con Google' }).click();
+	await page.getByRole('button', { name: es.profile.reauth.confirm }).click();
 	await answerGoogle(page, email);
-	await expect(page).toHaveURL(/\/profile\/delete$/);
-	await page.getByRole('button', { name: 'Darme de baja' }).click();
+	await expect(page).toHaveURL(/\/profile$/);
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.getByRole('button', { name: es.profile.delete.action }).click();
 	await expect(page).toHaveURL(/\/login/);
 
 	const left = await withDb(

@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { es } from '../src/lib/copy/es';
 import {
 	deleteMovements,
 	deleteRules,
 	fillMovement,
+	gotoHydrated,
 	login,
 	OTHER_EMAIL,
 	rule,
@@ -55,8 +57,9 @@ test('Repetir todos los meses creates the rule and a movement linked to it', asy
 		await page.goto('/plan');
 		const row = rule(page, description);
 		await expect(row).toHaveCount(1);
-		await expect(row).toContainText('Pagado');
-		await expect(row).toContainText(`Día ${Number(todayInAppTz().slice(8, 10))}`);
+		await expect(row).toContainText(
+			es.plan.recurring.due.outcome(Number(todayInAppTz().slice(8, 10)))
+		);
 		expect(await movementCount(page, description)).toBe(1);
 	} finally {
 		await cleanup(page, baseURL!, description);
@@ -84,9 +87,9 @@ test('a transfer hides the switch and never creates a rule', async ({ page, base
 	await login(page, OTHER_EMAIL);
 	await cleanup(page, baseURL!, description);
 	try {
-		await page.goto('/movements/new');
+		await gotoHydrated(page, '/movements/new');
 		await expect(checkbox(page)).toBeVisible();
-		await page.getByRole('radio', { name: 'Transf.' }).check({ force: true });
+		await page.getByRole('radio', { name: 'Transf.' }).check();
 		await expect(checkbox(page)).toHaveCount(0);
 
 		// A crafted post (what a no-JS form sends) with the switch on: the server ignores it.
@@ -94,6 +97,7 @@ test('a transfer hides the switch and never creates a rule', async ({ page, base
 			await page.getByRole('button', { name: new RegExp(legend) }).click();
 			const value = await page
 				.getByRole('dialog')
+				.last()
 				.locator('[data-option-row]', { hasText: label })
 				.getAttribute('data-value');
 			await page.keyboard.press('Escape');
