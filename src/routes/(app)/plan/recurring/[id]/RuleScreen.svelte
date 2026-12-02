@@ -4,7 +4,7 @@
 	import RuleDetail from './RuleDetail.svelte';
 	import type { PageData } from './$types';
 
-	let { data, onclose }: { data: PageData; onclose?: () => void } = $props();
+	let { data, onclose }: { data: PageData; onclose: () => void } = $props();
 </script>
 
 <FormScreen

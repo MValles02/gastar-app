@@ -486,7 +486,8 @@ const imports = {
 	sync: {
 		busy: 'Ya hay una sincronización en curso. Probá en unos minutos.',
 		badDate: 'Elegí una fecha válida.',
-		maxBackfill: 'Podés traer hasta 12 meses para atrás.',
+		maxBackfill: (months: number) =>
+			`Podés traer hasta ${months} ${plural(months, 'mes', 'meses')} para atrás.`,
 		reconnectMp: 'Reconectá Mercado Pago primero.',
 		reconnectGmail: 'Reconectá Gmail primero.'
 	},

@@ -4,6 +4,9 @@ export type Theme = (typeof THEMES)[number];
 export const isTheme = (value: unknown): value is Theme =>
 	typeof value === 'string' && (THEMES as readonly string[]).includes(value);
 
+/** Hex mirror of the light `--primary` in src/app.css, for email clients (no CSS variables or oklch). */
+export const PRIMARY_HEX = '#0b7656';
+
 const THEME_COLORS = { light: '#f6efe1', dark: '#0c0a09' };
 
 /** Browser-chrome colours for the light/dark metas; an explicit choice forces both to it. */

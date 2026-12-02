@@ -3,7 +3,8 @@
 # Typecheck uses svelte-check's TS 7 path; CI keeps the default svelte-check.
 base=$(git merge-base HEAD '@{upstream}' 2>/dev/null || git merge-base HEAD origin/develop) || exit 1
 
-fmt=$(git diff --name-only --diff-filter=d "$base" HEAD | grep -E '\.(js|mjs|cjs|ts|svelte|json|css|md|ya?ml)$')
+# `|| true`: grep exits 1 when nothing matches, which would abort the hook under `sh -e`.
+fmt=$(git diff --name-only --diff-filter=d "$base" HEAD | grep -E '\.(js|mjs|cjs|ts|svelte|json|css|md|ya?ml)$' || true)
 
 [ -z "$fmt" ] || printf '%s\n' "$fmt" | xargs pnpm exec prettier --check || exit 1
 pnpm typecheck:fast

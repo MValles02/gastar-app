@@ -142,11 +142,12 @@ One plan per user, in ARS: "the plan" is the user's row with `currency = 'ARS'`.
 | `savings` | bigint, >= 0, default 0 | minor units |
 | `savings_percent` | integer, nullable, CHECK 0..10000 | percent x 100 (1000 = 10 %); set → savings = `floor(income / 1_000_000 * percent_x100)` whole units, computed at read time from the income; null → the `savings` amount |
 | `month` | varchar(7), nullable | null = every month; `YYYY-MM` = that month only (CHECK) |
-| `exchange_rate` | bigint, nullable, CHECK > 0 | pending drop: unused (the plan uses the latest ARS↔USD transfer's rate) and no longer declared in `schema.ts` since phase 9b; phase 9c drops the column and its CHECK once 9b is in production |
 | `created_at` | timestamptz | |
 | `updated_at` | timestamptz | |
 
 Constraints: `UNIQUE (user_id, currency)`.
+
+The plan has no stored exchange rate: it uses the latest ARS↔USD transfer's rate. The old manual rate column (`exchange_rate`, PL5) was dropped with its CHECK in `0038_drop_plan_exchange_rate.sql` (phase 9c).
 
 ### `plan_category_limits`
 

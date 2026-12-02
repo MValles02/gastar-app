@@ -5,7 +5,7 @@
 	import RecurringForm from '../RecurringForm.svelte';
 	import type { PageData } from './$types';
 
-	let { data, onclose }: { data: PageData; onclose?: () => void } = $props();
+	let { data, onclose }: { data: PageData; onclose: () => void } = $props();
 
 	const title = $derived(
 		data.type === 'income' ? es.plan.recurring.newIncome : es.plan.recurring.newOutcome
@@ -15,7 +15,7 @@
 <FormScreen
 	{title}
 	{onclose}
-	onsaved={onclose && closeAfterSave(onclose)}
+	onsaved={closeAfterSave(onclose)}
 	drawerProps={{ hideTitle: true, bare: true }}
 >
 	<RecurringForm

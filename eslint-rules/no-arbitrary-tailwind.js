@@ -32,6 +32,10 @@ function walkStrings(node, fn) {
 	}
 }
 
+// Tailwind arbitrary-value shape: <utility>-[...], optional !, optional /opacity (variants stripped first).
+const ARBITRARY = /^!?-?[a-z][a-z0-9-]*-\[[^\]\s]+\](?:\/\S+)?!?$/;
+const SCANNED = /src[\\/](?:lib[\\/]components|routes)[\\/]/;
+
 /** @type {import('eslint').Rule.RuleModule} */
 export default {
 	meta: {
@@ -61,7 +65,26 @@ export default {
 			}
 		}
 
+		// Any other string in components/routes (constants, props): flag only the strict shape.
+		// ponytail: heuristic, a non-class string shaped like `p-[3px]` is a false positive.
+		function checkLoose(node, value) {
+			if (seen.has(node) || !SCANNED.test(context.filename)) return;
+			if (/^(?:\/|[a-z]+:\/\/)/.test(value)) return;
+			seen.add(node);
+			for (const token of value.split(/\s+/)) {
+				const utility = splitTopLevel(token, ':').pop();
+				if (ARBITRARY.test(utility))
+					context.report({ node, messageId: 'arbitrary', data: { token } });
+			}
+		}
+
 		return {
+			Literal(node) {
+				if (typeof node.value === 'string') checkLoose(node, node.value);
+			},
+			TemplateElement(node) {
+				checkLoose(node, node.value.cooked ?? node.value.raw);
+			},
 			SvelteAttribute(node) {
 				const name = node.key.name;
 				if (name !== 'class' && !/Class$/.test(name)) return;

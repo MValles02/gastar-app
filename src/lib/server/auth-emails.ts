@@ -1,12 +1,12 @@
 import { es } from '#lib/copy/es.ts';
+import { PRIMARY_HEX } from '#lib/theme.ts';
 
 type Template = { subject: string; text: string; html: string };
 
 // Inline styles: email clients ignore <style> blocks and CSS variables.
 const CONTAINER_STYLE = 'font-family:system-ui,sans-serif;max-width:480px';
 /* eslint-disable gastar/no-raw-color -- email clients ignore CSS variables */
-const BUTTON_STYLE =
-	'display:inline-block;padding:10px 18px;background:#0f766e;color:#fff;border-radius:8px;text-decoration:none';
+const BUTTON_STYLE = `display:inline-block;padding:10px 18px;background:${PRIMARY_HEX};color:#fff;border-radius:8px;text-decoration:none`;
 /* eslint-enable gastar/no-raw-color */
 
 function esc(s: string): string {
