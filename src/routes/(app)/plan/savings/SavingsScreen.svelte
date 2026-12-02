@@ -12,7 +12,7 @@
 	import { closeAfterSave } from '#lib/components/forms/form-enhance.ts';
 	import type { PageData } from './$types';
 
-	let { data, onclose }: { data: PageData; onclose?: () => void } = $props();
+	let { data, onclose }: { data: PageData; onclose: () => void } = $props();
 
 	const unitOptions = [
 		{ value: 'amount', label: es.plan.savings.amount },
@@ -38,7 +38,7 @@
 <FormScreen
 	title={es.plan.savings.title}
 	{onclose}
-	onsaved={onclose && closeAfterSave(onclose)}
+	onsaved={closeAfterSave(onclose)}
 	drawerProps={{ title: es.plan.savings.drawerTitle(currentMonthName()) }}
 >
 	<FormShell

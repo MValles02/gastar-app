@@ -25,8 +25,8 @@
 		onclose?: () => void;
 	} = $props();
 
-	// Stacked over a movement form (page or drawer): a sub-task drawer this screen opens and closes.
-	const stacked = untrack(() => !!oncreated && !onclose);
+	// Without `onclose` it is stacked over a movement form: a sub-task drawer this screen opens and closes.
+	const close = untrack(() => onclose ?? (() => (open = false)));
 
 	async function created(category: CreatedCategory) {
 		if (onclose) return closeAfterSave(onclose)();
@@ -35,7 +35,7 @@
 	}
 </script>
 
-<FormScreen title={es.categories.new} bind:open onclose={stacked ? () => (open = false) : onclose}>
+<FormScreen title={es.categories.new} bind:open onclose={close}>
 	<!-- Stacked: rendered only while open, so every opening starts blank with the movement's kind. -->
 	{#if open}
 		<CategoryForm initial={{ kind: defaultKind }} oncreated={created} />

@@ -5,7 +5,7 @@
 	import PasswordForm from './PasswordForm.svelte';
 	import type { PageData } from './$types';
 
-	let { data, onclose }: { data: PageData; onclose?: () => void } = $props();
+	let { data, onclose }: { data: PageData; onclose: () => void } = $props();
 
 	const changing = $derived(data.reauthMode === 'password');
 </script>
@@ -13,8 +13,10 @@
 <FormScreen
 	title={changing ? es.profile.password.title : es.profile.password.createTitle}
 	{onclose}
-	onsaved={onclose &&
-		closeAfterSave(onclose, changing ? es.profile.password.changed : es.profile.password.created)}
+	onsaved={closeAfterSave(
+		onclose,
+		changing ? es.profile.password.changed : es.profile.password.created
+	)}
 >
 	<PasswordForm reauthMode={data.reauthMode} />
 </FormScreen>

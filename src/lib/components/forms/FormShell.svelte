@@ -15,8 +15,8 @@
 	 * (`errors` refocuses the first invalid field). `drawer`: a redirect calls `onsaved` (follows it
 	 * when unset), a failure hands its data to `onfailure` and refocuses, anything else toasts
 	 * `errorToast`; the bar is Cancelar (`onclose`) and the submit, disabled once hydrated until
-	 * `canSave`. `variant`, `onsaved`, `onclose` and
-	 * `cancelHref` default to the enclosing FormScreen's; an explicit prop wins.
+	 * `canSave`. `variant`, `onsaved` and `onclose`
+	 * default to the enclosing FormScreen's; an explicit prop wins.
 	 */
 	let {
 		action,
@@ -81,7 +81,7 @@
 	const drawer = $derived((variant ?? screen.variant) === 'drawer');
 	const saved = $derived(onsaved ?? screen.onsaved);
 	const close = $derived(onclose ?? screen.onclose);
-	const cancelTo = $derived(cancelHref ?? screen.cancelHref ?? '/');
+	const cancelTo = $derived(cancelHref ?? '/');
 	const local = $derived(drawer || inPlace);
 	const wrap = $derived(scroll === true || (scroll === 'drawer' && drawer));
 	let form = $state<HTMLFormElement>();
