@@ -33,8 +33,8 @@ ARS → USD: dest_cents = round_half_up(amount_cents × 100 / rate_hundredths)
 | `name` | text | |
 | `currency` | enum('ARS','USD') | |
 | `initial_balance` | bigint | minor units; may be negative |
-| `icon` | text, nullable until phase 9 | |
-| `color` | text, nullable until phase 9 | |
+| `icon` | text, NOT NULL | key from `ACCOUNT_ICONS` |
+| `color` | text, NOT NULL | key from `SWATCHES` |
 | `archived_at` | timestamptz, nullable | null = active |
 | `created_at` | timestamptz | |
 | `updated_at` | timestamptz | |
@@ -48,8 +48,8 @@ Constraints: currency is immutable once the account has ≥1 movement (app-level
 | `id` | pk | |
 | `user_id` | fk → `user.id` | |
 | `name` | text | |
-| `icon` | text, nullable until phase 9 | key from `CATEGORY_ICONS` |
-| `color` | text, nullable until phase 9 | |
+| `icon` | text, NOT NULL | key from `CATEGORY_ICONS` |
+| `color` | text, NOT NULL | key from `SWATCHES` |
 | `kind` | enum('income','outcome','transfer'), nullable | null = both; never `transfer` (CHECK `categories_kind_check`) |
 | `archived_at` | timestamptz, nullable | null = active |
 | `created_at` | timestamptz | |
@@ -57,7 +57,7 @@ Constraints: currency is immutable once the account has ≥1 movement (app-level
 
 Constraints: `UNIQUE (user_id, name)`.
 
-Icon and colour (categories and accounts) are always set by the app on create and update, but stay nullable until redesign phase 9 adds `NOT NULL` (expand/contract). Migration `0035_backfill_icon_color` fills blank (null, empty or whitespace) values and never changes non-blank ones: a category looks its normalised name (lowercase, trimmed, accents stripped) up in a catalogue of common names for icon and colour, else icon `tag`; a missing colour is picked deterministically from the id (md5 into the 16 swatches); an account gets icon `dollar` (USD) or `wallet` (ARS) and an id-derived colour. Deploys are start-first, so during that window the previous release can still insert a null icon: phase 9 must re-run the same backfill right before adding `NOT NULL`, and `categoryLook()` keeps its fallback.
+Icon and colour (categories and accounts) are always set by the app on create and update, from the keys in `src/lib/appearance.ts`, and are `NOT NULL` since redesign phase 9b (migration `0037_icon_color_not_null`). Migration `0035_backfill_icon_color` filled blank (null, empty or whitespace) values: a category looks its normalised name (lowercase, trimmed, accents stripped) up in a catalogue of common names for icon and colour, else icon `tag`; a missing colour is picked deterministically from the id (md5 into the 16 swatches); an account gets icon `dollar` (USD) or `wallet` (ARS) and an id-derived colour. Deploys are start-first, so the release before 0035 could still insert a null icon; `0036_backfill_icon_color_again` re-runs the same rules right before the NOT NULL, and also replaces non-blank values that are not a known key, so every stored value is one the forms accept. `categoryLook()`/`accountLook()` keep their fallbacks.
 
 ### `movements`
 
@@ -142,7 +142,7 @@ One plan per user, in ARS: "the plan" is the user's row with `currency = 'ARS'`.
 | `savings` | bigint, >= 0, default 0 | minor units |
 | `savings_percent` | integer, nullable, CHECK 0..10000 | percent x 100 (1000 = 10 %); set → savings = `floor(income / 1_000_000 * percent_x100)` whole units, computed at read time from the income; null → the `savings` amount |
 | `month` | varchar(7), nullable | null = every month; `YYYY-MM` = that month only (CHECK) |
-| `exchange_rate` | bigint, nullable, CHECK > 0 | unused (no longer read or written; the plan uses the latest ARS↔USD transfer's rate) |
+| `exchange_rate` | bigint, nullable, CHECK > 0 | pending drop: unused (the plan uses the latest ARS↔USD transfer's rate) and no longer declared in `schema.ts` since phase 9b; phase 9c drops the column and its CHECK once 9b is in production |
 | `created_at` | timestamptz | |
 | `updated_at` | timestamptz | |
 
