@@ -168,13 +168,13 @@ components:
 
 Gastar is a calm, precise, personal book of accounts. Numbers lead, and color appears only at moments that matter. The tone is the classic, serious-bank feel from PRODUCT.md, a durable brand commitment rather than a style option. The single theme comes from the shadcn/ui preset bJMUTPE2, adapted: light is warm cream (a cream page with lighter-cream cards, no pure white anywhere), dark is stone near-black, the primary is emerald, and both themes are first-class. The app keeps its own positive, transfer and swatch colours, a primary-coloured focus ring, and a stronger `border-strong` for form-control contrast. The visual language is shadcn/ui-like: soft shadowed cards, small radii and compact controls.
 
-The system is quiet and layered. Tonal surfaces, hairline borders and a small three-step elevation scale carry structure, type weight carries hierarchy, and the FAB marks the primary action. Buttons and navigation are compact and confident: small radii, a firm 2px focus ring, a slight press scale, and a clear dimmed disabled state.
+The system is quiet and layered. Tonal surfaces, hairline borders and a small shadow scale carry structure, type weight carries hierarchy, and the FAB marks the primary action. Buttons and navigation are compact and confident: small radii, a firm 2px focus ring, a slight press scale, and a clear dimmed disabled state.
 
 **Key Characteristics:**
 
 - Warm cream neutrals with an emerald primary in light, stone near-black with a deeper emerald primary in dark, switched by token swap only (`light-dark()` in `app.css`).
 - One typeface (Geist Mono) everywhere, body, headings, titles and amounts, with weight, not size, doing most of the hierarchy work.
-- Lists and sections sit on soft shadowed surface cards over the page (no edge in light, a hairline in dark); a three-step elevation scale (`--shadow-1`, `--shadow-2`, `--shadow-lift`).
+- Lists and sections sit on soft shadowed surface cards over the page (no edge in light, a hairline in dark); a two-step shadow scale (`--shadow-1`, `--shadow-lift`) plus the tab bar glass (`--shadow-glass`).
 - Movimientos, Plan, Reportes and Inicio sit on the page surface under a `tab` or `home` header; the signed-out screens have no top bar or band: a centred column on the page surface; amounts keep the currency symbol at the amount's own size.
 - Motion explains changes only, on four shared tokens (see Motion); every screen is a sheet, a page, a nested sheet or a confirm dialog by one rule (see Presentation).
 - Pill (999px) action buttons, 50px tall; 0.625rem radius fields; 10px rounded-square icon tiles; 1.25rem cards; 20px confirm dialogs.
@@ -296,7 +296,7 @@ Depth comes from layering first, shadow second. The page (cream) is the base; li
 
 - **Level 0, page** (`--bg`): No shadow.
 - **Level 1, card** (`--shadow-1`: a 1px close shadow plus a 20px soft one, `0 1px 2px` at 0.03 and `0 6px 20px -8px` at 0.08 black in light; `0 1px 2px` at 0.2 and no soft layer in dark): `Card`, `ListCard` and `DetailCard` (surface fill, `--card-edge`, 1.25rem radius, clipped overflow). `--card-edge` is transparent in light (the shadow separates the card) and the `--border` hairline in dark; inside a drawer (`[data-slot='drawer-content']`) it is the hairline in both, because a light drawer is the same colour as a card. Used for list pages, dashboard sections, and forms; the signed-out screens use no card.
-- **Level 2, raised** (`--shadow-2`: light `0 2px 8px rgb(0 0 0 / 0.12)`; dark `0 2px 8px rgb(0 0 0 / 0.35)` plus a brighter inset highlight): Modal layers: the `BottomDrawer` and `ConfirmDialog`, both stock shadcn parts with the popover fill.
+- **Level 2, raised** (no shared token): Modal layers. Sheets (drawers) have no shadow: the popover fill and the scrim separate them from the page. `ConfirmDialog` (the stock shadcn alert dialog) carries its own `0 20px 50px -10px` shadow at 0.4 black.
 - **Lift** (`--shadow-lift`: light `0 6px 16px rgb(0 0 0 / 0.2)`; dark `0 6px 16px rgb(0 0 0 / 0.6)` plus a 1px border-token edge): The "+" FAB only; it stays the most prominent element of the tab bar.
 
 ### Dark Theme
