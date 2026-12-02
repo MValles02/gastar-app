@@ -130,7 +130,12 @@ const gymRule = randomUUID();
 
 const movements = [];
 const today = now.getDate();
+// SEED_MID_MONTH=1: month-0 rows keep their full-month day pattern, compressed into days 1..today
+// (see add()), so the current month looks populated early in the month.
+const MID_MONTH = process.env.SEED_MID_MONTH === '1';
+const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
 const rday = (m, lo = 1, hi = 28) => {
+	if (MID_MONTH) return between(lo, hi);
 	const h = m === 0 ? Math.min(hi, today) : hi;
 	return between(m === 0 ? 1 : lo, h);
 };
@@ -145,6 +150,7 @@ function dayStartBA(d) {
 }
 
 function add(monthsAgo, day, hour, row) {
+	if (MID_MONTH && monthsAgo === 0) day = Math.max(1, Math.ceil((day * today) / daysInMonth));
 	let occurredAt = new Date(
 		now.getFullYear(),
 		now.getMonth() - monthsAgo,

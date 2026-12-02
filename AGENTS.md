@@ -47,6 +47,7 @@ pnpm test:e2e      # playwright test (Chromium; reuses a running `pnpm dev`, els
 pnpm db:generate   # drizzle-kit generate
 pnpm db:deploy     # node scripts/migrate.js (loads .env if present)
 pnpm db:seed       # node scripts/seed.js, local demo data (loads .env; requires SEED_PASSWORD)
+                   # SEED_MID_MONTH=1 spreads current-month rows over days 1..today (never future-dated) so early-month screens look populated
 pnpm test:e2e:setup # pnpm db:seed (CI runs it after db:deploy, before test:e2e)
 pnpm db:studio     # drizzle-kit studio
 pnpm user:create   # node scripts/create-user.js (loads .env if present)
