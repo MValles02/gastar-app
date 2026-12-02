@@ -15,13 +15,11 @@ export function focusFirstError(root: ParentNode = document) {
 
 /**
  * What a FormScreen shares with the form inside it: FormShell reads it as the defaults for its
- * `variant`, `onclose`, `onsaved` and `cancelHref` (explicit props win), and form components read
+ * `variant`, `onclose` and `onsaved` (explicit props win), and form components read
  * `variant` to lay themselves out for the drawer.
  */
 export type FormScreenContext = {
 	variant: 'page' | 'drawer';
-	/** The page's close target: Cancelar goes there. */
-	cancelHref?: string;
 	/** Drawer: closes it. */
 	onclose?: () => void;
 	/** Drawer: the action redirected to `location` (the save succeeded). */

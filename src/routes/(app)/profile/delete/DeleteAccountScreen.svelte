@@ -4,7 +4,7 @@
 	import DeleteForm from './DeleteForm.svelte';
 	import type { PageData } from './$types';
 
-	let { data, onclose }: { data: PageData; onclose?: () => void } = $props();
+	let { data, onclose }: { data: PageData; onclose: () => void } = $props();
 </script>
 
 <FormScreen title={es.profile.delete.title} {onclose} drawerProps={{ hideTitle: true }}>
