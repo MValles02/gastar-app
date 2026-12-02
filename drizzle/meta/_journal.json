@@ -267,6 +267,13 @@
       "when": 1796215392876,
       "tag": "0037_icon_color_not_null",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796217194738,
+      "tag": "0038_drop_plan_exchange_rate",
+      "breakpoints": true
     }
   ]
 }
