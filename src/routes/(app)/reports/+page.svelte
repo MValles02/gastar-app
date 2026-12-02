@@ -138,8 +138,10 @@
 						glyph={s.id === 'other'
 							? { icon: 'categories', tone: 'neutral' }
 							: { category: { icon: s.icon ?? null, color: s.color } }}
-						onclick={(e) =>
-							openShallow(e, resolve(`categories/${s.id}?month=${data.nav.ym}`), 'category')}
+						onclick={s.id === 'other'
+							? undefined
+							: (e) =>
+									openShallow(e, resolve(`categories/${s.id}?month=${data.nav.ym}`), 'category')}
 						title={s.name}
 						trailing={sliceValue}
 					/>
