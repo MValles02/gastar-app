@@ -64,7 +64,7 @@ test('the day heading totals the day net (income minus outcome)', async ({ page,
 	await expect(
 		page
 			.locator('section', {
-				has: page.getByRole('heading', { name: heading('Jueves 29') })
+				has: page.getByRole('heading', { name: heading('jue 29') })
 			})
 			.locator('.day-total')
 	).toContainText('$8');
@@ -76,7 +76,7 @@ test('a legacy non-midnight row uses its Buenos Aires date everywhere', async ({
 	await expect(
 		page
 			.locator('section', {
-				has: page.getByRole('heading', { name: heading('Viernes 14') })
+				has: page.getByRole('heading', { name: heading('vie 14') })
 			})
 			.getByText('Legado fin del día')
 	).toBeVisible();
@@ -88,6 +88,6 @@ test('a legacy non-midnight row uses its Buenos Aires date everywhere', async ({
 	await page.goto(list);
 	await page.getByText('Legado fin del día').click();
 	await expect(page.getByRole('dialog').getByRole('button', { name: /^Fecha/ })).toContainText(
-		'14/03/2025'
+		'vie 14 mar 2025'
 	);
 });

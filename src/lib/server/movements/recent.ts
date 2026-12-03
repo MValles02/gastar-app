@@ -76,7 +76,7 @@ export function groupByMonthDay(
 		let group = month.days.at(-1);
 		if (group?.day !== day) {
 			// The current month's days use the short heading; any other month the long one.
-			const heading = dayHeading(day, today, ym === today.slice(0, 7));
+			const heading = dayHeading(day, today);
 			group = { day, heading, net: [], items: [] };
 			month.days.push(group);
 		}

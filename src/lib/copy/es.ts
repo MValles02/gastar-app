@@ -745,7 +745,7 @@ const ui = {
 		clear: 'Quitar fechas',
 		from: 'Desde',
 		to: 'Hasta',
-		/** Dates arrive formatted (formatDay). */
+		/** Dates arrive formatted (shortDay). */
 		since: (day: string) => `Desde ${day}`,
 		until: (day: string) => `Hasta ${day}`,
 		range: (from: string, to: string) => `${from} – ${to}`

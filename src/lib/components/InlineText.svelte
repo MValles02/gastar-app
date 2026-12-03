@@ -28,7 +28,7 @@
 		/** Accessible name: the trigger reads "<label>: <value>", the input "<label>". */
 		label: string;
 		inputmode?: 'text' | 'decimal' | 'numeric';
-		/** Muted text before the input while editing (e.g. "1 USD = $"). */
+		/** Muted text before the input while editing (e.g. "US$1 = $"). */
 		prefix?: string;
 		maxlength?: number;
 		/** How the value reads when not editing. */

@@ -63,7 +63,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
 			categoryId: category
 		});
 
-		// The plan counts USD at the last ARS->USD transfer's rate: 1 USD = $1.000.
+		// The plan counts USD at the last ARS->USD transfer's rate: US$1 = $1.000.
 		await create('/movements/new', {
 			type: 'transfer',
 			amount: '100.000',
