@@ -65,7 +65,7 @@
 					</form>
 				{/snippet}
 				<Row
-					glyph={item.look ? { category: item.look } : { icon: 'transfer', tone: 'neutral' }}
+					glyph={item.look ? { category: item.look } : { icon: 'transfer', tone: 'transfer' }}
 					title={item.title}
 					subtitle={item.target ? t.meta(item.target, item.date) : item.date}
 					trailing={value}

@@ -64,7 +64,7 @@
 	);
 	const glyph = $derived(
 		isTransfer
-			? ({ icon: 'transfer', tone: 'neutral' } as const)
+			? ({ icon: 'transfer', tone: 'transfer' } as const)
 			: { category: { icon: m.categoryIcon, color: m.categoryColor } }
 	);
 
