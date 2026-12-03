@@ -41,7 +41,7 @@
 		item.look === null
 			? { category: null }
 			: 'transfer' in item.look
-				? { icon: 'transfer', tone: 'neutral' }
+				? { icon: 'transfer', tone: 'transfer' }
 				: { category: item.look.category }
 	);
 	// Where it came from and the cuotas, after the suggestion (or its absence).
