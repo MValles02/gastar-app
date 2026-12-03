@@ -182,3 +182,78 @@ Dibujadas desde el código: en demo no hay pendientes ni fuentes vinculadas, as�
 - [ ] **AU3** Revisá tu email: el texto incluye el email en negrita y avisa que el enlace vence en 1 hora. El botón principal es Ir a Ingresar. Reenviar es secundario, muestra la cuenta regresiva del cooldown y es el mismo componente que se usa al verificar el email del registro.
 - [ ] **AU4** Nueva contraseña: un solo campo con el botón para mostrar u ocultar, la ayuda "Mínimo 8 caracteres" y Guardar contraseña.
 - [ ] **AU5** Enlace vencido: una sola pantalla para el reset y para la verificación. El botón principal es Pedir otro y el secundario, Ir a Ingresar.
+
+---
+
+# Co-review 2 — develop vs canvas (2026-12-02)
+
+Develop compared screen by screen with the canvas "Gastar · Rediseño" (same link as above), at 375x812 dark, on local dev with the demo seed. Mateo's top priority: **consistency across the whole app**. Every rule below is fixed once in the shared component (Row, Sheet, SectionLabel, segmented, Amount, money helpers), not per screen; a screen gets its own adaptation only when it truly needs one.
+
+## App-wide rules (decided)
+
+**Colour of amounts** (strict; colour only, no +/− signs)
+- Expense red (`--negative`), income green (`--positive`), transfer blue (`--transfer`), neutral otherwise.
+- Category expense sums, planned expenses and limits are red; income sums are green.
+- Balances (Disponible, Saldo total, accounts, group totals) are neutral; a negative balance is red. One `balanceTone` helper in `money.ts` for every balance; `signTone` only for Resultado (by sign).
+- Decimals take the same colour as the rest of the amount.
+- Green is for income amounts only: statuses such as "Pagado" are muted. Yellow is for warnings only ("Elegir" and unknown-item glyphs are neutral). Notification dot follows severity (yellow warn, red over).
+
+**Currency**
+- Amounts always `$` / `US$` (`formatMoney`). Currency named in words (pesos / dólares), never ARS/USD in the UI. Rate reads `US$1 = $1.450` (`es.ts` ratePrefix and rate error copy). Currency toggle reads "Pesos / Dólares".
+- A cross-currency transfer shows its **origin** amount as the primary value, in the list and as the detail hero; the destination amount appears only in the "En destino" row.
+
+**Dates**: short, month in words ("lun 23", "1 nov", "Hoy", "Ayer", "mié 23 sep"); never dd/mm/yyyy. Day headings use the same formatter. Year shown only when not the current one.
+
+**Buttons**
+- Primary filled green; secondary transparent outline; destructive primary filled red.
+- Destructive secondary at the bottom of a page (Eliminar plan, Eliminar): red text button, confirmed in a drawer whose confirm button is red filled.
+- Primary CTA pinned at the bottom on subpages.
+
+**Headers and navigation**
+- Big title only on the 4 tabs. Subpages: ghost back button + inline 15px title on the same row (Categorías, Perfil, Vinculaciones, Cuentas, Avisos, Pendientes…). Back button is ghost everywhere, Auth included.
+- Section action ("+"): small ghost button (~28px) inside `SectionLabel`; the 44px circle is for headers only.
+
+**Rows (`Row`)**
+- Every row: icon + text + value; tappable rows add `›`. `Row` shows `›` automatically when it has `href`/`onclick` (today `chevron` is opt-in, `Row.svelte`). Long lists (Movimientos) included.
+- One trailing value per row (drop the second line: Spotify "≈ $", Compra de dólares "$170.000").
+- Read-only values muted (Row variant), no `›`. Inactive items (Plan › Inactivos) muted, amounts included.
+- Labels regular weight, not semibold. `InlineText` respects the Row height.
+- No component draws its own row markup: `CrossCurrencyRows.svelte` moves to `Row` (today 4px off).
+
+**Forms**
+- Grouped rows with a muted inline label on the left and the value on the right, Auth included. No "Ej.:" placeholders. Hints indented, no trailing period.
+- Hero amount input (Ahorro, Nuevo movimiento): neutral background, number coloured by type (red / green / blue), `$` muted but tight to the digits, same focus state as form rows (no green ring).
+
+**Drawers (`Sheet`)**: title always present; X always top-right, aligned with the title (today centred on every detail drawer). Revisar: trash top-left, X top-right.
+
+**Segmented controls**: pill selector, white active option, no wrapper card (shared component). Underline only for view toggles.
+
+**Section labels**: ~10px gap below and 8px indent, built into `SectionLabel` for every usage; in-card eyebrows ("ÚLTIMOS 6 MESES") keep no gap.
+
+**Month selector**: one component, compact pill `‹ Noviembre ›` (Reportes, Categoría, anywhere).
+
+**Filter button**: one icon (decreasing lines) and one component (`FilterBar`) in Cuentas, Categorías and Movimientos.
+
+**Minimal text**: the UI explains itself by use. No explanatory helper text, no exceptions (Revisar helper, "¿Qué es?", Gmail "Google no verificó" instruction, "Vas rápido" badge). Constraints such as "Mínimo 8 caracteres" stay.
+
+**Hero numbers** (Disponible, Resultado) left-aligned everywhere.
+
+## Per-screen fixes (decided)
+
+- **Auth**: titles 28→22px, shorter copy (Revisá tu email, Enlace vencido), key icon on Recuperar, inactive segmented tab white (A3), Google logo (A4).
+- **Inicio**: greeting 15–16px bold stacked with the date next to a green avatar; Disponible 52–56px; tile values 18px on one line (Pagos fijos wraps today); light green ring. "Sin plan este mes" card tappable with `›` → plan setup. Empty state (no accounts) gets a "Crear cuenta" button; "Sin cuentas en dólares" without period.
+- **Perfil**: section labels spacing; Nombre with `›`.
+- **Vinculaciones**: MP logo symbol only on cyan; "Importar desde" gets an icon and a muted short date; Galicia pickers get icons; style (or hide until hydrated) the no-JS picker fallback.
+- **Avisos**: value always a percentage of the limit (yellow near, red over); sorted by severity; planFast copy on one line.
+- **Pendientes**: prettified names; suggested rows titled by the rule description; "Hace 5 min" in the header next to refresh; unmatched date "23 sep"; short day headings.
+- **Revisar**: "Categoría" empty shows muted "Elegir"; "Recordar" in its own card; date "Hoy 17:53".
+- **Aprobados solos**: title = the saved movement's description.
+- **Cuentas / Cuenta**: balances via `balanceTone`; Moneda read-only muted.
+- **Nueva cuenta**: one group — Ícono (neutral, `›`) / Nombre / Saldo inicial.
+- **Plan**: drop "Vas rápido"; bottom padding so the nav never covers the last item; limit meter warning stays pace-based (yellow).
+- **Pago fijo / Límite**: icons on every row (Desactivar pause, Eliminar red trash); Límite hero red; Categoría read-only; "Usar promedio" as a normal row (label left, muted `$30.200` right, tap applies it).
+- **Reportes**: month selector on the toggle line; show **all** categories with spending in the month, no "Otros" (`categorySlices` in `src/lib/server/categories/spending.ts`).
+- **Categoría**: Tipo value singular ("Gasto").
+- **Movimientos / Movimiento**: transfers blue (amount and ⇆ glyph); detail rate and date per the rules.
+- **Nuevo movimiento**: title "Nuevo movimiento"; Fecha "Hoy"; Descripción as an inline-label row.
+- **Elegir categoría**: keep usage order and "Nueva categoría" in its own block; selected item shows ✓.
