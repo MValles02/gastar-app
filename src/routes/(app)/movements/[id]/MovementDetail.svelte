@@ -16,6 +16,7 @@
 	import Glyph from '#lib/components/base/Glyph.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
+	import Button from '#lib/components/base/Button.svelte';
 	import CategoryPicker from '#lib/components/categories/CategoryPicker.svelte';
 	import CrossCurrencyRows from '#lib/components/movements/CrossCurrencyRows.svelte';
 	import DatePicker from '#lib/components/pickers/DatePicker.svelte';
@@ -311,9 +312,9 @@
 	</Group>
 
 	{#if errors.delete}<p class="error" role="alert" in:appear>{errors.delete}</p>{/if}
-	<Group>
-		<Row danger title={es.movements.delete.action} onclick={() => (deleteOpen = true)} />
-	</Group>
+	<Button variant="destructive" class="w-full" onclick={() => (deleteOpen = true)}
+		>{es.movements.delete.action}</Button
+	>
 	<ConfirmDialog
 		bind:open={deleteOpen}
 		title={es.movements.delete.title}

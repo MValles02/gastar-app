@@ -5,7 +5,6 @@
 	import { page } from '$app/state';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import Button from '#lib/components/base/Button.svelte';
-	import CircleButton from '#lib/components/base/CircleButton.svelte';
 	import EmptyState from '#lib/components/base/EmptyState.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Header from '#lib/components/base/Header.svelte';
@@ -49,10 +48,6 @@
 	<title>{es.ui.docTitle(es.plan.title)}</title>
 </svelte:head>
 
-{#snippet add(href: string, key: 'newLimit' | 'newRule', label: string)}
-	<CircleButton icon="plus" {label} {href} onclick={(e: MouseEvent) => openShallow(e, href, key)} />
-{/snippet}
-
 <Header variant="tab" title={es.plan.title} />
 
 <div class="page">
@@ -72,10 +67,11 @@
 		{#if data.plan.summary}
 			{@const s = data.plan.summary}
 			<section class="hero" aria-labelledby="summary-heading">
-				<div class="top">
-					<SectionLabel as="h2" id="summary-heading" text={es.plan.available} />
-					<Status tone={PLAN_TONE[s.status]} label={data.plan.statusLabel} />
-				</div>
+				<SectionLabel as="h2" id="summary-heading" text={es.plan.available}>
+					{#snippet aside()}
+						<Status tone={PLAN_TONE[s.status]} label={data.plan.statusLabel} />
+					{/snippet}
+				</SectionLabel>
 				<Amount size="hero" as="p" cents={s.available} currency={PLAN_CURRENCY} tone="neutral" />
 			</section>
 
@@ -119,10 +115,15 @@
 			{/if}
 
 			<section aria-labelledby="limits-heading">
-				<div class="head">
-					<SectionLabel id="limits-heading" text={es.plan.limits.title} />
-					{@render add(resolve('plan/limits/new'), 'newLimit', es.plan.limits.new)}
-				</div>
+				<SectionLabel
+					id="limits-heading"
+					text={es.plan.limits.title}
+					action={{
+						href: resolve('plan/limits/new'),
+						label: es.plan.limits.new,
+						onclick: (e) => openShallow(e, resolve('plan/limits/new'), 'newLimit')
+					}}
+				/>
 				<LimitList limits={s.limits} />
 			</section>
 		{:else}
@@ -140,14 +141,15 @@
 
 		{#if data.plan.summary || data.incomes.length || data.outcomes.length || data.inactive.length}
 			<section aria-labelledby="income-heading">
-				<div class="head">
-					<SectionLabel id="income-heading" text={es.plan.recurring.incomeTitle} />
-					{@render add(
-						resolve('plan/recurring/new?type=income'),
-						'newRule',
-						es.plan.recurring.newIncome
-					)}
-				</div>
+				<SectionLabel
+					id="income-heading"
+					text={es.plan.recurring.incomeTitle}
+					action={{
+						href: resolve('plan/recurring/new?type=income'),
+						label: es.plan.recurring.newIncome,
+						onclick: (e) => openShallow(e, resolve('plan/recurring/new?type=income'), 'newRule')
+					}}
+				/>
 				{#if data.incomes.length}
 					<Group>
 						{#each data.incomes as r (r.id)}<RecurringRow row={r} />{/each}
@@ -158,14 +160,15 @@
 			</section>
 
 			<section aria-labelledby="outcome-heading">
-				<div class="head">
-					<SectionLabel id="outcome-heading" text={es.plan.recurring.outcomeTitle} />
-					{@render add(
-						resolve('plan/recurring/new?type=outcome'),
-						'newRule',
-						es.plan.recurring.newOutcome
-					)}
-				</div>
+				<SectionLabel
+					id="outcome-heading"
+					text={es.plan.recurring.outcomeTitle}
+					action={{
+						href: resolve('plan/recurring/new?type=outcome'),
+						label: es.plan.recurring.newOutcome,
+						onclick: (e) => openShallow(e, resolve('plan/recurring/new?type=outcome'), 'newRule')
+					}}
+				/>
 				{#if data.outcomes.length}
 					<Group>
 						{#each data.outcomes as r (r.id)}<RecurringRow row={r} />{/each}
@@ -217,13 +220,6 @@
 		gap: var(--space-2);
 	}
 
-	.top {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-	}
-
 	.figures {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -233,13 +229,6 @@
 	.wide {
 		grid-column: 1 / -1;
 		display: grid;
-	}
-
-	.head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
 	}
 
 	.no-plan {

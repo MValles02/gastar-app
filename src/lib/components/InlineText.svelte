@@ -127,8 +127,16 @@
 
 	.trigger {
 		min-height: var(--tap-target);
+		position: relative;
 		cursor: text;
 		overflow-wrap: anywhere;
+	}
+
+	/* Keeps the tap area when a parent drops min-height. */
+	.trigger::after {
+		content: '';
+		position: absolute;
+		inset: calc(var(--space-3) * -1) 0;
 	}
 
 	.edit {

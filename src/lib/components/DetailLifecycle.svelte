@@ -6,13 +6,14 @@
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
 	import { closeAfterDelete, formScreen } from '#lib/components/forms/form-enhance.ts';
+	import Button from '#lib/components/base/Button.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { es } from '#lib/copy/es.ts';
 
 	/**
 	 * A detail screen's bottom: the action's error, a muted note, then one group of rows: Movimientos
 	 * (`movementsHref`, a link), Archivar (behind a confirm) / Desarchivar (a plain enhanced post, so it
-	 * works without JS) and Eliminar (a danger row behind a confirm). Each screen passes its own copy;
+	 * works without JS) and, below it, Eliminar (a red text button behind a confirm). Each screen passes its own copy;
 	 * `actions` overrides the action paths.
 	 *
 	 * As a drawer (the enclosing FormScreen says so) the actions post to `path` (the URL stays the list's),
@@ -87,30 +88,35 @@
 
 {#if note}<p class="note">{note}</p>{/if}
 
-<Group>
-	{#if movementsHref}
-		<Row title={es.lifecycle.movements} href={movementsHref} onclick={viewMovements} chevron />
-	{/if}
-	{#if can.canArchive}
-		<Row title={messages.archive} onclick={() => (archiveOpen = true)} />
-	{/if}
-	{#if can.canUnarchive}
-		<li role="listitem">
-			<form
-				method="POST"
-				action={actions?.unarchive ?? `${path}?/unarchive`}
-				use:enhance={() =>
-					async ({ result, update }) =>
-						drawer ? changed(result.type) : update()}
-			>
-				<Row item={false} submit title={messages.unarchive} />
-			</form>
-		</li>
-	{/if}
-	{#if can.canDelete}
-		<Row danger title={es.lifecycle.delete} onclick={() => (deleteOpen = true)} />
-	{/if}
-</Group>
+{#if movementsHref || can.canArchive || can.canUnarchive}
+	<Group>
+		{#if movementsHref}
+			<Row title={es.lifecycle.movements} href={movementsHref} onclick={viewMovements} />
+		{/if}
+		{#if can.canArchive}
+			<Row title={messages.archive} onclick={() => (archiveOpen = true)} />
+		{/if}
+		{#if can.canUnarchive}
+			<li role="listitem">
+				<form
+					method="POST"
+					action={actions?.unarchive ?? `${path}?/unarchive`}
+					use:enhance={() =>
+						async ({ result, update }) =>
+							drawer ? changed(result.type) : update()}
+				>
+					<Row item={false} submit title={messages.unarchive} />
+				</form>
+			</li>
+		{/if}
+	</Group>
+{/if}
+
+{#if can.canDelete}
+	<Button variant="destructive" class="w-full" onclick={() => (deleteOpen = true)}
+		>{es.lifecycle.delete}</Button
+	>
+{/if}
 
 {#if can.canArchive}
 	<ConfirmDialog

@@ -28,7 +28,7 @@ export function monthParam(url: URL, opts: { clamp: boolean }, now = new Date())
 export function monthNav(ym: string, now = new Date()) {
 	return {
 		ym,
-		label: monthLabel(ym),
+		label: monthLabel(ym, ym.slice(0, 4) !== currentMonth(now).slice(0, 4)),
 		prev: shiftMonth(ym, -1),
 		next: shiftMonth(ym, 1),
 		isCurrent: ym >= currentMonth(now)

@@ -1,17 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 
-	/** Green text link for section actions ("+ Agregar", "Ver todos"); `href` is an unresolved app path. */
-	let {
-		href,
-		label = 'Agregar',
-		onclick
-	}: { href: string; label?: string; onclick?: (e: MouseEvent) => void } = $props();
+	/** Green text link for section actions ("Ver todos"); `href` is an unresolved app path. */
+	let { href, label, onclick }: { href: string; label: string; onclick?: (e: MouseEvent) => void } =
+		$props();
 </script>
 
-<a class="action" href={resolve(href as '')} {onclick}
-	>{#if label === 'Agregar'}<span aria-hidden="true">+&nbsp;</span>{/if}{label}</a
->
+<a class="action" href={resolve(href as '')} {onclick}>{label}</a>
 
 <style>
 	.action {

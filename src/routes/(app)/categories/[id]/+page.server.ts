@@ -14,7 +14,7 @@ import {
 } from '#lib/server/categories/queries.ts';
 import { toCurrencyNets } from '#lib/server/categories/view.ts';
 import { archiveActions, deleteUnlessReferenced, lifecycleState } from '#lib/server/lifecycle.ts';
-import { monthLabel, monthNav, monthParam, monthRange } from '#lib/server/month.ts';
+import { monthNav, monthParam, monthRange } from '#lib/server/month.ts';
 import { notFoundHelpers, requireUser } from '#lib/server/guards.ts';
 import { CATEGORY_KINDS } from '#lib/movement.ts';
 
@@ -46,7 +46,6 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 
 	return {
 		...detail,
-		month: { label: monthLabel(month) },
 		nav: monthNav(month, now),
 		nets: toCurrencyNets(rows),
 		actions: lifecycleState({ referenced, archived: detail.category.archived })

@@ -160,7 +160,6 @@
 					glyph={{ icon: 'card', tone: 'warning' }}
 					title={t.cardTitle(cardNetworkName(c.network), c.last4)}
 					trailing={pick}
-					chevron
 				/>
 			{/each}
 		</Group>

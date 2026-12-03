@@ -85,7 +85,7 @@
 	import PiggyBank from '@lucide/svelte/icons/piggy-bank';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Search from '@lucide/svelte/icons/search';
-	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+	import ListFilter from '@lucide/svelte/icons/list-filter';
 	import X from '@lucide/svelte/icons/x';
 	import Smartphone from '@lucide/svelte/icons/smartphone';
 	import Tag from '@lucide/svelte/icons/tag';
@@ -133,7 +133,7 @@
 		tag: Tag,
 		search: Search,
 		close: X,
-		filters: SlidersHorizontal,
+		filters: ListFilter,
 		bank: Landmark,
 		wallet: Wallet,
 		cash: Banknote,

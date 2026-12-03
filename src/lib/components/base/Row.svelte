@@ -12,7 +12,8 @@
 	 * (`onclick`) or a plain block. `action`: the row's own controls at its right end; with `href` the
 	 * title becomes the link, stretched over the row, so the controls can sit above it. `stacked`: the
 	 * status alone on line 2 and the subtitle on line 3. `item={false}`: no own `<li>` (the row sits
-	 * inside a caller's `<li>`); `class` then lands on the row itself.
+	 * inside a caller's `<li>`); `class` then lands on the row itself. A row with `href` or `onclick`
+	 * shows `›` on its own; `readonly` (muted value, no `›`) opts out. One trailing value per row.
 	 */
 	let {
 		title,
@@ -21,7 +22,7 @@
 		glyph,
 		lead,
 		trailing,
-		chevron = false,
+		readonly = false,
 		action,
 		footer,
 		stacked = false,
@@ -50,7 +51,8 @@
 		/** Custom leading mark (e.g. a source logo); replaces the glyph. */
 		lead?: Snippet;
 		trailing?: Snippet;
-		chevron?: boolean;
+		/** A value shown for reading: muted, and no `›` even with `href`/`onclick`. */
+		readonly?: boolean;
 		action?: Snippet;
 		footer?: Snippet;
 		stacked?: boolean;
@@ -76,6 +78,7 @@
 		class?: string;
 	} = $props();
 
+	const chevron = $derived(!readonly && !!(href || onclick));
 	const popup = $derived(haspopup ? 'dialog' : undefined);
 	// Spread: the role-supports-aria check can't see these on the implicit link or button role.
 	const aria = $derived({
@@ -113,7 +116,8 @@
 					id={titleId}
 					for={labelFor}>{title}</label
 				>{:else}<span class="title" class:dimmed class:danger id={titleId}>{title}</span>{/if}
-			{#if trailing}<span class="trailing" class:dimmed id={trailingId}>{@render trailing()}</span
+			{#if trailing}<span class="trailing" class:dimmed class:readonly id={trailingId}
+					>{@render trailing()}</span
 				>{/if}
 		</span>
 		{#if stacked}
@@ -242,7 +246,7 @@
 		white-space: nowrap;
 		color: var(--text);
 		font-size: inherit;
-		font-weight: 500;
+		font-weight: 400;
 	}
 
 	.trailing {
@@ -251,6 +255,21 @@
 		text-align: end;
 		font-weight: 500;
 		font-variant-numeric: tabular-nums;
+	}
+
+	.trailing.readonly {
+		color: var(--text-muted);
+		font-weight: 400;
+	}
+
+	.trailing.dimmed :global(.amount) {
+		color: var(--text-muted);
+	}
+
+	/* InlineText rows keep the Row height. */
+	.trailing :global(.trigger),
+	.trailing :global(.edit) {
+		min-height: 0;
 	}
 
 	.dimmed {

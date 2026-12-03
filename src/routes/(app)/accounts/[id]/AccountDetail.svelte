@@ -79,13 +79,7 @@
 				</InlineText>
 			{/snippet}
 		</Row>
-		<Row
-			title={es.ui.iconColor.title}
-			onclick={() => (iconOpen = true)}
-			haspopup
-			chevron
-			error={iconError}
-		>
+		<Row title={es.ui.iconColor.title} onclick={() => (iconOpen = true)} haspopup error={iconError}>
 			{#snippet trailing()}<Glyph
 					icon={toIconKey(a.icon)}
 					tone={toneOf(a.color)}
@@ -106,7 +100,7 @@
 				</InlineText>
 			{/snippet}
 		</Row>
-		<Row title={es.ui.currency}
+		<Row readonly title={es.ui.currency}
 			>{#snippet trailing()}{es.accounts.currency[a.currency]}{/snippet}</Row
 		>
 	</Group>

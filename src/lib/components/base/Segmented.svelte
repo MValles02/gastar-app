@@ -4,8 +4,8 @@
 	import { cssVars } from '#lib/css-vars.ts';
 
 	/**
-	 * Radio group drawn as a segmented switch: a track with one pill per option and a thumb sliding
-	 * behind the checked one. `fit`: size each option to its text instead of sharing the width equally.
+	 * Radio group drawn as a segmented switch: one pill per option (no track) and a white thumb
+	 * sliding behind the checked one. `fit`: size each option to its text instead of sharing the width equally.
 	 */
 	let {
 		name,
@@ -81,7 +81,7 @@
 	{/each}
 </RadioGroup.Root>
 
-<!-- Each option is --size-lead tall inside a --space-1 track; its invisible radio's ::after overhangs
+<!-- Each option is --size-lead tall; its invisible radio's ::after overhangs
      --space-1 up and down (not sideways, into the next option) so the hit area is 44px tall, and
      --size-control keeps it 44px wide, without changing the visual layout. -->
 <style>
@@ -91,21 +91,21 @@
 		width: auto;
 		max-width: 100%;
 		min-width: 0;
-		gap: calc(var(--space-1) / 2);
-		padding: var(--space-1);
+		gap: var(--space-1);
 		border-radius: var(--radius-pill);
-		background: var(--muted);
+		background: transparent;
 	}
 
 	.thumb {
 		position: absolute;
-		top: var(--space-1);
-		bottom: var(--space-1);
+		top: 0;
+		bottom: 0;
 		left: 0;
 		width: var(--thumb-w);
 		transform: translateX(var(--thumb-x));
+		border: 1px solid var(--border);
 		border-radius: var(--radius-pill);
-		background: var(--background);
+		background: var(--surface);
 		box-shadow: var(--shadow-1);
 		pointer-events: none;
 	}
@@ -127,7 +127,7 @@
 		min-width: var(--size-control);
 		padding-inline: var(--space-1);
 		border-radius: var(--radius-pill);
-		color: var(--text);
+		color: var(--text-muted);
 		font-size: var(--font-size-sm);
 		font-weight: 500;
 		line-height: 1;
@@ -148,7 +148,8 @@
 	}
 
 	.opt.bare:has(:global([data-state='checked'])) {
-		background: var(--background);
+		border: 1px solid var(--border);
+		background: var(--surface);
 		box-shadow: var(--shadow-1);
 	}
 

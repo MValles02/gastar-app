@@ -125,6 +125,6 @@
 	}
 
 	.content.with-bar {
-		padding-bottom: calc(var(--tabbar-clearance) + 1rem);
+		padding-bottom: calc(var(--tabbar-clearance) + var(--space-6));
 	}
 </style>

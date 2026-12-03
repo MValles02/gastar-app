@@ -28,7 +28,7 @@
 <main class="page">
 	{#if back}
 		<div class="top">
-			<CircleButton icon="chevron-left" href={back} label={es.ui.back} />
+			<CircleButton icon="chevron-left" tone="ghost" href={back} label={es.ui.back} />
 		</div>
 	{/if}
 

@@ -7,10 +7,10 @@
 	import { openShallow } from '#lib/open-shallow.ts';
 	import CategoryKindRow from '#lib/components/categories/CategoryKindRow.svelte';
 	import DetailLifecycle from '#lib/components/DetailLifecycle.svelte';
+	import MonthNav from '#lib/components/MonthNav.svelte';
 	import IconColorDrawer from '#lib/components/IconColorDrawer.svelte';
 	import InlineText from '#lib/components/InlineText.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
-	import CircleButton from '#lib/components/base/CircleButton.svelte';
 	import Glyph from '#lib/components/base/Glyph.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
@@ -73,24 +73,13 @@
 	</section>
 
 	<!-- Without JS the arrows are plain links to the page's own month. -->
-	<div class="months">
-		<CircleButton
-			icon="chevron-left"
-			label={es.ui.prevMonth}
-			href={monthHref(data.nav.prev)}
-			onclick={(e) => openShallow(e, monthHref(data.nav.prev), 'category', { replace: true })}
+	<div class="month-nav">
+		<MonthNav
+			label={data.nav.label}
+			prevHref={monthHref(data.nav.prev)}
+			nextHref={data.nav.isCurrent ? null : monthHref(data.nav.next)}
+			onnavigate={(e, href) => openShallow(e, href, 'category', { replace: true })}
 		/>
-		<span class="month">{data.nav.label}</span>
-		{#if data.nav.isCurrent}
-			<CircleButton icon="chevron-right" label={es.ui.nextMonth} disabled />
-		{:else}
-			<CircleButton
-				icon="chevron-right"
-				label={es.ui.nextMonth}
-				href={monthHref(data.nav.next)}
-				onclick={(e) => openShallow(e, monthHref(data.nav.next), 'category', { replace: true })}
-			/>
-		{/if}
 	</div>
 
 	<Group>
@@ -107,13 +96,7 @@
 				</InlineText>
 			{/snippet}
 		</Row>
-		<Row
-			title={es.ui.iconColor.title}
-			onclick={() => (iconOpen = true)}
-			haspopup
-			chevron
-			error={iconError}
-		>
+		<Row title={es.ui.iconColor.title} onclick={() => (iconOpen = true)} haspopup error={iconError}>
 			{#snippet trailing()}<Glyph
 					icon={toCategoryIconKey(c.icon) ?? 'categories'}
 					tone={toneOf(c.color)}
@@ -179,17 +162,8 @@
 		color: var(--text-muted);
 	}
 
-	.months {
+	.month-nav {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-		padding: var(--space-1);
-		background: var(--surface);
-		border-radius: var(--radius-pill);
-	}
-
-	.month {
-		font-weight: 600;
+		justify-content: center;
 	}
 </style>

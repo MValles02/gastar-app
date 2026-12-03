@@ -45,7 +45,6 @@ export function toRecentItem(row: RecentRow, currency: Currency) {
 
 type Item = ReturnType<typeof toRecentItem> & {
 	currency: Currency;
-	secondary: { cents: number; currency: Currency } | null;
 };
 
 export function groupByMonthDay(
@@ -85,15 +84,7 @@ export function groupByMonthDay(
 			group = { day, heading, net: [], items: [] };
 			month.days.push(group);
 		}
-		// Cross-currency transfer: the other side's amount goes underneath.
-		const secondary = !crossCurrency
-			? null
-			: currency === r.accountCurrency
-				? { cents: r.destinationAmount!, currency: r.destinationCurrency! }
-				: !filterCurrency
-					? { cents: r.amount, currency: r.accountCurrency }
-					: null;
-		group.items.push({ ...toRecentItem(r, currency), currency, secondary });
+		group.items.push({ ...toRecentItem(r, currency), currency });
 	}
 	return months;
 }

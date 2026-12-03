@@ -92,7 +92,6 @@
 			class="scroll-mb-24"
 			title={es.categories.picker}
 			haspopup
-			chevron
 			invalid={!!error}
 			describedby={error ? errorId : undefined}
 			titleId={labelId}

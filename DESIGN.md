@@ -105,7 +105,7 @@ components:
     padding: '0 1.25rem'
     height: '50px'
   button-outline:
-    backgroundColor: '{colors.surface}'
+    backgroundColor: transparent
     textColor: '{colors.text}'
     typography: '{typography.label}'
     rounded: '{rounded.pill}'
@@ -139,14 +139,14 @@ components:
     rounded: '{rounded.pill}'
     size: '2.75rem'
   segmented-control:
-    backgroundColor: '{colors.muted}'
+    backgroundColor: transparent
     textColor: '{colors.text-muted}'
     typography: '{typography.label}'
-    rounded: '{rounded.md}'
-    padding: '3px'
+    rounded: '{rounded.pill}'
   segmented-control-selected:
-    backgroundColor: '{colors.background}'
+    backgroundColor: '{colors.surface}'
     textColor: '{colors.text}'
+    rounded: '{rounded.pill}'
     height: '2.25rem'
   empty-media-icon:
     backgroundColor: '{colors.muted}'
@@ -196,7 +196,7 @@ The theme is switched via `data-theme` on `<html>` (`light`, `dark`, or absent f
 - **Light Cream** (`surface`): Cards and fields, lighter than the page; never pure white. Dark counterpart: `surface-dark`.
 - **Raised Cream** (`surface-raised`): Layers above a surface, such as the BottomDrawer (popover fill) and ConfirmDialog (stock shadcn `AlertDialog`, popover fill). Dark counterpart: `surface-raised-dark`.
 - **Warning** (`warning`): Amber text and tint of the `warning` StatusPill tone (due today or soon, "Vas rápido"); `--warning` in `app.css`, mapped to the Tailwind `warning` colour. Dark counterpart: `warning-dark`.
-- **Muted** (`muted`): A warm-tinted fill for the segmented track, the active tab pill, hover and press fills (rows, secondary button, top-bar avatar). Dark counterpart: `muted-dark`.
+- **Muted** (`muted`): A warm-tinted fill for the active tab pill, hover and press fills (rows, secondary button, top-bar avatar). Dark counterpart: `muted-dark`.
 - **Ledger Ink** (`text`): Body text. Dark counterpart: `text-dark`.
 - **Muted Ink** (`text-muted`): Labels and inactive nav items. Dark counterpart: `text-muted-dark`.
 - **Hairline** (`border`): 1px borders on bars, cards and dividers. Dark counterpart: `border-dark`.
@@ -240,7 +240,7 @@ The theme is switched via `data-theme` on `<html>` (`light`, `dark`, or absent f
 
 **The Action Colour Rule.** Primary marks actions, selection and focus: button fills, the FAB, the active nav icon and the focus ring. Inline text links ("Olvidé mi contraseña", "+ Agregar", "Ver todos", "Limpiar filtros") use the `--link` token (primary #0B7656 in light, a lighter green in dark for contrast) with no underline; navigation rows and the back link use the text colour.
 
-**The Control Edge Rule.** Controls are identified by their edge: inputs, selects and the option picker trigger use `border-strong`. Cards, bars and dividers stay on the hairline `border`. The segmented track is a `muted` fill with no edge.
+**The Control Edge Rule.** Controls are identified by their edge: inputs, selects and the option picker trigger use `border-strong`. Cards, bars and dividers stay on the hairline `border`. The segmented control has no track; its selected pill carries the hairline edge.
 
 **The Token Rule.** Colors come from the theme tokens; never hardcode a hex in a component.
 
@@ -313,7 +313,7 @@ An `Item` row (a link or button via the `child` snippet) fills with `muted` on h
 
 ## Shapes
 
-Three radii: `--radius` 0.625rem (`rounded.md`) for fields, the segmented track and field-like triggers; `--radius-card` 1.25rem (`rounded.card`) for cards (Tailwind's `rounded-xl` stays 14px and is not used for cards); and a full pill (`rounded.pill`, 999px) for action buttons, the tab bar, the FAB and the avatar (a 2.75rem circle). Category and account icon tiles (`IconBadge`) are 10px rounded squares at every size, never circles; confirm dialogs use a 20px radius. The wordmark mark is an 8px-radius square, the empty-state badge a 2rem muted rounded square and the signed-out status icon a 3.5rem card-radius square. Borders are always 1px, in the border token (cards use `--card-edge`).
+Three radii: `--radius` 0.625rem (`rounded.md`) for fields and field-like triggers; `--radius-card` 1.25rem (`rounded.card`) for cards (Tailwind's `rounded-xl` stays 14px and is not used for cards); and a full pill (`rounded.pill`, 999px) for action buttons, the tab bar, the FAB and the avatar (a 2.75rem circle). Category and account icon tiles (`IconBadge`) are 10px rounded squares at every size, never circles; confirm dialogs use a 20px radius. The wordmark mark is an 8px-radius square, the empty-state badge a 2rem muted rounded square and the signed-out status icon a 3.5rem card-radius square. Borders are always 1px, in the border token (cards use `--card-edge`).
 
 Press feedback: opacity, colour and fills change in `--dur-fast` on `--ease-out` (see Motion). When `prefers-reduced-motion: no-preference` also holds, `transform` is added so pressed buttons scale to 0.98 and nav items, the FAB and chips to 0.96; with reduced motion there is no press scale.
 
@@ -347,19 +347,19 @@ Shared components live in `src/lib/components/`.
 `src/lib/components/base/` holds the building blocks; screens compose them and never restyle them. Each is imported by file path. Their text comes from `src/lib/copy/es.ts`, their sizes and colours from the tokens below.
 
 - `Amount`: a money value. Sizes `inline`, `row`, `tile`, `hero` (hero fits its container); tone `income`, `expense`, `neutral` (zero is always neutral); the sign is for screen readers only; the currency symbol is never shrunk, hero included.
-- `Button`: pill button or link. Variants `primary`, `outline`, `positive`, `destructive`; sizes `md`, `sm` (a row's quick-action pill).
-- `CircleButton`: round icon control with an accessible label, an optional count `badge` and an optional `dot` (a `--link` dot at the top right). Tones `surface`, `ghost`, `on-primary`, `primary` (filled, `--on-primary` icon) and `danger` (`--negative` icon).
+- `Button`: pill button or link. Variants `primary` (filled green) and `outline` (transparent, bordered); sizes `md`, `sm` (a row's quick-action pill). See Buttons for the app-wide rules.
+- `CircleButton`: round icon control with an accessible label, an optional count `badge` and an optional `dot` (a `--link` dot at the top right). Tones `surface`, `ghost`, `on-primary`, `primary` (filled, `--on-primary` icon) and `danger` (`--negative` icon). `size` `md` (44px: headers, sheet and page controls) or `sm` (28px: section actions such as the SectionLabel `action`).
 - `EmptyState`: the icon in a `--size-hero` circle on `--muted`, one line of text and an optional action. Every caller gets the circle.
 - `Field`: labelled text input with error or hint. Layouts `stacked` (label above a pill capsule; `password` adds the show/hide button), `row` (a card row; `type="password"` adds the same show/hide button inside the row) and `inline` (a capsule with the label at the left and the value at the right; the `<label for>` stays).
 - `Glyph`: round icon or "?" mark for a category, an account or a plain icon. Sizes `chip`, `lead`, `hero`; tone from `data-tone`.
 - `Group`: the card of stacked `Row`s (`<ul role="list">`); `outlineErrors` outlines a bad row in drawers. With a `head` snippet the root is a `<section aria-labelledby>` with the head (a `SectionLabel` plus its links, or a `StackedBar`) above the list.
-- `Header`: top bar. Variants `page` (back or close, title, action), `home` (Inicio: profile avatar at the left, greeting title with the date under it, alerts bell with a `--link` dot and no count), `tab` (Movimientos: the title and the alerts bell with a dot, no avatar) and `sheet`; tone `default` or `primary`. `back={{ previous: true }}` (Cuentas) is a `es.ui.back` circle that returns to the previous stack entry, or to Inicio when there is none (`backOrUp` in `nav-stack.svelte.ts`).
+- `Header`: top bar (see PageHeader below for the back and title rules). Variants `page` (back or close, title, action), `home` (Inicio: profile avatar at the left, greeting title with the date under it, alerts bell with a `--link` dot and no count), `tab` (Movimientos: the title and the alerts bell with a dot, no avatar) and `sheet`; tone `default` or `primary`. `back={{ previous: true }}` (Cuentas) is a `es.ui.back` circle that returns to the previous stack entry, or to Inicio when there is none (`backOrUp` in `nav-stack.svelte.ts`).
 - `Meter`: native `<meter>` fill, 0 to 100, tinted by tone. `shape="ring"` draws it as an SVG circle (`pathLength="100"`) of `--size-control`, used by the Pagos fijos tile.
-- `Row`: one list row, as a link, button, submit button or plain block, with glyph (or a `lead` snippet that replaces it, e.g. a `SourceLogo`), status, subtitle, trailing value, chevron, action and footer. `danger` paints the title and glyph `--negative` (the Eliminar rows).
+- `Row`: one list row, as a link, button, submit button or plain block, with glyph (or a `lead` snippet that replaces it, e.g. a `SourceLogo`), status, subtitle, one trailing value, action and footer. The chevron is automatic when the row has an `href` or `onclick`; `readonly` rows (information only) are muted and show no chevron. The title is regular weight. An inactive row is fully muted (glyph, title and value). `danger` paints the title and glyph `--negative`.
 - `SearchField`: search capsule with a magnifier.
-- `SectionLabel`: uppercase muted section heading with optional aside and action link.
-- `Segmented`: radio group drawn as a segmented switch with a sliding thumb; `fit` sizes options to their text. Inactive options use the full `--text` ink; the selected one is the thumb chip.
-- `Sheet`: bottom drawer. Variants `auto` and `tall`; optional pinned `footer`, optional header `action` (before the close button; the Revisar drawer's trash), nested sheets.
+- `SectionLabel`: uppercase muted section heading with optional aside. It sits about 10px above its list and indented 8px; an eyebrow inside a card has no gap. `action` is a small (28px, `size="sm"`) ghost "+" `CircleButton` inside the label.
+- `Segmented`: radio group drawn as a segmented switch; the one component for every choice of 2 to 4 options. Pill options with no wrapper card (no track); the active option is a white (`--surface`) pill with the hairline border and `--shadow-1`, sliding behind the options; inactive text is `--text-muted`, the active one `--text`. `fit` sizes options to their text. The underline style is only for view toggles (the `CurrencyTabs` text variant).
+- `Sheet`: bottom drawer. Variants `auto` and `tall`; always a title, the X at the top right on the title row, an optional start control at the top left, optional pinned `footer`, nested sheets.
 - `StackedBar`: one bar of coloured `segments` (`{ share, tone }`) with the remainder muted; decoration only, the figures are listed next to it (Gastos on Inicio).
 - `Status`: small tinted pill. Tones `ok`, `warning`, `bad`, `neutral`.
 - `TabBar`: floating glass tab bar with the "Nuevo movimiento" button.
@@ -374,8 +374,9 @@ Shared components built on them (`src/lib/components/`):
 - `AmountInput`: the large amount field. `tone` (`income`, `expense`, `neutral`) colours the digits through `data-tone`; `look="capsule"` is the 64px capsule with the value centred and tinted by the tone (the new-movement form: neutral for a transfer). `prefix` overrides the currency symbol (`null` shows none) and `inputmode` the keyboard (`decimal` for a percentage, as in the savings drawer).
 - `CategoryPicker` (`categories/`): the Categoría row (chip with the category glyph and name) and the tall `Sheet` it opens: a `SearchField`, the categories in `SectionLabel` groups (the movement kind first, then Ambos), a check on the selected one and a last dashed-plus "Nueva categoría" row when `oncreate` is set. Used by the new-movement form, the movement detail and the import review.
 - `ConfirmDialog`: `bind:open` opens it from anywhere; without `triggerLabel` it renders no trigger (the danger Eliminar `Row`s open it).
-- `DetailLifecycle`: the bottom of every detail drawer, one `Group` of `Row`s: Movimientos (link, chevron; accounts and categories), Archivar (confirms) or Desarchivar, and a danger Eliminar (confirms). No Listo.
-- `FilterBar`: the search capsule plus a Filtros `CircleButton` (`es.ui.filters`) whose `badge` counts the active filters, search excluded.
+- `DetailLifecycle`: the bottom of every detail drawer: one `Group` of `Row`s, Movimientos (link, chevron; accounts and categories) and Archivar (confirms) or Desarchivar, then Eliminar as a red text button (`destructive`, no border) below the group, which confirms. No Listo.
+- `FilterBar`: one component for every list: the search capsule plus a Filtros `CircleButton` (`es.ui.filters`, the list-filter icon of decreasing lines) whose `badge` counts the active filters, search excluded.
+- `MonthNav`: one component for Reportes and the Categoría drawer (see Navigation).
 
 New tokens (`src/app.css`):
 
@@ -405,8 +406,9 @@ New tokens (`src/app.css`):
 - **Source:** the generated shadcn-svelte `Button` (`#lib/components/ui/button`), used with its stock styling. It renders an `<a>` when given an `href`, otherwise a `<button>` (type `button` unless set).
 - **Shape (default size):** full pill (999px), 50px tall, 1.25rem horizontal padding, 15px weight-600 label (ghost and link stay 500), inline-flex. Full width is `class="w-full"`. Field-like triggers (the option picker field, day-of-month cells, the Filtros trigger) override it back to a 2.75rem control.
 - **`default`:** Primary fill, on-primary text; hover fills primary at 80%. Used for the main action.
-- **`outline`:** Surface fill, 1px `border` (#E3DBCB), ink text; hover fills `muted`. Used for secondary actions (Limpiar, Cancelar, Ver movimientos, Archivar, filter trigger).
-- **`destructive`:** Outlined like `outline` (surface fill, 1px `border`) with `negative` (#C4140C) text. The delete trigger inside a page or drawer (Eliminar, Eliminar límite, Desvincular).
+- **Rules:** four roles. Primary is the filled green `default`. Secondary is the transparent outline `outline`. Destructive primary is the filled red `danger` (confirm dialogs). Destructive secondary, at the bottom of a page or drawer (Eliminar plan, Eliminar), is a red text button without border (`destructive`).
+- **`outline`:** Transparent fill, 1px `border` (#E3DBCB), ink text; hover fills `muted`. Used for secondary actions (Limpiar, Cancelar, Ver movimientos, Archivar, filter trigger).
+- **`destructive`:** Red text (`negative`, #C4140C) on a transparent fill with no border; hover fills `muted`. The delete trigger at the bottom of a page or drawer (Eliminar, Eliminar límite, Desvincular).
 - **`danger`:** Solid `negative` fill with light text (`destructive-foreground`). Only the confirm button of a delete alertdialog (`AlertDialog.Action` maps `variant="destructive"` to it) and the "Darme de baja" submit of its drawer.
 - **`link`:** Primary text, never underlined; inline actions such as "Quitar" and "Usar sugeridos" (destructive ones add `text-destructive`).
 - **States:** Disabled is 0.5 opacity and non-interactive. Focus-visible is a 3px ring (`ring-ring/50`) with a ring-coloured border. Active (not disabled) nudges down 1px and takes the variant's hover fill, so a tap shows a press on touch screens.
@@ -428,17 +430,17 @@ New tokens (`src/app.css`):
 
 ### Segmented Control
 
-A `muted` track (no edge, 3px padding, 2px gap, 0.625rem radius) built on the generated shadcn `RadioGroup` (`RadioGroup.Root` + `RadioGroup.Item` inside a `Label`), used for the theme choice, the Inicio currency tabs (`CurrencyTabs`) and the currency filters of the Cuentas and Movimientos lists. Options are at least 2.25rem tall, 0.875rem, weight 500, muted text; the selected option is a `background` chip with the text color and the stock `shadow-sm`. Once hydrated the chip is one thumb behind the options that slides to the new choice (`translateX`, `--dur-base` on `--ease-drawer`; it snaps with reduced motion); before hydration the checked option paints its own chip. The `RadioGroup.Item` is an invisible button covering the whole option, so the hit area is the option; focus-visible draws the stock 3px ring on the option. Requires JavaScript (a form `name` renders a hidden input that posts the value).
+One shared component (`Segmented`), pill options with no wrapper card: no track, no padding, a `space-1` gap, on the page or card surface. It is built on the generated shadcn `RadioGroup` (`RadioGroup.Root` + `RadioGroup.Item` inside a `Label`) and used for every 2 to 4 option choice: the theme, type and currency filters, the new-movement type. Options are at least 2.25rem tall, 0.8125rem, weight 500, `text-muted`; the selected option is a white pill (`--surface`, the lightest token; `--surface-raised` is the same value) with a 1px `border`, `--shadow-1` and the text color. The underline style is only for view toggles (the `CurrencyTabs` text variant, which stays). Once hydrated the pill is one thumb behind the options that slides to the new choice (`translateX`, `--dur-base` on `--ease-drawer`; it snaps with reduced motion); before hydration the checked option paints its own pill. The `RadioGroup.Item` is an invisible button covering the whole option, so the hit area is the option; focus-visible draws the stock 3px ring on the option. Requires JavaScript (a form `name` renders a hidden input that posts the value).
 
 ### Page Header, Rows and Lists
 
-- **PageHeader:** The sticky top bar of every app screen (prop `tone`: `default`, or `primary`: a solid `--primary` bar with `--on-primary` eyebrow, a bell with a 35% on-primary border and 8% fill (keeps the glyph at 4.5:1), an on-primary badge with primary text): a row `[back] [eyebrow + h1] [bell] [avatar]`. Props `title`, optional `eyebrow` (defaults to today's date in Buenos Aires, es-AR, from the `(app)` layout load) and optional `back` (`{ href, label, text }`: a ghost `Button` link on its own row above the title, 44px tall, a 22px chevron-left then `text`, the parent screen's name ("‹ Inicio", "‹ Perfil", "‹ Cuentas", "‹ Categorías", "‹ Plan"), 15px/500 ink; `label` is its accessible name ("Volver a …", which contains `text`); the title below it is the full 1.75rem h1, with `action` at its right). `close` is a ghost icon `Button` with an X beside a one-line 0.9375rem title (forms). The h1 is 1.75rem, 500, line-height 1.2 under a muted 0.8125rem eyebrow; it wraps and is never truncated, and the bell and avatar links stay fixed 2.75rem (the title wraps below them at large text). The bell is a 2.75rem `--surface` square with a hairline border and `--radius`, linking to `/notifications` (2px primary ring on that page); its badge is a stock `Badge` with the alert count as text (capped at "9+") straddling its top-right corner, and is `aria-hidden` because the link's label already says "Avisos: N" (plain "Avisos" at zero). The bar is sticky only on viewports at least 40em tall (see Layout), uses `--bg` at 92% with a 12px backdrop blur, `space-4` top and `space-3` bottom padding, and a transparent bottom hairline that turns `--border` once the page scrolls (CSS scroll-driven animation inside `@supports (animation-timeline: scroll())`, no JS). The avatar is a stock `Avatar` (`Avatar.Fallback` with the user's initials) inside a 2.75rem link to Profile (`aria-label="Perfil"`, 2px primary ring on the current page); it is hidden when the layout data is missing (error page). Back rules: bottom-nav tabs have none; every other screen links up to a fixed parent; New movement returns to the in-app screen it was opened from (fallback Inicio).
+- **PageHeader:** The sticky top bar of every app screen (prop `tone`: `default`, or `primary`: a solid `--primary` bar with `--on-primary` eyebrow, a bell with a 35% on-primary border and 8% fill (keeps the glyph at 4.5:1), an on-primary badge with primary text): a row `[back] [eyebrow + h1] [bell] [avatar]`. Props `title`, optional `eyebrow` (defaults to today's date in Buenos Aires, es-AR, from the `(app)` layout load) and optional `back` (`{ href, label, text }`: a ghost `Button` link on its own row above the title, 44px tall, a 22px chevron-left then `text`, the parent screen's name ("‹ Inicio", "‹ Perfil", "‹ Cuentas", "‹ Categorías", "‹ Plan"), 15px/500 ink; `label` is its accessible name ("Volver a …", which contains `text`). A subpage (one with a back) shows its title inline on that row at 15px; only the big 1.75rem title belongs to the tab screens, with `action` at its right). `close` is a ghost icon `Button` with an X beside a one-line 0.9375rem title (forms). The h1 is 1.75rem, 500, line-height 1.2 under a muted 0.8125rem eyebrow; it wraps and is never truncated, and the bell and avatar links stay fixed 2.75rem (the title wraps below them at large text). The bell is a 2.75rem `--surface` square with a hairline border and `--radius`, linking to `/notifications` (2px primary ring on that page); its badge is a stock `Badge` with the alert count as text (capped at "9+") straddling its top-right corner, and is `aria-hidden` because the link's label already says "Avisos: N" (plain "Avisos" at zero). The bar is sticky only on viewports at least 40em tall (see Layout), uses `--bg` at 92% with a 12px backdrop blur, `space-4` top and `space-3` bottom padding, and a transparent bottom hairline that turns `--border` once the page scrolls (CSS scroll-driven animation inside `@supports (animation-timeline: scroll())`, no JS). The avatar is a stock `Avatar` (`Avatar.Fallback` with the user's initials) inside a 2.75rem link to Profile (`aria-label="Perfil"`, 2px primary ring on the current page); it is hidden when the layout data is missing (error page). Back rules: bottom-nav tabs have none; every other screen links up to a fixed parent; New movement returns to the in-app screen it was opened from (fallback Inicio).
 - **Secondary link row:** "Ver movimientos" on account and category detail is the last row of the details card: a `ListRow` with a trailing chevron-right under a hairline top border, not an underlined text link.
 - **SwitchRow:** A horizontal `Field.Field` (min 3.5rem, `px-4`) with the `Field.Label` filling the row and the stock shadcn `Switch` (Bits UI) at its end; posts `name=value` (default `on`) when on. Sits as an `<li>` in a fields card ("Repetir cada mes") or alone in a `Card` ("Usar este plan todos los meses").
 - **FormActions:** The bottom bar of every form: Cancelar (outline) and the primary action (submit, `submitHref` link or a `primary` snippet) side by side at 50/50, 50px tall, pinned to the viewport bottom unless `sticky` is false.
 - **ActionLink:** The primary-colour link with no underline for section actions ("+ Agregar", "Ver todos", "Ver reportes"), 0.8125rem weight 500, 2.75rem tall; the default "Agregar" label gets an `aria-hidden` "+ " prefix. It sits at the right of a `SectionHeader` (`aside`).
 - **Detail tone:** Amounts never show a visible "+" or "-"; colour carries the direction: income `positive`, outcome `negative`, transfer `transfer`. Category net is shown as a cash flow (spend `negative`, net income `positive`).
-- **Destructive cue:** The delete trigger ("Eliminar") in a page or drawer is an outlined pill with `negative` text (`destructive` variant); only the alertdialog's confirm button is solid `negative` (`danger`). Other actions stay neutral.
+- **Destructive cue:** The delete trigger ("Eliminar") at the bottom of a page or drawer is a red text button without border (`destructive` variant); only the alertdialog's confirm button is solid `negative` (`danger`). Other actions stay neutral.
 - **Confirm dialog (`ConfirmDialog`, stock `AlertDialog`):** 20px radius, 22px/20px/18px padding, a 20px/600 title and a 15px muted body, left-aligned, then two equal 50px pills side by side: Cancelar (`outline`) and the confirm (`danger` for deletes).
 - **List day headings:** Movimientos has no month headings. Each day is one section: a `SectionLabel` (`h2`) with the day, "Hoy", "Ayer", then the short weekday and day ("Lunes 26") for the current month and the long form ("Lunes 26 de enero", with the year when it is not the current one) for older months. The day net sits right-aligned in the label (`.day-total`, "Total del día" for screen readers): one toned `Amount` per currency with a non-zero net (income minus outcome, transfers excluded) joined by " · "; a day whose net is zero in every currency shows one neutral 0. The rows are one `Group`. With filters active a plain muted "N movimientos" line precedes the list. A cross-currency transfer row leads with the destination amount (USD) and shows the origin amount under it in 12px muted.
 - **CurrencyTabs:** `ARS | USD` `SegmentedControl` in a form posting to `/currency` (cookie `currency`); a failure shows a `role="alert"` line under it, and focus returns to the checked radio after switching.
@@ -481,7 +483,7 @@ Every screen is one of four presentations, chosen by what the task is, never per
 
 ### Bottom Drawer
 
-A modal bottom drawer (`BottomDrawer`) composed of the generated shadcn-svelte `Drawer` (vaul-svelte) parts: popover fill, 22px top radius, centred up to 35rem, stock overlay. A centred grabber sits on top (40x5px, 3px radius, `--border-strong`, 8px above and 6px below), and a quiet X close button (`Drawer.Close`, ghost icon `Button`, 44px, 20px muted X, `aria-label="Cerrar"`) sits at the top right, beside the title (on its own row when the title is hidden). `Drawer.Title` is a 20px/600 heading (inline padding 20px) that names the dialog. The content hugs its height (no fixed height, capped at 85dvh with the body scrolling inside) and the body's bottom padding includes `env(safe-area-inset-bottom)`. No line separates the body from any actions. The X, dragging down, tapping the scrim or pressing Escape closes it, and focus returns to the opener.
+A modal bottom drawer (`BottomDrawer`) composed of the generated shadcn-svelte `Drawer` (vaul-svelte) parts: popover fill, 22px top radius, centred up to 35rem, stock overlay. A centred grabber sits on top (40x5px, 3px radius, `--border-strong`, 8px above and 6px below), and a quiet X close button (`Drawer.Close`, ghost icon `Button`, 44px, 20px muted X, `aria-label="Cerrar"`) sits at the top right, on the title row. `Drawer.Title` is a 20px/600 heading (inline padding 20px) that names the dialog; the title is always shown, with an optional start control at the top left of the same row. The content hugs its height (no fixed height, capped at 85dvh with the body scrolling inside) and the body's bottom padding includes `env(safe-area-inset-bottom)`. No line separates the body from any actions. The X, dragging down, tapping the scrim or pressing Escape closes it, and focus returns to the opener.
 
 ### Pickers
 
@@ -493,7 +495,7 @@ Each list row (`OptionList`) is a stock `Item` button in one bordered card: `Ite
 
 ### Filters
 
-- **FilterBar:** The search capsule and a Filtros `CircleButton` (`filters` icon, `es.ui.filters` as its accessible name) in one row; a count `badge` on the circle shows the applied non-default filters (`active`, search excluded). `onfilters` opens the page's filter sheet; the bar renders none of its own. Cuentas, Categorías and Movimientos share it.
+- **FilterBar:** One component. The search capsule and a Filtros `CircleButton` (the list-filter icon of decreasing lines, `es.ui.filters` as its accessible name) in one row; a count `badge` on the circle shows the applied non-default filters (`active`, search excluded). `onfilters` opens the page's filter sheet; the bar renders none of its own. Cuentas, Categorías and Movimientos share it.
 - **FilterDrawer:** The one "Filtros" sheet of every list (a `bare` `BottomDrawer`): the filters scroll above pinned outline "Limpiar" (back to the defaults, still staged; the search term stays) and primary "Ver N …" (`count` and a singular/plural `noun`; "Ver movimientos" while `count` is null), which closes the sheet and replaces the URL with the staged `href`. Nothing navigates while it is open. Each list only configures it: `ListFilterDrawer` (Cuentas and Categorías: Tipo, Moneda, "Mostrar archivadas"; counted client-side) and `MovementFiltersDrawer` (below).
 - **Movements filters (`MovementFiltersDrawer`, a `FilterDrawer`):** Moneda (Ambas / Pesos / Dólares) and Tipo (Todos / Gastos / Ingresos / Transf.) segmented controls, then one card of rows: Fechas (`DateRangePicker`, stacked; the value reads "Todas", a range or the preset label such as "Este mes"), Cuenta and Categoría (`MultiPicker`). N in "Ver N movimientos" is the server count for the staged filters (debounced); Limpiar also resets Fechas to this month. Moneda is disabled while any account is staged (the accounts decide it; mixed currencies read "Ambas"). There are no removable filter chips.
 
@@ -517,7 +519,7 @@ A picker or sub-task opened inside a drawer stacks over it (see Presentation): t
 - **Item states:** `aria-current='page'` gives the tab a `muted` pill and turns its icon primary. Press scales to 0.96.
 - **Pull-to-refresh:** In the installed iOS app (no native one there; Android and browser tabs keep their own) pulling down at the top of a tab screen reloads its data, with the indicator below the header (see Motion).
 - **Top bar:** See PageHeader above.
-- **Month stepper (`MonthNav`):** A capsule "‹ Mes ›" (surface fill, hairline border): two ghost `CircleButton`s (chevron-left and chevron-right, `aria-label` "Mes anterior"/"Mes siguiente") around the `.month-label`; on the current month the forward button is `disabled`. The Categoría drawer has the same capsule, its arrows replacing the drawer's month in place.
+- **Month stepper (`MonthNav`):** One component, a compact pill "‹ Mes ›" (surface fill, hairline border): two ghost `CircleButton`s (chevron-left and chevron-right, `aria-label` "Mes anterior"/"Mes siguiente") around the `.month-label`; the label shows the year only outside the current year; on the current month the forward button is `disabled`. Reportes and the Categoría drawer both use it, the drawer's arrows replacing its month in place.
 - **Auth tabs (`AuthTabs`):** A pill track (`--radius-pill`, `--muted`) of two links (Ingresar, Crear cuenta, `--tap-target` tall) in a `nav` labelled "Acceso"; the active one is a thumb chip with the `--bg` fill and `--text` colour (as the segmented control), with `aria-current="page"`. Cuentas and Categorías live in Profile, not in the tab bar.
 
 ### Plan Summary and Limit Row

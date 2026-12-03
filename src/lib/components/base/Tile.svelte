@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { setContext, type Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 
@@ -35,6 +35,9 @@
 		top?: Snippet;
 		children?: Snippet;
 	} = $props();
+
+	// Tells SectionLabel it is a card eyebrow (no gap, no indent).
+	setContext(Symbol.for('card'), true);
 
 	const captionId = $props.id();
 	const row = $derived(!!lead || indicator === 'chevron');

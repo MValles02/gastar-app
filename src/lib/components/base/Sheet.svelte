@@ -20,10 +20,9 @@
 		onclosed,
 		nested = insideSheet,
 		variant = 'auto',
-		hideTitle = false,
 		bare = false,
 		initialFocus,
-		action,
+		start,
 		footer,
 		children
 	}: {
@@ -36,14 +35,12 @@
 		nested?: boolean;
 		/** `auto` hugs its content (capped); `tall` is a fixed tall sheet. */
 		variant?: 'auto' | 'tall';
-		/** Keeps the title for assistive technology only. */
-		hideTitle?: boolean;
 		/** No padded scroll wrapper: the children lay out the content themselves (e.g. sticky actions). */
 		bare?: boolean;
 		/** CSS selector of the element inside the sheet to focus when it opens (default: the dialog's own choice). */
 		initialFocus?: string;
-		/** A control in the header, right before the X (e.g. a delete circle). */
-		action?: Snippet;
+		/** A control at the header's left, opposite the X (e.g. a delete circle). */
+		start?: Snippet;
 		/** Pinned below the scrolling body (the filter sheets' Limpiar / Ver N buttons). */
 		footer?: Snippet;
 		children: Snippet;
@@ -107,11 +104,10 @@
 </script>
 
 {#snippet heading(text: string)}
-	<Drawer.Title class={hideTitle ? 'sr-only' : 'sheet-title'}>{text}</Drawer.Title>
+	<Drawer.Title class="sheet-title">{text}</Drawer.Title>
 {/snippet}
 
 {#snippet close()}
-	{#if action}{@render action()}{/if}
 	<Drawer.Close>
 		{#snippet child({ props })}
 			<CircleButton {...props} icon="close" tone="ghost" label={es.ui.close} />
@@ -136,7 +132,7 @@
 			if ((e.target as Element | null)?.closest?.('[data-sonner-toast]')) e.preventDefault();
 		}}
 	>
-		<Header variant="sheet" {title} {heading} end={close} />
+		<Header variant="sheet" {title} {heading} {start} end={close} />
 		{#if bare}
 			{@render children()}
 		{:else}

@@ -138,7 +138,7 @@
 			/>
 		</li>
 		{#if r.endsMonthLabel}
-			<Row title={es.plan.recurring.lastInstallment}
+			<Row readonly title={es.plan.recurring.lastInstallment}
 				>{#snippet trailing()}{r.endsMonthLabel}{/snippet}</Row
 			>
 		{/if}

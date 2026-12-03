@@ -14,6 +14,7 @@
 	import InlineText from '#lib/components/InlineText.svelte';
 	import Meter from '#lib/components/base/Meter.svelte';
 	import Row from '#lib/components/base/Row.svelte';
+	import Button from '#lib/components/base/Button.svelte';
 	import type { PageData } from './$types';
 
 	/**
@@ -90,7 +91,7 @@
 				</InlineText>
 			{/snippet}
 		</Row>
-		<Row title={es.ui.category}>
+		<Row readonly title={es.ui.category}>
 			{#snippet trailing()}
 				<span class="cat">
 					<Glyph icon={data.category.icon} tone={toneOf(data.category.color)} size="chip" />
@@ -111,9 +112,9 @@
 
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 
-	<Group>
-		<Row danger title={es.lifecycle.delete} onclick={() => (deleteOpen = true)} />
-	</Group>
+	<Button variant="destructive" class="w-full" onclick={() => (deleteOpen = true)}
+		>{es.lifecycle.delete}</Button
+	>
 	<ConfirmDialog
 		bind:open={deleteOpen}
 		title={es.plan.limits.delete.title}
