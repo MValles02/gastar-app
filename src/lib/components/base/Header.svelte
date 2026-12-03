@@ -11,11 +11,11 @@
 
 	/**
 	 * Sticky top bar. Home (no `back`, no `close`; the 4 tab pages): [eyebrow + title] [avisos]
-	 * [profile], the eyebrow defaulting to today's date. Page with `back`: a round chevron on its own
-	 * row above the full-size title (and `action`). Page with `close`: round X + one-line title; `close`
+	 * [profile], the eyebrow defaulting to today's date. Page with `back`: a round ghost chevron
+	 * inline before a one-line 15px title (and `action`). Page with `close`: round X + one-line title; `close`
 	 * wins over `back`. `variant="home"` (Inicio): [profile] [greeting `title`, date under it] [avisos
 	 * with a dot, no count]. `variant="tab"` (Movimientos): [title] [avisos with a dot, no count], no
-	 * avatar. `back={{ previous: true }}`: the chevron goes to the previous stack entry, else to Inicio. Sheet: [start] [centred heading] [end] (`heading` replaces the default h2).
+	 * avatar. `back={{ previous: true }}`: the chevron goes to the previous stack entry, else to Inicio. Sheet: [start] [centred one-line heading] [end], X always top-right (`heading` replaces the default h2).
 	 */
 	let {
 		variant = 'page',
@@ -87,12 +87,7 @@
 		</div>
 	</header>
 {:else}
-	<header
-		bind:this={ref}
-		class="top-bar"
-		class:stacked={back && !close}
-		class:primary={tone === 'primary'}
-	>
+	<header bind:this={ref} class="top-bar" class:primary={tone === 'primary'}>
 		{#if inicio && header}{@render avatar(header.initials)}{/if}
 		{#if close}
 			<CircleButton
@@ -104,27 +99,25 @@
 				onclick={upOnClick(close.href)}
 			/>
 		{:else if back}
-			<div class="back-row">
-				{#if 'previous' in back}
-					<CircleButton
-						icon="chevron-left"
-						tone="ghost"
-						href={resolve('')}
-						label={es.ui.back}
-						data-edge-back
-						onclick={backPrevious}
-					/>
-				{:else}
-					<CircleButton
-						icon="chevron-left"
-						tone="ghost"
-						href={back.href}
-						label={back.label}
-						data-edge-back
-						onclick={upOnClick(back.href)}
-					/>
-				{/if}
-			</div>
+			{#if 'previous' in back}
+				<CircleButton
+					icon="chevron-left"
+					tone="ghost"
+					href={resolve('')}
+					label={es.ui.back}
+					data-edge-back
+					onclick={backPrevious}
+				/>
+			{:else}
+				<CircleButton
+					icon="chevron-left"
+					tone="ghost"
+					href={back.href}
+					label={back.label}
+					data-edge-back
+					onclick={upOnClick(back.href)}
+				/>
+			{/if}
 		{/if}
 		<div class="titles">
 			{#if inicio}
@@ -132,7 +125,7 @@
 				{#if kicker}<p class="eyebrow">{kicker}</p>{/if}
 			{:else}
 				{#if kicker && home && !tab}<p class="eyebrow">{kicker}</p>{/if}
-				<h1 class:compact={!!close}>{title}</h1>
+				<h1 class:compact={!!close || !!back}>{title}</h1>
 			{/if}
 		</div>
 		{#if action && !home}{@render action()}{/if}
@@ -182,7 +175,8 @@
 
 	.top-bar.sheet {
 		display: grid;
-		grid-template-columns: 1fr auto 1fr;
+		grid-template-columns: var(--size-control) minmax(0, 1fr) var(--size-control);
+		align-items: center;
 		margin: 0;
 		padding: var(--space-3) var(--space-4);
 		background: transparent;
@@ -196,6 +190,9 @@
 		font-size: var(--font-size-base);
 		font-weight: 600;
 		text-align: center;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.sheet .end {
@@ -234,15 +231,6 @@
 
 	.primary .eyebrow {
 		color: var(--on-primary);
-	}
-
-	.top-bar.stacked {
-		row-gap: var(--space-1);
-		padding-top: calc(var(--space-3) + env(safe-area-inset-top));
-	}
-
-	.back-row {
-		flex: 0 0 100%;
 	}
 
 	h1.compact {

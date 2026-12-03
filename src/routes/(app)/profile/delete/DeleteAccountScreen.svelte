@@ -7,6 +7,6 @@
 	let { data, onclose }: { data: PageData; onclose: () => void } = $props();
 </script>
 
-<FormScreen title={es.profile.delete.title} {onclose} drawerProps={{ hideTitle: true }}>
+<FormScreen title={es.profile.delete.title} {onclose}>
 	<DeleteForm reauthMode={data.reauthMode} email={data.email} />
 </FormScreen>

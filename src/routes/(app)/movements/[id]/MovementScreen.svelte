@@ -10,7 +10,7 @@
 <FormScreen
 	title={es.movements.detailTitle}
 	{onclose}
-	drawerProps={{ title: data.movement.description, hideTitle: true, bare: true }}
+	drawerProps={{ title: data.movement.description, bare: true }}
 >
 	<MovementDetail {data} />
 </FormScreen>

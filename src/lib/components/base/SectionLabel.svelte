@@ -1,10 +1,12 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-	import ActionLink from '#lib/components/ActionLink.svelte';
+	import { getContext, type Snippet } from 'svelte';
+	import CircleButton from '#lib/components/base/CircleButton.svelte';
 
 	/**
 	 * Label of a section: a small uppercase muted line (h2 by default) with an optional `aside` (a
-	 * group total or a "+ Agregar" link) at the right of the same line. `action` sits on its own line.
+	 * group total or a "Ver todos" link) and/or an `action` (a small "+" button, `label` is its
+	 * accessible name) at the right of the same line. Outside a card it keeps a gap below and an
+	 * indent; inside a Tile/Group (an eyebrow) it keeps neither.
 	 */
 	let {
 		text,
@@ -14,44 +16,46 @@
 		action
 	}: {
 		text: string;
-		as?: 'h2' | 'h3' | 'p' | 'dt' | 'span';
+		as?: 'h2' | 'h3' | 'p';
 		id?: string;
 		aside?: Snippet;
-		action?: { href: string; label?: string; onclick?: (e: MouseEvent) => void };
+		action?: { href: string; label: string; onclick?: (e: MouseEvent) => void };
 	} = $props();
+
+	const inCard = getContext<boolean | undefined>(Symbol.for('card')) ?? false;
 </script>
 
-{#if aside || action}
-	<div class="section-label" class:has-action={!!action}>
-		<svelte:element this={as} {id} class="text">{text}</svelte:element>
-		{#if aside}{@render aside()}{/if}
-		{#if action}<span class="action"
-				><ActionLink href={action.href} label={action.label} onclick={action.onclick} /></span
-			>{/if}
-	</div>
-{:else}
-	<!-- Alone (a card's eyebrow): no wrapper, so a `dt` stays a direct child of its `dl`. -->
+<div class="section-label" class:in-card={inCard}>
 	<svelte:element this={as} {id} class="text">{text}</svelte:element>
-{/if}
+	{#if aside}{@render aside()}{/if}
+	{#if action}
+		<CircleButton
+			icon="plus"
+			tone="ghost"
+			size="sm"
+			href={action.href}
+			label={action.label}
+			onclick={action.onclick}
+		/>
+	{/if}
+</div>
 
 <style>
 	.section-label {
 		display: flex;
-		/* The label line stays one line (the text ellipsizes); only `action` goes on its own line. */
 		flex-wrap: nowrap;
-		align-items: baseline;
+		align-items: center;
 		justify-content: space-between;
 		gap: 0 var(--space-2);
-		margin-bottom: var(--space-1);
-		padding-inline: var(--space-1);
 		min-width: 0;
 	}
 
-	.has-action {
-		flex-wrap: wrap;
+	.section-label:not(.in-card) {
+		margin-bottom: 0.625rem;
+		padding-inline: var(--space-2);
 	}
 
-	.section-label > :global(:not(.action)) {
+	.section-label > :global(*) {
 		min-width: 0;
 	}
 
@@ -64,9 +68,5 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-
-	.action {
-		flex-basis: 100%;
 	}
 </style>

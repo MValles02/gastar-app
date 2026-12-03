@@ -10,14 +10,14 @@
 				default:
 					'bg-primary text-primary-foreground font-semibold hover:bg-primary/80 active:bg-primary/80',
 				outline:
-					'border-border bg-card text-foreground font-semibold hover:bg-muted hover:text-foreground active:bg-muted active:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 dark:active:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground',
+					'border-border bg-transparent text-foreground font-semibold hover:bg-muted hover:text-foreground active:bg-muted active:text-foreground dark:border-input dark:hover:bg-input/50 dark:active:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground',
 				secondary:
 					'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] active:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
 				ghost:
 					'hover:bg-muted hover:text-foreground active:bg-muted active:text-foreground dark:hover:bg-muted/50 dark:active:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground',
-				/** Outlined: the delete trigger on a page or in a drawer. */
+				/** Red text, no border: the delete trigger at the bottom of a page or drawer. */
 				destructive:
-					'border-border bg-card text-destructive font-semibold hover:bg-muted active:bg-muted focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 focus-visible:border-destructive/40 dark:bg-input/30 dark:border-input',
+					'border-transparent bg-transparent text-destructive font-semibold hover:bg-muted active:bg-muted focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 focus-visible:border-destructive/40',
 				/** Solid: the confirm button of a delete alertdialog. */
 				danger:
 					'bg-destructive text-destructive-foreground font-semibold hover:bg-destructive/90 active:bg-destructive/90 focus-visible:ring-destructive/30',

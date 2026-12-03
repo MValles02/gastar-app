@@ -10,7 +10,7 @@
 	let detail = $derived({ category: data.category, disabledKinds: data.disabledKinds });
 </script>
 
-<FormScreen title={detail.category.name} {onclose} drawerProps={{ hideTitle: true }}>
+<FormScreen title={detail.category.name} {onclose}>
 	<CategoryDetail
 		{data}
 		{detail}

@@ -46,7 +46,6 @@
 					title={n.name}
 					subtitle={reference(n.reference)}
 					trailing={figure}
-					chevron
 				/>
 			{/each}
 		</Group>

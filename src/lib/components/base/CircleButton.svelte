@@ -5,7 +5,7 @@
 	/**
 	 * Round icon control (--size-control) with an accessible `label`, as a link (`href`) or a button.
 	 * `badge` is a count pill at the top right and `dot` a small `--link` dot there (both hidden from
-	 * assistive technology: put it in `label`). `primary` is filled; `danger` has a `--negative` icon.
+	 * assistive technology: put it in `label`). `size="sm"` is 1.75rem with a 44px hit area. `primary` is filled; `danger` has a `--negative` icon.
 	 * A `disabled` one always renders a disabled `<button>`.
 	 */
 	let {
@@ -14,6 +14,7 @@
 		href,
 		type = 'button',
 		tone = 'surface',
+		size = 'md',
 		badge,
 		dot = false,
 		disabled = false,
@@ -25,6 +26,7 @@
 		href?: string;
 		type?: 'button' | 'submit';
 		tone?: 'surface' | 'ghost' | 'on-primary' | 'primary' | 'danger';
+		size?: 'md' | 'sm';
 		badge?: string | number;
 		dot?: boolean;
 		disabled?: boolean;
@@ -32,7 +34,7 @@
 </script>
 
 {#snippet content()}
-	<Icon name={icon} size="md" />
+	<Icon name={icon} size={size === 'sm' ? 'sm' : 'md'} />
 	{#if badge !== undefined}<span class="badge" aria-hidden="true">{badge}</span>{/if}
 	{#if dot}<span class="dot" aria-hidden="true"></span>{/if}
 {/snippet}
@@ -42,6 +44,7 @@
 		{type}
 		class={['circle', klass]}
 		data-tone={tone}
+		data-size={size}
 		aria-label={label}
 		disabled
 		aria-disabled="true"
@@ -49,13 +52,18 @@
 	>
 {:else if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass a resolved href -->
-	<a {href} class={['circle', klass]} data-tone={tone} aria-label={label} {...rest}
+	<a {href} class={['circle', klass]} data-tone={tone} data-size={size} aria-label={label} {...rest}
 		>{@render content()}</a
 	>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
-	<button {type} class={['circle', klass]} data-tone={tone} aria-label={label} {...rest}
-		>{@render content()}</button
+	<button
+		{type}
+		class={['circle', klass]}
+		data-tone={tone}
+		data-size={size}
+		aria-label={label}
+		{...rest}>{@render content()}</button
 	>
 {/if}
 
@@ -76,6 +84,19 @@
 		text-decoration: none;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
+	}
+
+	.circle[data-size='sm'] {
+		width: 1.75rem;
+		height: 1.75rem;
+		min-width: 0;
+		min-height: 0;
+	}
+
+	.circle[data-size='sm']::after {
+		content: '';
+		position: absolute;
+		inset: calc((var(--tap-target) - 1.75rem) / -2);
 	}
 
 	.circle[data-tone='ghost'] {

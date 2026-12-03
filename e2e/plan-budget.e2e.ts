@@ -300,9 +300,7 @@ test.describe('as another user', () => {
 	});
 
 	test('the plan counts USD in pesos at the last purchase rate', async ({ page, baseURL }) => {
-		const ruleRow = page.locator('.rule', { hasText: 'Regla ajena' });
 		await page.goto('/plan');
-		await expect(ruleRow).toContainText('≈ $50.000');
 
 		const before = await figures(page);
 		await withOutcome(

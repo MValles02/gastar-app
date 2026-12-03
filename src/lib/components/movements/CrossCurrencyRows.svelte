@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { appear } from '#lib/motion.ts';
 	import { es } from '#lib/copy/es.ts';
 	import type { Snippet } from 'svelte';
+	import Row from '#lib/components/base/Row.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InlineText from '#lib/components/InlineText.svelte';
 	import { formatMoney, RATE_CURRENCY, type Currency } from '#lib/money.ts';
@@ -47,49 +47,48 @@
 	}
 </script>
 
+{#snippet rateValue()}
+	<InlineText
+		bind:this={rateInput}
+		label={es.movements.rate}
+		inputmode="numeric"
+		prefix={es.movements.ratePrefix}
+		value={rate}
+		{open}
+		{required}
+		invalid={error && errorId ? errorId : undefined}
+		{onsave}
+	>
+		{#snippet display()}
+			<span class:placeholder={rateCents === null}
+				>{rateCents !== null
+					? `1 USD = ${formatMoney(rateCents, RATE_CURRENCY)}`
+					: es.movements.enterRate}</span
+			>
+			<span class="chev"><Icon name="chevron-right" size="sm" /></span>
+		{/snippet}
+	</InlineText>
+{/snippet}
+
 {#snippet rateRow()}
 	<li class:bad={!!error && !!errorId}>
-		<div class="row spread rate">
-			<span class="k">{es.movements.rate}</span>
-			<span class="v">
-				<InlineText
-					bind:this={rateInput}
-					label={es.movements.rate}
-					inputmode="numeric"
-					prefix={es.movements.ratePrefix}
-					value={rate}
-					{open}
-					{required}
-					invalid={error && errorId ? errorId : undefined}
-					{onsave}
-				>
-					{#snippet display()}
-						<span class:placeholder={rateCents === null}
-							>{rateCents !== null
-								? `1 USD = ${formatMoney(rateCents, RATE_CURRENCY)}`
-								: es.movements.enterRate}</span
-						>
-						<span class="chev"><Icon name="chevron-right" size="sm" /></span>
-					{/snippet}
-				</InlineText>
-			</span>
-		</div>
+		<Row item={false} title={es.movements.rate} trailing={rateValue} {error} {errorId} />
 		{@render hidden?.()}
-		{#if error}<p class="error pad" id={errorId} role="alert" in:appear>{error}</p>{/if}
 	</li>
 {/snippet}
 
+{#snippet dest()}
+	<span aria-live="polite">
+		{#if converted}
+			<span class="converted">{formatMoney(converted.cents, converted.currency)}</span>
+		{:else}
+			<span class="placeholder">—</span>
+		{/if}
+	</span>
+{/snippet}
+
 {#snippet destinationRow()}
-	<li>
-		<p class="row spread" aria-live="polite">
-			<span class="k">{es.movements.atDestination}</span>
-			{#if converted}
-				<span class="v converted">{formatMoney(converted.cents, converted.currency)}</span>
-			{:else}
-				<span class="v placeholder">—</span>
-			{/if}
-		</p>
-	</li>
+	<Row title={es.movements.atDestination} trailing={dest} />
 {/snippet}
 
 {#if destinationFirst}
@@ -101,29 +100,7 @@
 {/if}
 
 <style>
-	.row {
-		display: flex;
-		flex-direction: row;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-1) var(--space-3);
-		min-height: 3.5rem;
-		margin: 0;
-		padding: 0 var(--space-4);
-		font-size: var(--font-size-base);
-		color: var(--text);
-	}
-
-	.spread {
-		justify-content: space-between;
-	}
-
-	.spread .v {
-		font-variant-numeric: tabular-nums;
-		font-weight: 500;
-	}
-
-	.spread .converted {
+	.converted {
 		color: var(--transfer);
 		font-weight: 600;
 	}
@@ -133,43 +110,21 @@
 		font-weight: 400;
 	}
 
-	/* Same label weight as the picker rows (ghost buttons). */
-	.spread .k {
-		font-weight: 500;
-	}
-
-	/* The rate trigger fills the row so the whole value side is tappable, chevron at the end. */
-	.rate :global(.edit) {
-		white-space: nowrap;
-	}
-
-	.rate .v {
-		flex: 1;
-		min-width: 0;
-		text-align: right;
-	}
-
-	.rate :global(.trigger) {
+	/* The rate trigger shows its value with the chevron at the end. */
+	li :global(.trigger) {
 		display: flex;
 		align-items: center;
-		justify-content: flex-end;
 		gap: var(--space-3);
-		width: 100%;
 		cursor: pointer;
+	}
+
+	li :global(.edit) {
+		white-space: nowrap;
 	}
 
 	.chev {
 		display: flex;
 		flex: none;
 		color: var(--text-muted);
-	}
-
-	.error {
-		color: var(--negative);
-		font-size: var(--font-size-sm);
-	}
-
-	.error.pad {
-		padding: 0 var(--space-4) var(--space-3);
 	}
 </style>

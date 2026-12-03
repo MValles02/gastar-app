@@ -23,8 +23,6 @@
 			categoryName?: string | null;
 			categoryIcon: CategoryIconKey | null;
 			categoryColor: SwatchKey | null;
-			/** Cross-currency transfer: the destination amount, shown under the amount. */
-			secondary?: { cents: number; currency: Currency } | null;
 		};
 		/** Pre-formatted day; omitted where a group header already shows it. */
 		date?: string;
@@ -53,11 +51,6 @@
 		currency={m.currency}
 		tone={m.type === 'income' ? 'income' : m.type === 'outcome' ? 'expense' : 'neutral'}
 	/>
-	{#if m.secondary}
-		<span class="secondary"
-			><Amount cents={m.secondary.cents} currency={m.secondary.currency} /></span
-		>
-	{/if}
 {/snippet}
 
 <!-- "Categoría · Cuenta · día" on the left, the amount alone on the right. -->
@@ -101,12 +94,5 @@
 	:global(.highlighted)::before {
 		opacity: 1;
 		transition: none;
-	}
-
-	.secondary {
-		display: block;
-		font-size: var(--font-size-xs);
-		font-weight: 400;
-		color: var(--text-muted);
 	}
 </style>

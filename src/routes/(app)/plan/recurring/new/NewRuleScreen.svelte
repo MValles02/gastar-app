@@ -12,12 +12,7 @@
 	);
 </script>
 
-<FormScreen
-	{title}
-	{onclose}
-	onsaved={closeAfterSave(onclose)}
-	drawerProps={{ hideTitle: true, bare: true }}
->
+<FormScreen {title} {onclose} onsaved={closeAfterSave(onclose)} drawerProps={{ bare: true }}>
 	<RecurringForm
 		initial={data.initial}
 		accounts={data.accounts}

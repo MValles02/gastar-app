@@ -27,7 +27,6 @@
 					glyph={{ icon: 'card', tone: 'neutral' }}
 					title={es.imports.inbox.cardTitle(cardNetworkName(c.network), c.last4)}
 					trailing={kind}
-					chevron
 				/>
 				{#snippet kind()}<span class="kind"
 						>{c.type === 'debit'

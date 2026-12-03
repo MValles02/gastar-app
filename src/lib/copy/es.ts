@@ -293,7 +293,6 @@ const plan = {
 		title: 'Crear plan',
 		steps: 'Pasos',
 		progress: (step: number, total: number) => `Plan · paso ${step} de ${total}`,
-		add: '+ Agregar',
 		prev: 'Atrás',
 		next: 'Siguiente',
 		total: 'Total',

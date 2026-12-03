@@ -83,7 +83,6 @@
 	title={label}
 	{trailing}
 	haspopup
-	chevron
 	{invalid}
 	describedby={describedBy}
 	titleId={labelId}
