@@ -131,6 +131,7 @@
 							title={item.name}
 							glyph={{ icon: item.icon, tone: toneOf(item.color) }}
 							onclick={() => pick(item.id)}
+							chevron={false}
 						>
 							{#snippet trailing()}{#if item.id === value}<Icon
 										name="check"

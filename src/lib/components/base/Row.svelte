@@ -23,6 +23,7 @@
 		lead,
 		trailing,
 		readonly = false,
+		chevron: showChevron,
 		action,
 		footer,
 		stacked = false,
@@ -53,6 +54,8 @@
 		trailing?: Snippet;
 		/** A value shown for reading: muted, and no `›` even with `href`/`onclick`. */
 		readonly?: boolean;
+		/** Default: `!readonly && !!(href || onclick)`. Pass `chevron={false}` only for rows whose tap selects instead of navigating, e.g. picker options. */
+		chevron?: boolean;
 		action?: Snippet;
 		footer?: Snippet;
 		stacked?: boolean;
@@ -78,7 +81,7 @@
 		class?: string;
 	} = $props();
 
-	const chevron = $derived(!readonly && !!(href || onclick));
+	const chevron = $derived(showChevron ?? (!readonly && !!(href || onclick)));
 	const popup = $derived(haspopup ? 'dialog' : undefined);
 	// Spread: the role-supports-aria check can't see these on the implicit link or button role.
 	const aria = $derived({

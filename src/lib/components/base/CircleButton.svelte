@@ -89,6 +89,8 @@
 	.circle[data-size='sm'] {
 		width: 1.75rem;
 		height: 1.75rem;
+		min-width: 0;
+		min-height: 0;
 	}
 
 	.circle[data-size='sm']::after {

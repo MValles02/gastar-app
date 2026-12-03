@@ -105,7 +105,7 @@
 		transform: translateX(var(--thumb-x));
 		border: 1px solid var(--border);
 		border-radius: var(--radius-pill);
-		background: var(--surface);
+		background: var(--segmented-active);
 		box-shadow: var(--shadow-1);
 		pointer-events: none;
 	}
@@ -144,12 +144,12 @@
 	}
 
 	.opt:has(:global([data-state='checked'])) {
-		color: var(--text);
+		color: var(--segmented-active-text);
 	}
 
 	.opt.bare:has(:global([data-state='checked'])) {
 		border: 1px solid var(--border);
-		background: var(--surface);
+		background: var(--segmented-active);
 		box-shadow: var(--shadow-1);
 	}
 

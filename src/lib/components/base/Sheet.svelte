@@ -12,6 +12,8 @@
 	const IN_SHEET = Symbol.for('sheet');
 	const insideSheet = getContext<boolean | undefined>(IN_SHEET) ?? false;
 	setContext(IN_SHEET, true);
+	// A sheet opened inside a Group/Tile is not itself a card: reset SectionLabel's card context.
+	setContext(Symbol.for('card'), false);
 
 	let {
 		title,
