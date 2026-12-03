@@ -17,6 +17,7 @@
 		size = 'md',
 		badge,
 		dot = false,
+		alert,
 		disabled = false,
 		class: klass,
 		...rest
@@ -29,6 +30,8 @@
 		size?: 'md' | 'sm';
 		badge?: string | number;
 		dot?: boolean;
+		/** Severity colour for the icon, badge and dot: `over` is `--negative`, `warn` is `--warning`. */
+		alert?: 'over' | 'warn' | null;
 		disabled?: boolean;
 	} = $props();
 </script>
@@ -45,6 +48,7 @@
 		class={['circle', klass]}
 		data-tone={tone}
 		data-size={size}
+		data-alert={alert ?? undefined}
 		aria-label={label}
 		disabled
 		aria-disabled="true"
@@ -52,8 +56,14 @@
 	>
 {:else if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass a resolved href -->
-	<a {href} class={['circle', klass]} data-tone={tone} data-size={size} aria-label={label} {...rest}
-		>{@render content()}</a
+	<a
+		{href}
+		class={['circle', klass]}
+		data-tone={tone}
+		data-size={size}
+		data-alert={alert ?? undefined}
+		aria-label={label}
+		{...rest}>{@render content()}</a
 	>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
@@ -62,6 +72,7 @@
 		class={['circle', klass]}
 		data-tone={tone}
 		data-size={size}
+		data-alert={alert ?? undefined}
 		aria-label={label}
 		{...rest}>{@render content()}</button
 	>
@@ -159,7 +170,25 @@
 		background: var(--link);
 	}
 
-	.circle[data-tone='on-primary'] .badge {
+	.circle[data-alert='over'] {
+		color: var(--negative);
+	}
+
+	.circle[data-alert='warn'] {
+		color: var(--warning);
+	}
+
+	.circle[data-alert='over'] .dot,
+	.circle[data-alert='over'] .badge {
+		background: var(--negative);
+	}
+
+	.circle[data-alert='warn'] .dot,
+	.circle[data-alert='warn'] .badge {
+		background: var(--warning);
+	}
+
+	.circle[data-tone='on-primary']:not([data-alert]) .badge {
 		background: var(--on-primary);
 		color: var(--primary);
 	}

@@ -16,7 +16,7 @@
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import { es } from '#lib/copy/es.ts';
-	import { formatDay } from '#lib/locale.ts';
+	import { shortDay } from '#lib/locale.ts';
 	import Header from '#lib/components/base/Header.svelte';
 	import ImportRow from './ImportRow.svelte';
 	import type { PageData } from './$types';
@@ -201,7 +201,7 @@
 					{/snippet}
 					<Row
 						title={item.title}
-						subtitle={formatDay(item.day)}
+						subtitle={shortDay(item.day, new Date())}
 						trailing={value}
 						action={choices}
 					/>
@@ -285,7 +285,7 @@
 	}
 
 	.pick {
-		color: var(--warning);
+		color: var(--text-muted);
 	}
 
 	/* A quiet line, not a card: what already counted, one tap away from undoing it. */

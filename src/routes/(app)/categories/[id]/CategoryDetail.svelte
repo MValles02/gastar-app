@@ -66,7 +66,11 @@
 					as="p"
 					cents={-n.net}
 					currency={n.currency}
-					tone={signTone(-n.net)}
+					tone={c.kind === 'income'
+						? 'income'
+						: c.kind === 'outcome'
+							? 'expense'
+							: signTone(-n.net)}
 				/>
 			{/each}
 		{/if}

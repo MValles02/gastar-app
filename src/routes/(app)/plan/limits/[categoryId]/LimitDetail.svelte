@@ -65,7 +65,7 @@
 	<div class="hero">
 		<Glyph icon={data.category.icon} tone={toneOf(data.category.color)} size="hero" />
 		<p class="name">{data.category.name}</p>
-		<Amount size="hero" as="p" cents={spent} {currency} />
+		<Amount size="hero" as="p" cents={spent} {currency} tone="expense" />
 		<p class="of">{es.plan.limits.of(formatMoney(limit, currency))}</p>
 		<Meter
 			percent={pct}
@@ -87,7 +87,7 @@
 					value={amountText}
 					onsave={save}
 				>
-					{#snippet display()}<Amount cents={limit} {currency} />{/snippet}
+					{#snippet display()}<Amount cents={limit} {currency} tone="expense" />{/snippet}
 				</InlineText>
 			{/snippet}
 		</Row>

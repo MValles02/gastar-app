@@ -6,7 +6,7 @@
 	import type { IconName } from '#lib/components/Icon.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import * as Item from '#lib/components/ui/item/index.js';
-	import type { Currency } from '#lib/money.ts';
+	import { balanceTone, type Currency } from '#lib/money.ts';
 	import { archived } from '#lib/movement.ts';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import OptionList from './OptionList.svelte';
@@ -103,7 +103,7 @@
 {#snippet balance(item: Item)}
 	{#if item.balance !== undefined && item.currency}
 		<Item.Actions class="font-semibold tabular-nums">
-			<Amount cents={item.balance} currency={item.currency} />
+			<Amount cents={item.balance} currency={item.currency} tone={balanceTone(item.balance)} />
 		</Item.Actions>
 	{/if}
 {/snippet}

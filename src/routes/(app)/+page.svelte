@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { toneOf } from '#lib/appearance.ts';
 	import { es } from '#lib/copy/es.ts';
-	import { formatMoney, signTone } from '#lib/money.ts';
+	import { balanceTone, formatMoney, signTone } from '#lib/money.ts';
 	import { openShallow } from '#lib/open-shallow.ts';
 	import ActionLink from '#lib/components/ActionLink.svelte';
 	import CurrencyTabs from '#lib/components/CurrencyTabs.svelte';
@@ -54,7 +54,13 @@
 		{:else}
 			{#if data.plan?.summary}
 				<section aria-labelledby="available-heading">
-					<Amount size="hero" as="p" cents={data.plan.summary.available} currency="ARS" />
+					<Amount
+						size="hero"
+						as="p"
+						cents={data.plan.summary.available}
+						currency="ARS"
+						tone={balanceTone(data.plan.summary.available)}
+					/>
 					{#if data.plan.pace}<PaceChart {...data.plan.pace} />{/if}
 				</section>
 			{:else}
@@ -63,7 +69,13 @@
 
 			<div class="grid">
 				<Tile eyebrow={es.home.balance} href={resolve('accounts')} indicator="arrow">
-					<Amount size="tile" as="p" cents={data.balance} currency={data.currency} />
+					<Amount
+						size="tile"
+						as="p"
+						cents={data.balance}
+						currency={data.currency}
+						tone={balanceTone(data.balance)}
+					/>
 				</Tile>
 				<Tile eyebrow={es.home.result}>
 					<Amount
