@@ -61,8 +61,7 @@
 	// From the (app) layout load; missing only if that load failed (error page).
 	const header = $derived(page.data.header);
 	const alertCount = $derived(page.data.alertCount ?? 0);
-	// app.d.ts (outside this change) types only header and alertCount of the layout data.
-	const alertTone = $derived((page.data as { alertTone?: 'over' | 'warn' | null }).alertTone);
+	const alertTone = $derived(page.data.alertTone);
 	const kicker = $derived(eyebrow ?? header?.date);
 	const barTone = $derived(tone === 'primary' ? 'on-primary' : 'surface');
 </script>

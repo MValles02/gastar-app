@@ -156,11 +156,11 @@ test('description, amount, account, category and date each autosave and Deshacer
 	await pickMovementDate(page, '2023-03-28');
 	await expect(saved(page)).toBeVisible();
 	await expect(page.getByRole('dialog').getByRole('button', { name: /^Fecha/ })).toContainText(
-		'28/03/2023'
+		'mar 28 mar 2023'
 	);
 	await undo(page);
 	await expect(page.getByRole('dialog').getByRole('button', { name: /^Fecha/ })).toContainText(
-		'27/03/2023'
+		'lun 27 mar 2023'
 	);
 });
 

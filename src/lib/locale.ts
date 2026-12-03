@@ -1,7 +1,7 @@
 /** UI locale for every number and date shown to the user (docs/scope.md). */
 export const LOCALE = 'es-AR';
 
-import { APP_TZ } from '#lib/shared/runtime.js';
+import { APP_TZ, DAY_MS } from '#lib/shared/runtime.js';
 
 /** The app's one time zone: days, months and "today" are Buenos Aires time. */
 export { APP_TZ };
@@ -27,10 +27,9 @@ const DAY_FMT = new Intl.DateTimeFormat(LOCALE, {
 	day: 'numeric',
 	month: 'short',
 	year: 'numeric',
-	timeZone: APP_TZ
+	timeZone: 'UTC'
 });
 const YMD_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: APP_TZ });
-const DAY_MS = 86_400_000;
 
 /**
  * The one short day format: "Hoy"/"Ayer" (`relative`), else "[lun ]1 dic[ 2025]" (weekday on
@@ -48,9 +47,9 @@ export function shortDay(
 		const at = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
 		if (at(todayYmd) - at(ymd) === DAY_MS) return 'Ayer';
 	}
-	// Noon in Buenos Aires terms: -03:00 never crosses a day boundary at 12:00.
+	// ymd is already the Buenos Aires day: format its UTC noon in UTC.
 	const parts = Object.fromEntries(
-		DAY_FMT.formatToParts(new Date(`${ymd}T12:00:00-03:00`)).map((p) => [p.type, p.value])
+		DAY_FMT.formatToParts(new Date(`${ymd}T12:00:00Z`)).map((p) => [p.type, p.value])
 	);
 	const strip = (s: string) => s.replace('.', '').toLowerCase();
 	return [

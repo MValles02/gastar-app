@@ -244,6 +244,12 @@ The theme is switched via `data-theme` on `<html>` (`light`, `dark`, or absent f
 
 **The Token Rule.** Colors come from the theme tokens; never hardcode a hex in a component.
 
+**The Amount Colour Rule.** Amount colour carries direction, never a sign: expense `negative` (red), income `positive` (green), transfer `transfer` (blue), decimals in the same colour as the whole part. Balances use `balanceTone` (neutral ink, red when negative). `signTone` (green/red by sign) is only for nets and Resultado. Green is only for income amounts and yellow (`warning`) only for warnings; statuses ("Pagado") are muted and unknown or "Elegir" glyphs neutral.
+
+**The Currency Naming Rule.** Amounts read `$` and `US$`; currency names are words ("Pesos", "Dólares" in toggles), never ARS or USD in the UI. The exchange rate reads `US$1 = $1.332`. A cross-currency transfer row or hero leads with the origin amount; the destination amount appears only in "En destino".
+
+**The Date Rule.** One formatter, `shortDay` in `src/lib/locale.ts`, for every date: "Hoy", "Ayer", "lun 1 dic", "1 nov". The year shows only when it is not the current year ("1 nov 2025"); no dd/mm/yyyy.
+
 ## Typography
 
 **Display Font:** none

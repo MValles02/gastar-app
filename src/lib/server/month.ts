@@ -133,11 +133,9 @@ export function localDay(d: Date): string {
 }
 
 /**
- * "Hoy", "Ayer" or e.g. "mié 23 sep" (year added when not todayYmd's year). The third argument is
- * kept for existing callers and ignored: there is one short form.
+ * "Hoy", "Ayer" or e.g. "mié 23 sep" (year added when not todayYmd's year).
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function dayHeading(ymd: string, todayYmd: string, _short?: boolean): string {
+export function dayHeading(ymd: string, todayYmd: string): string {
 	return shortDay(ymd, new Date(`${todayYmd}T12:00:00-03:00`), { weekday: true, relative: true });
 }
 
