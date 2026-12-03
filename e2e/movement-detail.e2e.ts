@@ -227,7 +227,9 @@ test('a cross-currency Hacia asks for a Cotización and converts at it', async (
 	await rate.fill('1000');
 	await page.keyboard.press('Enter');
 	await expect(saved(page)).toBeVisible();
-	await expect(drawer.locator('p', { hasText: 'En destino' })).toContainText('US$1,00');
+	await expect(drawer.getByRole('listitem').filter({ hasText: 'En destino' })).toContainText(
+		'US$1,00'
+	);
 });
 
 /** Archives an account or category of this test through its own action. */

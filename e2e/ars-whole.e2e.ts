@@ -94,7 +94,7 @@ test('a USD to ARS transfer rejects a non-whole rate and saves a whole one', asy
 		destination: 'Otra cuenta pesos'
 	});
 	await expect(page.getByRole('button', { name: /^Categoría/ })).toHaveCount(0);
-	const dest = page.locator('p', { hasText: 'En destino' });
+	const dest = page.getByRole('listitem').filter({ hasText: 'En destino' });
 	await expect(dest).toContainText('—');
 	await fillRate(page, '1234,5');
 	await save(page).click();
@@ -108,7 +108,9 @@ test('a USD to ARS transfer rejects a non-whole rate and saves a whole one', asy
 	await save(page).click();
 	await expect(page.getByText('Movimiento guardado.')).toBeVisible();
 	const drawer = await openDetail(page, desc, 'USD');
-	await expect(drawer.locator('p', { hasText: 'En destino' })).toContainText('$12.352');
+	await expect(drawer.getByRole('listitem').filter({ hasText: 'En destino' })).toContainText(
+		'$12.352'
+	);
 });
 
 test('account initial balance: ARS whole only and USD keeps cents', async ({ page, baseURL }) => {
