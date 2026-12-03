@@ -49,7 +49,7 @@
 	<Amount
 		cents={m.amount}
 		currency={m.currency}
-		tone={m.type === 'income' ? 'income' : m.type === 'outcome' ? 'expense' : 'neutral'}
+		tone={m.type === 'income' ? 'income' : m.type === 'outcome' ? 'expense' : 'transfer'}
 	/>
 {/snippet}
 
@@ -60,7 +60,7 @@
 	href={resolve(`movements/${m.id}`)}
 	{onclick}
 	glyph={m.type === 'transfer'
-		? { icon: 'transfer', tone: 'muted' }
+		? { icon: 'transfer', tone: 'transfer' }
 		: {
 				category:
 					(m.categoryName ?? m.categoryIcon ?? m.categoryColor)

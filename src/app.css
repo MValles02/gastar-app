@@ -440,6 +440,9 @@
 [data-tone='neutral'] {
 	--tone: var(--tone-neutral);
 }
+[data-tone='transfer'] {
+	--tone: var(--transfer);
+}
 [data-tone='muted'] {
 	--tone: var(--text-muted);
 }

@@ -2,7 +2,7 @@
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
-	import { CURRENCY_OPTIONS, signTone } from '#lib/money.ts';
+	import { CURRENCY_OPTIONS, balanceTone } from '#lib/money.ts';
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/base/Button.svelte';
 	import CircleButton from '#lib/components/base/CircleButton.svelte';
@@ -69,14 +69,14 @@
 					<SectionLabel id="group-{g.currency}" text={g.label}>
 						{#snippet aside()}
 							<span class="group-total"
-								><Amount cents={g.total} currency={g.currency} tone={signTone(g.total)} /></span
+								><Amount cents={g.total} currency={g.currency} tone={balanceTone(g.total)} /></span
 							>
 						{/snippet}
 					</SectionLabel>
 					<Group>
 						{#each g.accounts as a (a.id)}
 							{#snippet value()}
-								<Amount cents={a.balance} currency={a.currency} tone={signTone(a.balance)} />
+								<Amount cents={a.balance} currency={a.currency} tone={balanceTone(a.balance)} />
 							{/snippet}
 							<Row
 								href={resolve(`accounts/${a.id}`)}

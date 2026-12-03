@@ -61,6 +61,9 @@ export function formatMoney(cents: number, currency: Currency): string {
 export const signTone = (cents: number) =>
 	cents > 0 ? 'income' : cents < 0 ? 'expense' : 'neutral';
 
+/** The money tone of a balance: red when negative, neutral otherwise (zero and positive). */
+export const balanceTone = (cents: number) => (cents < 0 ? 'expense' : 'neutral');
+
 /** ARS amounts (and exchange rates, which are in ARS) are whole pesos; USD may have cents. */
 export const isWholeFor = (cents: number, currency: Currency) =>
 	cents % currencyStep(currency) === 0;

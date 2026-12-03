@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CURRENCIES, CURRENCY_OPTIONS, type Currency } from '#lib/money.ts';
+	import { CURRENCY_OPTIONS, type Currency } from '#lib/money.ts';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { es } from '#lib/copy/es.ts';
@@ -7,9 +7,9 @@
 	import Segmented from '#lib/components/base/Segmented.svelte';
 
 	/**
-	 * ARS | USD switch saved in the `currency` cookie. Default: a radiogroup labelled ARS / USD (Plan,
-	 * Reportes). `pills`: two toggle buttons labelled Pesos / Dólares. `text`: two plain ARS / USD toggle
-	 * buttons, the active one underlined (Inicio).
+	 * Pesos | Dólares switch saved in the `currency` cookie. Default: a radiogroup labelled Pesos /
+	 * Dólares. `pills`: two bordered toggle buttons. `text`: two plain toggle buttons, the active one
+	 * underlined (Inicio, Reportes).
 	 */
 	let {
 		value,
@@ -25,8 +25,7 @@
 	let selected = $derived(value as string);
 	let form: HTMLFormElement;
 	let error = $state('');
-	const options = CURRENCIES.map((currency) => ({ value: currency, label: currency }));
-	const pills = CURRENCY_OPTIONS;
+	const options = CURRENCY_OPTIONS;
 </script>
 
 <form
@@ -61,7 +60,7 @@
 	<input type="hidden" name="redirectTo" value={page.url.pathname + page.url.search} />
 	{#if variant !== 'segmented'}
 		<div role="group" aria-label={es.ui.currency} class="pill-group">
-			{#each variant === 'text' ? options : pills as p (p.value)}
+			{#each options as p (p.value)}
 				<button type="submit" name="currency" value={p.value} aria-pressed={value === p.value}>
 					<span class="pill">{p.label}</span>
 				</button>

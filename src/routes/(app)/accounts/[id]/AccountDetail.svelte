@@ -3,7 +3,7 @@
 	import { ACCOUNT_ICONS, toIconKey, toneOf, toSwatchKey } from '#lib/appearance.ts';
 	import { autosaveChanged } from '#lib/autosave.ts';
 	import { NAME_MAX_LENGTH } from '#lib/constants.ts';
-	import { formatAmountInput, signTone } from '#lib/money.ts';
+	import { balanceTone, formatAmountInput } from '#lib/money.ts';
 	import DetailLifecycle from '#lib/components/DetailLifecycle.svelte';
 	import IconColorDrawer from '#lib/components/IconColorDrawer.svelte';
 	import InlineText from '#lib/components/InlineText.svelte';
@@ -60,7 +60,7 @@
 			as="p"
 			cents={detail.balance}
 			currency={a.currency}
-			tone={signTone(detail.balance)}
+			tone={balanceTone(detail.balance)}
 		/>
 		{#if a.archived}<Status tone="neutral" label={es.accounts.archived} />{/if}
 	</div>

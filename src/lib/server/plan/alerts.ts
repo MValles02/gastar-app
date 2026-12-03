@@ -1,4 +1,3 @@
-import { PLAN_CURRENCY } from '#lib/plan.ts';
 import {
 	toCategoryIconKey,
 	toSwatchKey,
@@ -22,8 +21,8 @@ export type AlertItem = {
 	reference:
 		| { type: 'limit'; amount: number; currency: Currency }
 		| { type: 'planAvailable' | 'planIncome' | 'planFast' };
-	/** The number shown: money over the limit or the plan, or the share spent (a fraction, 0.82). */
-	figure: { cents: number; currency: Currency } | { percent: number };
+	/** The share of the cap the alert is about (a fraction, 1.43 = 143%). */
+	figure: { percent: number };
 	/** App path the row opens. */
 	href: string;
 	/** The category's icon (limits); null when it has none. */
@@ -36,7 +35,7 @@ type PlanSummary = MonthPlan['summary'];
 
 /**
  * Alerts of the unified plan (a flat list), worked out from existing data (nothing is stored).
- * The plan first, then category limits. Fixed payments never alert: a pending one shows neutrally
+ * Most severe first ('over' before 'warn'), each by share descending. Fixed payments never alert: a pending one shows neutrally
  * on /plan ("Pendiente · día N").
  */
 export const alerts = memoPerRequest('alerts', computeAlerts);
@@ -46,7 +45,12 @@ async function computeAlerts(userId: string): Promise<AlertItem[]> {
 	if (!accounts.some((a) => a.count > 0)) return [];
 	const m = await monthPlan(userId);
 	if (!m.hasPlan) return [];
-	return [planAlert(m.summary), ...limitAlerts(m.summary)].filter((a) => a !== null);
+	return [planAlert(m.summary), ...limitAlerts(m.summary)]
+		.filter((a) => a !== null)
+		.sort(
+			(a, b) =>
+				Number(b.tone === 'over') - Number(a.tone === 'over') || b.figure.percent - a.figure.percent
+		);
 }
 
 function planAlert(plan: PlanSummary): AlertItem | null {
@@ -60,11 +64,13 @@ function planAlert(plan: PlanSummary): AlertItem | null {
 	} as const;
 	if (plan.status === 'over') {
 		const income = plan.forSpending <= 0;
+		// Committed share of the cap: income when bills + savings alone exceed it, else income minus savings.
+		const cap = income ? plan.income : plan.income - plan.savings;
 		return {
 			...base,
 			tone: 'over',
 			reference: { type: income ? 'planIncome' : 'planAvailable' },
-			figure: { cents: income ? -plan.forSpending : -plan.available, currency: PLAN_CURRENCY }
+			figure: { percent: cap > 0 ? (cap - plan.available) / cap : 1 }
 		};
 	}
 	if (plan.status === 'warn')
@@ -86,7 +92,7 @@ function limitAlerts(plan: PlanSummary): AlertItem[] {
 			name: l.name,
 			tone: l.over ? 'over' : 'warn',
 			reference: { type: 'limit', amount: l.amount, currency: l.currency },
-			figure: l.over ? { cents: l.spent - l.amount, currency: l.currency } : { percent: l.share },
+			figure: { percent: l.share },
 			href: `/plan?limit=${l.categoryId}`,
 			icon: toCategoryIconKey(l.icon),
 			color: toSwatchKey(l.color)

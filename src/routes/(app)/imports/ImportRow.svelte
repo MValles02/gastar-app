@@ -26,7 +26,7 @@
 			currency: Currency;
 			isCredit: boolean;
 			suggestion: string | null;
-			/** The suggestion's category look, a transfer, or null (unknown: amber question mark). */
+			/** The suggestion's category look, a transfer, or null (unknown: neutral question mark). */
 			look: { category: { icon: string | null; color: string | null } } | { transfer: true } | null;
 			/** Where it came from, only when the inbox mixes sources. */
 			source: string | null;
@@ -117,6 +117,6 @@
 
 <style>
 	.unknown {
-		color: var(--warning);
+		color: var(--text-muted);
 	}
 </style>

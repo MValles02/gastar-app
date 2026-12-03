@@ -201,7 +201,7 @@
 					<Amount
 						cents={m.amount}
 						currency={m.accountCurrency}
-						tone={m.type === 'income' ? 'income' : m.type === 'outcome' ? 'expense' : 'neutral'}
+						tone={m.type === 'income' ? 'income' : m.type === 'outcome' ? 'expense' : 'transfer'}
 					/>
 				{/snippet}
 			</InlineText>

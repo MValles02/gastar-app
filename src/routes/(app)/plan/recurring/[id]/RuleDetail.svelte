@@ -85,7 +85,7 @@
 			<p class="note">{es.plan.recurring.previous(formatMoney(r.previousAmount, currency))}</p>
 		{/if}
 		{#if r.thisMonth}
-			<p class="state" data-tone={r.thisMonth.status === 'paid' ? 'income' : 'muted'}>
+			<p class="state" data-tone="muted">
 				{r.thisMonth.label}
 			</p>
 		{/if}

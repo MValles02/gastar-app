@@ -1,5 +1,5 @@
-import { DAY_MS, dayOfMonth, MONTH_RE } from '#lib/dates.ts';
-import { APP_TZ, formatDay, LOCALE } from '#lib/locale.ts';
+import { dayOfMonth, MONTH_RE } from '#lib/dates.ts';
+import { APP_TZ, LOCALE, shortDay } from '#lib/locale.ts';
 import { HISTORY_MONTHS } from '#lib/server/constants.ts';
 
 const DAY_RE = /^(\d{4}-(?:0[1-9]|1[0-2]))-\d{2}$/;
@@ -106,7 +106,7 @@ const todayFmt = new Intl.DateTimeFormat(LOCALE, {
 export const todayLabel = (now: Date) => todayFmt.format(now);
 
 export function dateLabel(d: Date): string {
-	return formatDay(localDay(d));
+	return shortDay(d, new Date(), { weekday: true });
 }
 
 /** Start (00:00 Buenos Aires) of a "YYYY-MM-DD" day; null for impossible dates. */
@@ -132,29 +132,13 @@ export function localDay(d: Date): string {
 	}).format(d);
 }
 
-/** "Hoy", "Ayer" or e.g. "Miércoles 30 de septiembre" (year added when not todayYmd's year); `short`: "Miércoles 30". */
-export function dayHeading(ymd: string, todayYmd: string, short = false): string {
-	if (ymd === todayYmd) return 'Hoy';
-	const at = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), 12);
-	if (at(todayYmd) - at(ymd) === DAY_MS) return 'Ayer';
-	if (short)
-		return capitalize(
-			new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', timeZone: 'UTC' })
-				.format(new Date(at(ymd)))
-				.replace(',', '')
-		);
-	const sameYear = ymd.slice(0, 4) === todayYmd.slice(0, 4);
-	return capitalize(
-		new Intl.DateTimeFormat(LOCALE, {
-			weekday: 'long',
-			day: 'numeric',
-			month: 'long',
-			...(sameYear ? {} : { year: 'numeric' }),
-			timeZone: 'UTC'
-		})
-			.format(new Date(at(ymd)))
-			.replace(',', '')
-	);
+/**
+ * "Hoy", "Ayer" or e.g. "mié 23 sep" (year added when not todayYmd's year). The third argument is
+ * kept for existing callers and ignored: there is one short form.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function dayHeading(ymd: string, todayYmd: string, _short?: boolean): string {
+	return shortDay(ymd, new Date(`${todayYmd}T12:00:00-03:00`), { weekday: true, relative: true });
 }
 
 export function nextDay(ymd: string): string {
