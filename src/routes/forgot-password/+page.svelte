@@ -4,6 +4,7 @@
 	import AuthPage from '#lib/components/AuthPage.svelte';
 	import CheckEmail from '#lib/components/CheckEmail.svelte';
 	import Field from '#lib/components/base/Field.svelte';
+	import Group from '#lib/components/base/Group.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import type { ActionData } from './$types';
 
@@ -27,17 +28,21 @@
 		description={es.auth.forgot.body}
 	>
 		<AuthForm action="?/request" submitLabel={es.auth.forgot.submit}>
-			<Field
-				id="email"
-				name="email"
-				label={es.auth.fields.email}
-				type="email"
-				autocapitalize="none"
-				required
-				autocomplete="username"
-				value={initialEmail}
-				error={form?.emailError}
-			/>
+			<Group outlineErrors>
+				<li class:bad={!!form?.emailError}>
+					<Field
+						id="email"
+						name="email"
+						label={es.auth.fields.email}
+						type="email"
+						autocapitalize="none"
+						required
+						autocomplete="username"
+						value={initialEmail}
+						error={form?.emailError}
+					/>
+				</li>
+			</Group>
 		</AuthForm>
 	</AuthPage>
 {/if}

@@ -20,6 +20,7 @@
 	import { ACCOUNT_ICONS } from '#lib/appearance.ts';
 	import { es } from '#lib/copy/es.ts';
 	import Field from '#lib/components/base/Field.svelte';
+	import Group from '#lib/components/base/Group.svelte';
 	import FormShell from '#lib/components/forms/FormShell.svelte';
 	import GlyphNameHead from '#lib/components/GlyphNameHead.svelte';
 	import Segmented from '#lib/components/base/Segmented.svelte';
@@ -72,19 +73,6 @@
 	submitLabel={es.accounts.create}
 	canSave={!!name.trim()}
 >
-	<GlyphNameHead
-		bind:name
-		bind:icon
-		bind:color
-		icons={ACCOUNT_ICONS}
-		placeholder={es.accounts.namePlaceholder}
-		invalid={!!shown.name}
-		describedby={shown.name ? 'name-error' : undefined}
-	/>
-	{#if shown.name}<p class="error" id="name-error" role="alert">{shown.name}</p>{/if}
-	{#if shown.icon}<p class="error" role="alert">{shown.icon}</p>{/if}
-	{#if shown.color}<p class="error" role="alert">{shown.color}</p>{/if}
-
 	<div class="field">
 		<span id="currency-label" class="visually-hidden">{es.ui.currency}</span>
 		<Segmented
@@ -96,18 +84,33 @@
 	</div>
 	{#if shown.currency}<p class="error" role="alert">{shown.currency}</p>{/if}
 
-	<Field
-		layout="inline"
-		id="initialBalance"
-		name="initialBalance"
-		label={es.accounts.initialBalance}
-		inputmode="decimal"
-		prefix={CURRENCY_SYMBOL[toCurrency(currency)]}
-		placeholder="0"
-		bind:value={initialBalance}
-		error={shown.initialBalance}
-		errorId="balance-error"
-	/>
+	<Group outlineErrors>
+		<GlyphNameHead
+			bind:name
+			bind:icon
+			bind:color
+			icons={ACCOUNT_ICONS}
+			invalid={!!shown.name}
+			describedby={shown.name ? 'name-error' : undefined}
+		/>
+		<li class:bad={shown.initialBalance}>
+			<Field
+				icon="coins"
+				id="initialBalance"
+				name="initialBalance"
+				label={es.accounts.initialBalance}
+				inputmode="decimal"
+				prefix={CURRENCY_SYMBOL[toCurrency(currency)]}
+				placeholder="0"
+				bind:value={initialBalance}
+				error={shown.initialBalance}
+				errorId="balance-error"
+			/>
+		</li>
+	</Group>
+	{#if shown.name}<p class="error" id="name-error" role="alert">{shown.name}</p>{/if}
+	{#if shown.icon}<p class="error" role="alert">{shown.icon}</p>{/if}
+	{#if shown.color}<p class="error" role="alert">{shown.color}</p>{/if}
 </FormShell>
 
 <style>

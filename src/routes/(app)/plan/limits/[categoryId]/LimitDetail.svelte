@@ -14,7 +14,6 @@
 	import InlineText from '#lib/components/InlineText.svelte';
 	import Meter from '#lib/components/base/Meter.svelte';
 	import Row from '#lib/components/base/Row.svelte';
-	import Button from '#lib/components/base/Button.svelte';
 	import type { PageData } from './$types';
 
 	/**
@@ -79,7 +78,7 @@
 	</div>
 
 	<Group>
-		<Row title={es.plan.limits.limit}>
+		<Row title={es.plan.limits.limit} glyph={{ icon: 'gauge', tone: 'neutral' }}>
 			{#snippet trailing()}
 				<InlineText
 					label={es.plan.limits.amountLabel}
@@ -91,7 +90,7 @@
 				</InlineText>
 			{/snippet}
 		</Row>
-		<Row readonly title={es.ui.category}>
+		<Row readonly title={es.ui.category} glyph={{ icon: 'tag', tone: 'neutral' }}>
 			{#snippet trailing()}
 				<span class="cat">
 					<Glyph icon={data.category.icon} tone={toneOf(data.category.color)} size="chip" />
@@ -101,20 +100,30 @@
 		</Row>
 		{#if data.suggested > 0 && data.suggested !== limit}
 			<Row
-				title={es.plan.limits.useAverage(formatMoney(data.suggested, currency))}
+				title={es.plan.limits.average}
+				glyph={{ icon: 'chart', tone: 'neutral' }}
+				chevron={false}
 				onclick={async () => {
 					const err = await save(formatAmountInput(data.suggested, currency));
 					if (err) error = err;
 				}}
-			/>
+			>
+				{#snippet trailing()}<span class="avg">{formatMoney(data.suggested, currency)}</span
+					>{/snippet}
+			</Row>
 		{/if}
 	</Group>
 
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 
-	<Button variant="destructive" class="w-full" onclick={() => (deleteOpen = true)}
-		>{es.lifecycle.delete}</Button
-	>
+	<Group>
+		<Row
+			danger
+			glyph={{ icon: 'trash' }}
+			title={es.lifecycle.delete}
+			onclick={() => (deleteOpen = true)}
+		/>
+	</Group>
 	<ConfirmDialog
 		bind:open={deleteOpen}
 		title={es.plan.limits.delete.title}
@@ -161,6 +170,10 @@
 		align-items: center;
 		gap: var(--space-2);
 		min-width: 0;
+	}
+
+	.avg {
+		color: var(--text-muted);
 	}
 
 	.cat-name {

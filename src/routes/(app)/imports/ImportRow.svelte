@@ -54,7 +54,7 @@
 			.filter(Boolean)
 			.join(' · ')
 	);
-	const tail = $derived(meta && ` · ${meta}`);
+	const sub = $derived([item.suggestion, meta].filter(Boolean).join(' · '));
 
 	async function undo() {
 		const r = await submitAction(`${resolve('imports')}?/undoApprove`, { id: item.id });
@@ -63,9 +63,7 @@
 </script>
 
 {#snippet subtitle()}
-	{#if item.suggestion !== null}{item.suggestion}{:else}<span class="unknown"
-			>{es.imports.inbox.unknown}</span
-		>{/if}{tail}
+	{sub}
 {/snippet}
 
 {#snippet value()}
@@ -114,9 +112,3 @@
 {/snippet}
 
 <Row {href} onclick={open} {glyph} title={item.title} {subtitle} trailing={value} action={side} />
-
-<style>
-	.unknown {
-		color: var(--text-muted);
-	}
-</style>

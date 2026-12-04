@@ -120,28 +120,26 @@
 			error={shown.amount}
 			id="ramount"
 			autofocus
-			look="capsule"
 			tone={type === 'income' ? 'income' : 'expense'}
 		/>
 
-		<Field
-			layout="inline"
-			id="rdescription"
-			name="description"
-			label={es.movements.description}
-			bind:value={description}
-			placeholder={type === 'income'
-				? es.movements.placeholders.income
-				: es.plan.recurring.placeholderOutcome}
-			maxlength={DESCRIPTION_MAX_LENGTH}
-			required
-			error={shown.description}
-		/>
-
 		<Group outlineErrors>
+			<li class:bad={shown.description}>
+				<Field
+					icon="pencil"
+					id="rdescription"
+					name="description"
+					label={es.movements.description}
+					bind:value={description}
+					maxlength={DESCRIPTION_MAX_LENGTH}
+					required
+					error={shown.description}
+				/>
+			</li>
 			<li class:bad={shown.categoryId}>
 				<OptionPicker
 					name="categoryId"
+					icon="tag"
 					legend={es.ui.category}
 					title={es.plan.recurring.pickCategory}
 					items={pickableCategories}
@@ -164,6 +162,7 @@
 			<li class:bad={shown.accountId}>
 				<OptionPicker
 					name="accountId"
+					icon="wallet"
 					legend={es.ui.account}
 					title={es.plan.recurring.pickAccount}
 					items={allAccounts}

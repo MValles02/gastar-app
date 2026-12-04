@@ -28,6 +28,7 @@
 		name,
 		legend,
 		title,
+		icon,
 		items,
 		value = $bindable(),
 		placeholder,
@@ -41,6 +42,8 @@
 		name: string;
 		legend: string;
 		title: string;
+		/** A neutral glyph at the row's start. */
+		icon?: IconName;
 		items: Item[];
 		value: string;
 		placeholder: string;
@@ -117,6 +120,7 @@
 			{labelId}
 			label={legend}
 			{title}
+			{icon}
 			value={current}
 			placeholder={!selected}
 			strongPlaceholder

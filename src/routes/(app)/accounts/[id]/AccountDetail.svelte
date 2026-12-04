@@ -66,7 +66,7 @@
 	</div>
 
 	<Group>
-		<Row title={es.ui.name}>
+		<Row title={es.ui.name} glyph={{ icon: 'pencil', tone: 'neutral' }}>
 			{#snippet trailing()}
 				<InlineText
 					label={es.ui.name}
@@ -79,14 +79,20 @@
 				</InlineText>
 			{/snippet}
 		</Row>
-		<Row title={es.ui.iconColor.title} onclick={() => (iconOpen = true)} haspopup error={iconError}>
+		<Row
+			title={es.ui.iconColor.title}
+			glyph={{ icon: 'palette', tone: 'neutral' }}
+			onclick={() => (iconOpen = true)}
+			haspopup
+			error={iconError}
+		>
 			{#snippet trailing()}<Glyph
 					icon={toIconKey(a.icon)}
 					tone={toneOf(a.color)}
 					size="chip"
 				/>{/snippet}
 		</Row>
-		<Row title={es.accounts.initialBalance}>
+		<Row title={es.accounts.initialBalance} glyph={{ icon: 'coins', tone: 'neutral' }}>
 			{#snippet trailing()}
 				<InlineText
 					label={es.accounts.initialBalance}
@@ -100,7 +106,7 @@
 				</InlineText>
 			{/snippet}
 		</Row>
-		<Row readonly title={es.ui.currency}
+		<Row readonly title={es.ui.currency} glyph={{ icon: 'dollar', tone: 'neutral' }}
 			>{#snippet trailing()}{es.accounts.currency[a.currency]}{/snippet}</Row
 		>
 	</Group>

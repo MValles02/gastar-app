@@ -5,8 +5,8 @@
 	import { CURRENCY_SYMBOL, DEFAULT_CURRENCY, type Currency } from '#lib/money.ts';
 
 	/**
-	 * Big centered amount (no label). The accessible name is "Monto". `look="capsule"`: a pill capsule
-	 * with the large value centred in it, tinted by `tone`.
+	 * Big centered amount (no label). The accessible name is "Monto". A pill capsule with the
+	 * large value centred in it, neutral background, digits coloured by `tone`.
 	 */
 	let {
 		value = $bindable(),
@@ -16,7 +16,6 @@
 		id = 'amount',
 		autofocus = false,
 		tone,
-		look = 'plain',
 		prefix,
 		inputmode
 	}: {
@@ -27,8 +26,7 @@
 		id?: string;
 		autofocus?: boolean;
 		/** Colour of the digits by movement type; defaults to the text colour. */
-		tone?: 'income' | 'expense' | 'neutral';
-		look?: 'plain' | 'capsule';
+		tone?: 'income' | 'expense' | 'transfer' | 'neutral';
 		/** The text before the digits; defaults to the currency symbol, `null` shows none (a percentage). */
 		prefix?: string | null;
 		inputmode?: 'numeric' | 'decimal';
@@ -36,12 +34,7 @@
 </script>
 
 <div class="amount-block">
-	<label
-		class="amount"
-		class:sm={value.length > 11}
-		class:capsule={look === 'capsule'}
-		data-tone={tone}
-	>
+	<label class="amount" class:sm={value.length > 11} data-tone={tone}>
 		<span class="visually-hidden">{es.ui.amount}</span>
 		{#if prefix !== null}<span class="currency"
 				>{prefix ?? CURRENCY_SYMBOL[currency ?? DEFAULT_CURRENCY]}</span
@@ -69,49 +62,34 @@
 	.amount-block {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
+		align-items: stretch;
 		gap: var(--space-1);
 	}
 
-	.amount-block:has(.capsule) {
-		align-items: stretch;
-	}
-
+	/* The capsule (64px): a neutral surface, only the digits follow the type's tone. */
 	.amount {
 		--amount-tone: var(--text);
 		display: flex;
 		flex-direction: row;
-		align-items: baseline;
+		align-items: center;
 		justify-content: center;
-		gap: var(--space-2);
+		gap: 0.125rem;
 		max-width: 100%;
-		padding: var(--space-4) 0 var(--space-1);
+		height: calc(var(--size-hero) + var(--space-2));
+		padding: 0 var(--space-5);
 		color: var(--text);
-		border-bottom: 2px solid transparent;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-pill);
+		background: var(--surface);
 	}
 
 	.amount[data-tone] {
 		--amount-tone: var(--tone);
 	}
 
-	/* No box on the input: the underline and the caret are the focus cue. */
+	/* The same focus state as the form rows: the capsule fills, no ring. */
 	.amount:focus-within {
-		border-bottom-color: var(--primary);
-	}
-
-	/* The tinted capsule (64px): the border and the digits follow the type's tone. */
-	.amount.capsule {
-		align-items: center;
-		height: calc(var(--size-hero) + var(--space-2));
-		padding: 0 var(--space-5);
-		border: 1px solid color-mix(in srgb, var(--amount-tone) 35%, var(--border));
-		border-radius: var(--radius-pill);
-		background: color-mix(in srgb, var(--amount-tone) var(--tint-soft), var(--surface));
-	}
-
-	.amount.capsule:focus-within {
-		border-color: var(--ring);
-		box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+		background: var(--muted);
 	}
 
 	.currency {
@@ -127,12 +105,12 @@
 		min-width: 2ch;
 		max-width: 100%;
 		field-sizing: content;
-		min-height: 3.5rem;
-		padding: 0 var(--space-1);
+		height: 100%;
+		padding: 0;
 		border: 0;
 		outline: none;
 		box-shadow: none;
-		caret-color: var(--primary);
+		caret-color: var(--amount-tone);
 		color: var(--amount-tone);
 		background: transparent;
 		font-family: var(--font-display);
@@ -140,11 +118,6 @@
 		font-weight: 500;
 		text-align: center;
 		font-variant-numeric: tabular-nums;
-	}
-
-	.amount.capsule .amount-input {
-		min-height: 0;
-		height: 100%;
 	}
 
 	.amount.sm .amount-input {

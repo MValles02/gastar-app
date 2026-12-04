@@ -36,7 +36,14 @@
 
 {#snippet trailing()}{kindLabel}{/snippet}
 
-<Row title={es.ui.type} onclick={() => (open = true)} haspopup {error} {trailing} />
+<Row
+	title={es.ui.type}
+	glyph={{ icon: 'arrow-down-up', tone: 'neutral' }}
+	onclick={() => (open = true)}
+	haspopup
+	{error}
+	{trailing}
+/>
 
 <Sheet title={es.categories.kind.title} bind:open>
 	<OptionList

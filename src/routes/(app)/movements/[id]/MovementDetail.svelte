@@ -16,7 +16,6 @@
 	import Glyph from '#lib/components/base/Glyph.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
-	import Button from '#lib/components/base/Button.svelte';
 	import CategoryPicker from '#lib/components/categories/CategoryPicker.svelte';
 	import CrossCurrencyRows from '#lib/components/movements/CrossCurrencyRows.svelte';
 	import DatePicker from '#lib/components/pickers/DatePicker.svelte';
@@ -209,7 +208,7 @@
 	</div>
 
 	<Group>
-		<Row title={es.movements.description}>
+		<Row title={es.movements.description} glyph={{ icon: 'pencil', tone: 'neutral' }}>
 			{#snippet trailing()}
 				<InlineText
 					label={es.movements.description}
@@ -235,6 +234,7 @@
 		<li>
 			<OptionPicker
 				name="accountId"
+				icon="wallet"
 				legend={isTransfer ? es.movements.from : es.ui.account}
 				title={isTransfer ? es.movements.from : es.ui.account}
 				items={accounts}
@@ -250,6 +250,7 @@
 			<li>
 				<OptionPicker
 					name="destinationAccountId"
+					icon="wallet"
 					legend={es.movements.to}
 					title={es.movements.to}
 					items={accounts}
@@ -298,6 +299,7 @@
 			<li>
 				<OptionPicker
 					name="recurringId"
+					icon="repeat"
 					legend={es.movements.pagoFijo[m.type === 'income' ? 'income' : 'outcome']}
 					title={es.movements.pagoFijo[m.type === 'income' ? 'income' : 'outcome']}
 					items={ruleItems}
@@ -312,9 +314,14 @@
 	</Group>
 
 	{#if errors.delete}<p class="error" role="alert" in:appear>{errors.delete}</p>{/if}
-	<Button variant="destructive" class="w-full" onclick={() => (deleteOpen = true)}
-		>{es.movements.delete.action}</Button
-	>
+	<Group>
+		<Row
+			danger
+			glyph={{ icon: 'trash' }}
+			title={es.movements.delete.action}
+			onclick={() => (deleteOpen = true)}
+		/>
+	</Group>
 	<ConfirmDialog
 		bind:open={deleteOpen}
 		title={es.movements.delete.title}

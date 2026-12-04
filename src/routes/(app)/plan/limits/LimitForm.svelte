@@ -12,8 +12,8 @@
 	import FormShell from '#lib/components/forms/FormShell.svelte';
 	import OptionPicker from '#lib/components/pickers/OptionPicker.svelte';
 	import AmountInput from '#lib/components/AmountInput.svelte';
-	import Button from '#lib/components/base/Button.svelte';
 	import Group from '#lib/components/base/Group.svelte';
+	import Row from '#lib/components/base/Row.svelte';
 	import Segmented from '#lib/components/base/Segmented.svelte';
 
 	type Picker = ComponentProps<typeof OptionPicker>['items'][number];
@@ -50,6 +50,7 @@
 		<li class:bad={shown.categoryId}>
 			<OptionPicker
 				name="categoryId"
+				icon="tag"
 				legend={es.ui.category}
 				title={es.plan.limits.pickCategory}
 				items={categories}
@@ -76,23 +77,19 @@
 		{#if shown.currency}<p class="error" role="alert">{shown.currency}</p>{/if}
 	</div>
 
-	<AmountInput
-		bind:value={amount}
-		{currency}
-		error={shown.amount}
-		id="lamount"
-		look="capsule"
-		tone="expense"
-	/>
+	<AmountInput bind:value={amount} {currency} error={shown.amount} id="lamount" tone="expense" />
 
 	{#if suggested > 0}
-		<Button
-			type="button"
-			variant="outline"
-			onclick={() => (amount = formatAmountInput(suggested, currency))}
-		>
-			{es.plan.limits.useAverage(formatMoney(suggested, currency))}
-		</Button>
+		<Group>
+			<Row
+				title={es.plan.limits.average}
+				glyph={{ icon: 'chart', tone: 'neutral' }}
+				chevron={false}
+				onclick={() => (amount = formatAmountInput(suggested, currency))}
+			>
+				{#snippet trailing()}<span class="avg">{formatMoney(suggested, currency)}</span>{/snippet}
+			</Row>
+		</Group>
 	{/if}
 </FormShell>
 
@@ -101,6 +98,10 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-1);
+	}
+
+	.avg {
+		color: var(--text-muted);
 	}
 
 	.error {

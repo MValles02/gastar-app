@@ -30,6 +30,7 @@
 	<Picker
 		{labelId}
 		label={es.ui.dayOfMonth.label}
+		icon="calendar"
 		value={value || es.ui.dayOfMonth.pick}
 		placeholder={!value}
 		strongPlaceholder
