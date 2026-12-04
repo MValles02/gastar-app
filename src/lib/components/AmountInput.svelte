@@ -6,7 +6,7 @@
 
 	/**
 	 * Big centered amount (no label). The accessible name is "Monto". `look="capsule"`: a pill capsule
-	 * with the large value centred in it, tinted by `tone`.
+	 * with the large value centred in it, neutral background, digits coloured by `tone`.
 	 */
 	let {
 		value = $bindable(),
@@ -27,7 +27,7 @@
 		id?: string;
 		autofocus?: boolean;
 		/** Colour of the digits by movement type; defaults to the text colour. */
-		tone?: 'income' | 'expense' | 'neutral';
+		tone?: 'income' | 'expense' | 'transfer' | 'neutral';
 		look?: 'plain' | 'capsule';
 		/** The text before the digits; defaults to the currency symbol, `null` shows none (a percentage). */
 		prefix?: string | null;
@@ -83,7 +83,7 @@
 		flex-direction: row;
 		align-items: baseline;
 		justify-content: center;
-		gap: var(--space-2);
+		gap: 0.125rem;
 		max-width: 100%;
 		padding: var(--space-4) 0 var(--space-1);
 		color: var(--text);
@@ -99,19 +99,19 @@
 		border-bottom-color: var(--primary);
 	}
 
-	/* The tinted capsule (64px): the border and the digits follow the type's tone. */
+	/* The capsule (64px): a neutral surface, only the digits follow the type's tone. */
 	.amount.capsule {
 		align-items: center;
 		height: calc(var(--size-hero) + var(--space-2));
 		padding: 0 var(--space-5);
-		border: 1px solid color-mix(in srgb, var(--amount-tone) 35%, var(--border));
+		border: 1px solid var(--border);
 		border-radius: var(--radius-pill);
-		background: color-mix(in srgb, var(--amount-tone) var(--tint-soft), var(--surface));
+		background: var(--surface);
 	}
 
+	/* The same focus state as the form rows: the capsule fills, no ring. */
 	.amount.capsule:focus-within {
-		border-color: var(--ring);
-		box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+		background: var(--muted);
 	}
 
 	.currency {
@@ -128,11 +128,11 @@
 		max-width: 100%;
 		field-sizing: content;
 		min-height: 3.5rem;
-		padding: 0 var(--space-1);
+		padding: 0;
 		border: 0;
 		outline: none;
 		box-shadow: none;
-		caret-color: var(--primary);
+		caret-color: var(--amount-tone);
 		color: var(--amount-tone);
 		background: transparent;
 		font-family: var(--font-display);

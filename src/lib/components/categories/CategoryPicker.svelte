@@ -91,6 +91,7 @@
 			item={false}
 			class="scroll-mb-24"
 			title={es.categories.picker}
+			glyph={{ icon: 'tag', tone: 'neutral' }}
 			haspopup
 			invalid={!!error}
 			describedby={error ? errorId : undefined}
@@ -105,6 +106,8 @@
 					{#if selected}
 						<Glyph icon={selected.icon} tone={toneOf(selected.color)} size="chip" />
 						<span class="chip-name">{selected.name}</span>
+					{:else}
+						<span class="empty">{es.movements.choose}</span>
 					{/if}
 				</span>
 			{/snippet}
@@ -189,6 +192,11 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.empty {
+		color: var(--text-muted);
+		font-weight: 400;
 	}
 
 	.picker-search {

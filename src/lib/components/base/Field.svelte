@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
-	import Icon from '#lib/components/Icon.svelte';
+	import Glyph from '#lib/components/base/Glyph.svelte';
+	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 	import { groupedAmount } from '#lib/amount-input.ts';
 	import { es } from '#lib/copy/es.ts';
 	import { appear } from '#lib/motion.ts';
@@ -20,6 +21,7 @@
 		value = $bindable(''),
 		type = 'text',
 		layout = 'stacked',
+		icon,
 		amount = false,
 		prefix,
 		end,
@@ -43,6 +45,8 @@
 		value?: string;
 		type?: 'text' | 'email' | 'password';
 		layout?: 'stacked' | 'row' | 'inline';
+		/** `row` only: a neutral glyph before the label; the hint and error indent to the label text. */
+		icon?: IconName;
 		/** Group thousands as the user types (whole-pesos / decimal amounts). */
 		amount?: boolean;
 		/** Muted text before the input (e.g. the currency symbol), so an empty row reads "$ 0". */
@@ -88,8 +92,9 @@
 
 {#if row}
 	<div class="wrap">
-		<div class="row">
+		<div class="row" class:has-icon={!!icon}>
 			<label class="lbl" class:has-prefix={!!prefix} for={id}>
+				{#if icon}<Glyph {icon} tone="neutral" />{/if}
 				<span class="k">{label}</span>
 				{#if prefix}<span class="prefix">{prefix}</span>{/if}
 				<input
@@ -306,7 +311,12 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-3);
-		padding: 0 var(--space-4);
+		padding: 0 var(--space-row-x);
+	}
+
+	/* Same focus state as every form row: the row fills, the input draws no ring. */
+	.row:focus-within {
+		background: var(--muted);
 	}
 
 	.lbl {
@@ -337,6 +347,7 @@
 
 	.k {
 		flex: none;
+		color: var(--text-muted);
 	}
 
 	.lbl input {
@@ -358,12 +369,14 @@
 	}
 
 	.lbl input:focus-visible {
-		outline-offset: -2px;
-		/* The ring follows the card's rounding instead of a square box. */
-		border-radius: var(--radius-sm);
+		outline: none;
 	}
 
 	.wrap .msg {
-		padding: 0 var(--space-4) var(--space-3);
+		padding: 0 var(--space-row-x) var(--space-3);
+	}
+
+	.wrap:has(.has-icon) .msg {
+		padding-inline-start: calc(var(--space-row-x) + var(--size-lead) + var(--space-3));
 	}
 </style>

@@ -4,6 +4,7 @@
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import { calendarFloor, toCalendarDate } from '#lib/dates.ts';
 	import { APP_TZ, shortDay } from '#lib/locale.ts';
+	import type { IconName } from '#lib/components/Icon.svelte';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import OptionList from './OptionList.svelte';
 	import Picker, { type Pick } from './Picker.svelte';
@@ -23,7 +24,8 @@
 		errorId,
 		presets = false,
 		onclosed,
-		plain = false
+		plain = false,
+		icon = 'calendar'
 	}: {
 		name: string;
 		label: string;
@@ -41,6 +43,8 @@
 		onclosed?: () => void;
 		/** With `presets`, the row still reads as a plain date (no Hoy/Ayer); the drawer keeps its shortcuts. */
 		plain?: boolean;
+		/** The row's neutral glyph. */
+		icon?: IconName;
 	} = $props();
 
 	const mounted = hydrated();
@@ -89,6 +93,7 @@
 		<Picker
 			{labelId}
 			{label}
+			{icon}
 			value={text}
 			placeholder={!selected}
 			invalid={!!error}

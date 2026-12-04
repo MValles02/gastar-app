@@ -24,7 +24,7 @@ const common = {
 		/** "La descripción puede tener hasta 60 caracteres." style message. */
 		tooLong: (subject: string, max: number) => `${subject} puede tener hasta ${max} caracteres.`,
 		descriptionTooLong: `La descripción puede tener hasta ${DESCRIPTION_MAX_LENGTH} caracteres.`,
-		passwordMin: `Mínimo ${PASSWORD_MIN_LENGTH} caracteres.`,
+		passwordMin: `Mínimo ${PASSWORD_MIN_LENGTH} caracteres`,
 		invalidEmail: 'Email inválido.',
 		nameMissing: 'Falta el nombre.',
 		nameTooLong: `Usá un nombre de hasta ${USER_NAME_MAX_LENGTH} caracteres.`,
@@ -320,6 +320,8 @@ const plan = {
 		/** The detail's "de {limit}" line; the amount arrives formatted. */
 		of: (limit: FormattedAmount) => `de ${limit}`,
 		amountLabel: 'Monto del límite',
+		/** The Usar promedio row's label; its amount is the trailing value. */
+		average: 'Usar promedio',
 		/** "Usar promedio · $1.500"; the amount arrives formatted. */
 		useAverage: (amount: FormattedAmount) => `Usar promedio · ${amount}`,
 		pickCategory: 'Elegí la categoría',
@@ -460,8 +462,8 @@ const imports = {
 		needAccount: 'Necesitás otra cuenta en pesos.',
 		category: 'Categoría',
 		pickCategory: 'Elegí la categoría',
-		fixedIncome: 'Es el ingreso fijo',
-		fixedOutcome: 'Es el pago fijo',
+		fixedIncome: 'Ingreso fijo',
+		fixedOutcome: 'Pago fijo',
 		none: 'Ninguno',
 		noOptions: 'Todavía no hay opciones.',
 		remember: (label: string) => `Recordar para ${label}`,
