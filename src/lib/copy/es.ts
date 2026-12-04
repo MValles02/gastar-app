@@ -151,12 +151,6 @@ const movements = {
 	enterRate: 'Ingresar',
 	ratePrefix: 'US$1 = $',
 	atDestination: 'En destino',
-	/** Description field placeholder by type. */
-	placeholders: {
-		outcome: 'Ej.: Supermercado',
-		income: 'Ej.: Sueldo',
-		transfer: 'Ej.: Carga Mercado Pago'
-	},
 	errors: {
 		type: 'Elegí un tipo de movimiento.',
 		date: 'Ingresá una fecha válida.',
@@ -192,7 +186,6 @@ const accounts = {
 	initialBalance: 'Saldo inicial',
 	currency: { ARS: 'Pesos', USD: 'Dólares' } satisfies Record<Currency, string>,
 	archived: 'Archivada',
-	namePlaceholder: 'Ej.: Banco Galicia',
 	bothCurrencies: 'Ambas',
 	noun: ['cuenta', 'cuentas'] as const,
 	empty: 'Todavía no tenés cuentas. Creá la primera para empezar a registrar tus movimientos.',
@@ -224,7 +217,6 @@ const categories = {
 	noun: ['categoría', 'categorías'] as const,
 	create: 'Crear categoría',
 	createFailed: 'No se pudo crear la categoría.',
-	placeholder: 'Ej.: Supermercado',
 	empty: 'Todavía no tenés categorías. Creá la primera para clasificar tus movimientos.',
 	noMatch: 'No hay categorías que coincidan con la búsqueda.',
 	/** The detail's hero. */
@@ -322,8 +314,6 @@ const plan = {
 		amountLabel: 'Monto del límite',
 		/** The Usar promedio row's label; its amount is the trailing value. */
 		average: 'Usar promedio',
-		/** "Usar promedio · $1.500"; the amount arrives formatted. */
-		useAverage: (amount: FormattedAmount) => `Usar promedio · ${amount}`,
 		pickCategory: 'Elegí la categoría',
 		pick: 'Elegir',
 		allUsed: 'Todas tus categorías de gasto ya tienen un límite.',
@@ -355,7 +345,6 @@ const plan = {
 		/** The form's type switch. */
 		typeOutcome: 'Pago',
 		typeIncome: 'Ingreso',
-		placeholderOutcome: 'Ej.: Alquiler',
 		pickAccount: 'Elegí la cuenta',
 		pickCategory: 'Elegí la categoría',
 		noAccounts: 'Todavía no tenés cuentas.',
@@ -411,7 +400,6 @@ const imports = {
 		unmatched: 'No está en el resumen',
 		discard: 'Descartar',
 		keep: 'Dejar',
-		unknown: '¿Qué es?',
 		review: 'Revisar',
 		approve: 'Aprobar',
 		cuotas: (n: number, amount: FormattedAmount) => `${n} cuotas de ${amount}`,
@@ -447,7 +435,6 @@ const imports = {
 		regionLabel: 'Movimiento a revisar',
 		/** "Hoy · TRANSF J PEREZ". */
 		original: (dateLabel: string, raw: string) => `${dateLabel} · ${raw}`,
-		unknown: 'No sabemos qué es: elegí el tipo.',
 		type: 'Tipo',
 		income: 'Ingreso',
 		outcome: 'Gasto',
@@ -588,8 +575,6 @@ const profile = {
 	noUsd: 'No tenés cuentas en dólares.',
 	gmail: {
 		tagline: 'Alertas de compras con tarjeta',
-		unverified:
-			'Google va a mostrar “Google no verificó esta app”. Para seguir tocá “Configuración avanzada” y después “Ir a Gastar (no seguro)”.',
 		disconnectNote:
 			'Dejamos de leer tus mails. Lo que ya importaste queda como está. También podés revocar el acceso desde tu cuenta de Google.',
 		cardKind: { credit: 'Crédito', debit: 'Débito' },

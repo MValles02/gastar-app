@@ -32,7 +32,6 @@
 			<Group outlineErrors>
 				<li class:bad={!!form?.passwordError}>
 					<Field
-						layout="row"
 						id="password"
 						name="password"
 						label={es.auth.fields.password}

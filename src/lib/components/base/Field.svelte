@@ -8,11 +8,10 @@
 	import { appear } from '#lib/motion.ts';
 
 	/**
-	 * Labelled text input. `stacked`: the label above a pill capsule (forms, signed-out pages; a
-	 * `password` type adds the show/hide button). `row`: a card row, label at the left and the value
-	 * right-aligned (sits inside the caller's `<li>`). Under the field: the error, else the hint, both
-	 * on `errorId` so the input's `aria-describedby` never changes when an error appears. `inline`: one
-	 * pill capsule, the label at the left and the value right-aligned (a `<label for>` still names it).
+	 * Labelled text input as a card row: the muted label at the left and the value right-aligned (sits
+	 * inside the caller's `<li>`; a `password` type adds the show/hide button). Under the field: the
+	 * error, else the hint, both on `errorId` so the input's `aria-describedby` never changes when an
+	 * error appears.
 	 */
 	let {
 		id,
@@ -20,7 +19,6 @@
 		label,
 		value = $bindable(''),
 		type = 'text',
-		layout = 'stacked',
 		icon,
 		amount = false,
 		prefix,
@@ -44,8 +42,7 @@
 		label: string;
 		value?: string;
 		type?: 'text' | 'email' | 'password';
-		layout?: 'stacked' | 'row' | 'inline';
-		/** `row` only: a neutral glyph before the label; the hint and error indent to the label text. */
+		/** A neutral glyph before the label; the hint and error indent to the label text. */
 		icon?: IconName;
 		/** Group thousands as the user types (whole-pesos / decimal amounts). */
 		amount?: boolean;
@@ -73,8 +70,6 @@
 
 	let reveal = $state(false);
 
-	const row = $derived(layout === 'row');
-	const inline = $derived(layout === 'inline');
 	const kind = $derived(type === 'password' && reveal ? 'text' : type);
 	const described = $derived(
 		[error || hint ? errorId : '', describedby].filter(Boolean).join(' ') || undefined
@@ -90,60 +85,17 @@
 	{/if}
 {/snippet}
 
-{#if row}
-	<div class="wrap">
-		<div class="row" class:has-icon={!!icon}>
-			<label class="lbl" class:has-prefix={!!prefix} for={id}>
-				{#if icon}<Glyph {icon} tone="neutral" />{/if}
-				<span class="k">{label}</span>
-				{#if prefix}<span class="prefix">{prefix}</span>{/if}
-				<input
-					{id}
-					{name}
-					{form}
-					type={kind}
-					{maxlength}
-					{minlength}
-					{inputmode}
-					{required}
-					{placeholder}
-					autocomplete={autocomplete ?? 'off'}
-					{autocapitalize}
-					bind:value
-					{@attach (node) => (amount ? groupedAmount(node) : undefined)}
-					aria-invalid={bad}
-					aria-describedby={described}
-				/>
-			</label>
-			{#if type === 'password'}
-				<button
-					type="button"
-					class="reveal"
-					aria-pressed={reveal}
-					onclick={() => (reveal = !reveal)}
-				>
-					<Icon name={reveal ? 'eye-off' : 'eye'} size="sm" />
-					<span class="visually-hidden">
-						{reveal ? es.ui.hidePassword : es.ui.showPassword}
-					</span>
-				</button>
-			{/if}
-			{#if end}{@render end()}{/if}
-		</div>
-		{@render message()}
-	</div>
-{:else if inline}
-	<div class="field">
-		<div class="capsule">
-			<label class="label inline-label" for={id}>{label}</label>
-			{#if prefix}<span class="prefix-inline">{prefix}</span>{/if}
+<div class="wrap">
+	<div class="row" class:has-icon={!!icon}>
+		<label class="lbl" class:has-prefix={!!prefix} for={id}>
+			{#if icon}<Glyph {icon} tone="neutral" />{/if}
+			<span class="k">{label}</span>
+			{#if prefix}<span class="prefix">{prefix}</span>{/if}
 			<input
 				{id}
 				{name}
 				{form}
-				type="text"
-				class="value-end"
-				size={Math.max(value.length, 1)}
+				type={kind}
 				{maxlength}
 				{minlength}
 				{inputmode}
@@ -156,120 +108,21 @@
 				aria-invalid={bad}
 				aria-describedby={described}
 			/>
-		</div>
-		{@render message()}
+		</label>
+		{#if type === 'password'}
+			<button type="button" class="reveal" aria-pressed={reveal} onclick={() => (reveal = !reveal)}>
+				<Icon name={reveal ? 'eye-off' : 'eye'} size="sm" />
+				<span class="visually-hidden">
+					{reveal ? es.ui.hidePassword : es.ui.showPassword}
+				</span>
+			</button>
+		{/if}
+		{#if end}{@render end()}{/if}
 	</div>
-{:else}
-	<div class="field">
-		<label class="label" for={id}>{label}</label>
-		<div class="capsule">
-			<input
-				{id}
-				{name}
-				{form}
-				type={kind}
-				{maxlength}
-				{minlength}
-				{inputmode}
-				{required}
-				{placeholder}
-				{autocomplete}
-				{autocapitalize}
-				bind:value
-				aria-invalid={bad}
-				aria-describedby={described}
-			/>
-			{#if type === 'password'}
-				<button
-					type="button"
-					class="reveal"
-					aria-pressed={reveal}
-					onclick={() => (reveal = !reveal)}
-				>
-					<Icon name={reveal ? 'eye-off' : 'eye'} size="sm" />
-					<span class="visually-hidden">
-						{reveal ? es.ui.hidePassword : es.ui.showPassword}
-					</span>
-				</button>
-			{/if}
-		</div>
-		{@render message()}
-	</div>
-{/if}
+	{@render message()}
+</div>
 
 <style>
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-	}
-
-	.label {
-		font-size: var(--font-size-sm);
-		font-weight: 500;
-		line-height: 1.3;
-	}
-
-	.capsule {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		height: var(--size-field);
-		padding-inline: var(--space-4);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
-		background: var(--surface);
-	}
-
-	.capsule:focus-within {
-		border-color: var(--ring);
-		box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-	}
-
-	.capsule:has(input[aria-invalid='true']) {
-		border-color: var(--negative);
-	}
-
-	.capsule input {
-		flex: 1;
-		min-width: 0;
-		height: 100%;
-		padding: 0;
-		border: 0;
-		outline: 0;
-		background: transparent;
-		color: var(--text);
-		font-size: var(--font-size-input);
-	}
-
-	.capsule input::placeholder {
-		color: var(--text-muted);
-	}
-
-	.inline-label {
-		flex: none;
-		font-size: var(--font-size-base);
-		font-weight: 400;
-		cursor: text;
-	}
-
-	.prefix-inline {
-		flex: none;
-		margin-inline-start: auto;
-		color: var(--text-muted);
-	}
-
-	.capsule input.value-end {
-		text-align: end;
-	}
-
-	/* Sized by `size` (characters), so prefix and number group at the right end. */
-	.prefix-inline + input.value-end {
-		flex: 0 1 auto;
-		width: auto;
-		min-width: 1ch;
-	}
-
 	/* The icon is small; the ::after grows the hit area to the tap target. */
 	.reveal {
 		position: relative;

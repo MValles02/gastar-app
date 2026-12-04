@@ -40,7 +40,6 @@
 			<Group outlineErrors>
 				<li class:bad={!!form?.errors?.name}>
 					<TextField
-						layout="row"
 						id="name"
 						name="name"
 						label={es.auth.fields.name}
@@ -53,7 +52,6 @@
 				</li>
 				<li class:bad={!!form?.errors?.email}>
 					<TextField
-						layout="row"
 						id="email"
 						name="email"
 						label={es.auth.fields.email}
@@ -67,7 +65,6 @@
 				</li>
 				<li class:bad={!!form?.errors?.password}>
 					<TextField
-						layout="row"
 						id="password"
 						name="password"
 						label={es.auth.fields.password}

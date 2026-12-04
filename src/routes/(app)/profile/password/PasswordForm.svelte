@@ -44,7 +44,6 @@
 			{#if hasPassword}
 				<li class:bad={posted.errors.current}>
 					<Field
-						layout="row"
 						id="current-password"
 						name="currentPassword"
 						label={es.profile.password.current}
@@ -59,7 +58,6 @@
 			{/if}
 			<li class:bad={posted.errors.next}>
 				<Field
-					layout="row"
 					id="new-password"
 					name="newPassword"
 					label={es.profile.password.next}

@@ -95,7 +95,6 @@
 		/>
 		<li class:bad={shown.initialBalance}>
 			<Field
-				layout="row"
 				icon="coins"
 				id="initialBalance"
 				name="initialBalance"

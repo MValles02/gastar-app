@@ -259,7 +259,6 @@
 		<Group outlineErrors={drawer}>
 			<li class:bad={shown.description}>
 				<Field
-					layout="row"
 					icon="pencil"
 					id="description"
 					name="description"

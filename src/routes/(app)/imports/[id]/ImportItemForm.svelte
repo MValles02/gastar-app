@@ -151,7 +151,6 @@
 		<Group>
 			<li class:bad={errors.description}>
 				<TextField
-					layout="row"
 					icon="pencil"
 					id="description"
 					name="description"

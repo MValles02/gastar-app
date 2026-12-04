@@ -59,7 +59,6 @@
 			<Group outlineErrors>
 				<li class:bad={!!message}>
 					<Field
-						layout="row"
 						id="delete-password"
 						name="password"
 						label={es.profile.delete.password}

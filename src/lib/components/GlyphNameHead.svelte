@@ -58,7 +58,6 @@
 {/if}
 <li class:bad={invalid}>
 	<Field
-		layout="row"
 		icon="pencil"
 		id="name"
 		name="name"

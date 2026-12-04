@@ -69,7 +69,9 @@
 			<section class="hero" aria-labelledby="summary-heading">
 				<SectionLabel as="h2" id="summary-heading" text={es.plan.available}>
 					{#snippet aside()}
-						<Status tone={PLAN_TONE[s.status]} label={data.plan.statusLabel} />
+						{#if s.status !== 'warn'}
+							<Status tone={PLAN_TONE[s.status]} label={data.plan.statusLabel} />
+						{/if}
 					{/snippet}
 				</SectionLabel>
 				<Amount size="hero" as="p" cents={s.available} currency={PLAN_CURRENCY} tone="neutral" />

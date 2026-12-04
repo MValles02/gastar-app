@@ -31,7 +31,6 @@
 			<Group outlineErrors>
 				<li class:bad={!!form?.emailError}>
 					<Field
-						layout="row"
 						id="email"
 						name="email"
 						label={es.auth.fields.email}

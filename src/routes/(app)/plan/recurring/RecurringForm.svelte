@@ -127,7 +127,6 @@
 		<Group outlineErrors>
 			<li class:bad={shown.description}>
 				<Field
-					layout="row"
 					icon="pencil"
 					id="rdescription"
 					name="description"

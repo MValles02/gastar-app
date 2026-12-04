@@ -337,9 +337,7 @@ test('a sync auto-approves recognized items, and one undone stays for review on 
 	}
 	// The remembered counterparty is approved; an unknown item stays for review.
 	await expect(rows().filter({ hasText: 'FAKE AMIGA' })).toHaveCount(0);
-	await expect(rows().filter({ hasText: 'CAFE DE PRUEBA' })).toContainText(
-		es.imports.inbox.unknown
-	);
+	await expect(rows().filter({ hasText: 'CAFE DE PRUEBA' })).toHaveCount(1);
 	const approved = await amigaItem();
 	expect(approved.status).toBe('approved');
 	expect(approved.movementId).not.toBeNull();
