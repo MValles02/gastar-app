@@ -37,6 +37,8 @@ import {
 	latestTransferRate,
 	monthOutcomes,
 	monthOutcomesByDay,
+	monthReimbursements,
+	monthReimbursementsByDay,
 	planLimits
 } from './queries';
 import { requireLimit, requirePlan } from './guard';
@@ -56,10 +58,11 @@ async function computeMonthPlan(userId: string) {
 	const now = new Date();
 	const ym = currentMonth(now);
 	const today = localDay(now);
-	const [rules, [plan], rows, limitRows, paid, transfer] = await Promise.all([
+	const [rules, [plan], rows, reimbRows, limitRows, paid, transfer] = await Promise.all([
 		listRecurring(userId),
 		getPlan(userId),
 		monthOutcomes(userId, monthRange(ym)),
+		monthReimbursements(userId, monthRange(ym)),
 		currentPlanLimits(userId),
 		paidRecurring(userId, monthRange(ym)),
 		latestTransferRate(userId)
@@ -81,6 +84,7 @@ async function computeMonthPlan(userId: string) {
 				.reduce((a, r) => a + r.amount, 0),
 			spent: planSpent(
 				rows.filter((r) => r.currency === cur),
+				reimbRows.filter((r) => r.currency === cur),
 				activeIds
 			)
 		};
@@ -141,24 +145,48 @@ export async function planPace(userId: string) {
 	if (budget <= 0) return null;
 
 	const activeIds = new Set(m.active.map((r) => r.id));
-	const rows = await monthOutcomesByDay(userId, monthRange(m.ym));
-	// Per-currency running totals, each converted once, so the last point equals `variableSpent`.
-	const daily = new Map<Currency, number[]>(
-		CURRENCIES.map((cur) => [cur, new Array<number>(s.elapsed + 1).fill(0)])
-	);
+	const range = monthRange(m.ym);
+	const [rows, reimbRows] = await Promise.all([
+		monthOutcomesByDay(userId, range),
+		monthReimbursementsByDay(userId, range)
+	]);
+	// Per currency and category: daily variable outcomes and reimbursements. Each day's running total is
+	// the sum over categories of max(0, outcomes - reimbursements so far), converted once per currency, so
+	// the last point equals `variableSpent`.
+	const n = s.elapsed + 1;
+	const perCat = new Map<string, { cur: Currency; out: number[]; reimb: number[] }>();
+	const slot = (cur: Currency, cat: string | null) => {
+		const k = `${cur}|${cat ?? ''}`;
+		if (!perCat.has(k))
+			perCat.set(k, {
+				cur,
+				out: new Array<number>(n).fill(0),
+				reimb: new Array<number>(n).fill(0)
+			});
+		return perCat.get(k)!;
+	};
+	const dayOf = (day: string) => Math.min(Number(day.slice(8)), s.elapsed);
 	for (const r of rows) {
 		if (r.recurringId && activeIds.has(r.recurringId)) continue;
-		const d = Math.min(Number(r.day.slice(8)), s.elapsed);
-		daily.get(r.currency)![d] += r.amount;
+		slot(r.currency, r.categoryId).out[dayOf(r.day)] += r.amount;
 	}
-	const points = Array.from({ length: s.elapsed + 1 }, () => 0);
-	for (const [cur, perDay] of daily) {
-		let run = 0;
-		perDay.forEach((amount, d) => {
-			run += amount;
-			points[d] += toPlanCurrency(run, cur, m.rate) ?? 0;
-		});
+	for (const r of reimbRows) slot(r.currency, r.categoryId).reimb[dayOf(r.day)] += r.amount;
+	const perCur = new Map<Currency, number[]>(
+		CURRENCIES.map((cur) => [cur, new Array<number>(n).fill(0)])
+	);
+	for (const { cur, out, reimb } of perCat.values()) {
+		let o = 0;
+		let b = 0;
+		const run = perCur.get(cur)!;
+		for (let d = 0; d < n; d++) {
+			o += out[d];
+			b += reimb[d];
+			run[d] += Math.max(0, o - b);
+		}
 	}
+	const points = Array.from({ length: n }, () => 0);
+	for (const [cur, run] of perCur)
+		run.forEach((v, d) => (points[d] += toPlanCurrency(v, cur, m.rate) ?? 0));
 
 	const idealToday = Math.round((budget * s.elapsed) / s.days);
 	const diff = idealToday - points[s.elapsed];
@@ -267,19 +295,22 @@ export async function recurringSuggestions(userId: string) {
 const monthlyAverage = (total: number) =>
 	Math.floor((total + 50 * HISTORY_MONTHS) / (100 * HISTORY_MONTHS)) * 100;
 
-/** Suggested limit per category and currency: monthly average of spending outside active rules over the last full months. */
+/** Suggested limit per category and currency: monthly average of spending outside active rules over the last full months (reimbursements are netted over the whole range, not per month). */
 export async function limitSuggestions(
 	userId: string
 ): Promise<Map<string, Record<Currency, number>>> {
-	const [rules, rows] = await Promise.all([
+	const range = lastFullMonths(currentMonth(new Date()));
+	const [rules, rows, reimbRows] = await Promise.all([
 		listRecurring(userId),
-		monthOutcomes(userId, lastFullMonths(currentMonth(new Date())))
+		monthOutcomes(userId, range),
+		monthReimbursements(userId, range)
 	]);
 	const activeIds = new Set(rules.filter(isRecurringActive).map((r) => r.id));
 	const out = new Map<string, Record<Currency, number>>();
 	for (const cur of CURRENCIES) {
 		const spent = planSpent(
 			rows.filter((r) => r.currency === cur),
+			reimbRows.filter((r) => r.currency === cur),
 			activeIds
 		);
 		for (const [id, total] of spent.byCategory) {

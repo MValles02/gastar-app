@@ -66,24 +66,37 @@ export const isCurrentPlan = (plan: { month: string | null }, ym: string) =>
 	plan.month === null || plan.month === ym;
 
 /**
- * Pure: month outcomes (one currency). `total` is all spending (what Reportes calls Gastos), including
- * payments linked to an active rule; `variable` and `byCategory` leave those out (limits track variable
- * spending only).
+ * Pure: month outcomes and reimbursements (one currency). Per category, spending is outcomes minus
+ * reimbursements (incomes with no rule), never below 0. `total` is all spending (what Reportes calls
+ * Gastos), including payments linked to an active rule; `variable` and `byCategory` leave those out
+ * (limits track variable spending only).
  */
 export function planSpent(
 	rows: { categoryId: string | null; recurringId: string | null; amount: number }[],
+	reimbursements: { categoryId: string | null; amount: number }[],
 	activeIds: ReadonlySet<string>
 ) {
-	const byCategory = new Map<string, number>();
-	let total = 0;
-	let variable = 0;
+	const key = (id: string | null) => id ?? '';
+	const reimb = new Map<string, number>();
+	for (const r of reimbursements)
+		reimb.set(key(r.categoryId), (reimb.get(key(r.categoryId)) ?? 0) + r.amount);
+	const all = new Map<string, number>();
+	const vari = new Map<string, number>();
 	for (const r of rows) {
-		total += r.amount;
-		if (r.recurringId && activeIds.has(r.recurringId)) continue;
-		variable += r.amount;
-		if (r.categoryId) byCategory.set(r.categoryId, (byCategory.get(r.categoryId) ?? 0) + r.amount);
+		const k = key(r.categoryId);
+		all.set(k, (all.get(k) ?? 0) + r.amount);
+		if (!(r.recurringId && activeIds.has(r.recurringId)))
+			vari.set(k, (vari.get(k) ?? 0) + r.amount);
 	}
-	return { total, variable, byCategory };
+	const net = (m: Map<string, number>) => {
+		const out = new Map<string, number>();
+		for (const [k, v] of m) out.set(k, Math.max(0, v - (reimb.get(k) ?? 0)));
+		return out;
+	};
+	const sum = (m: Map<string, number>) => [...m.values()].reduce((a, v) => a + v, 0);
+	const variable = net(vari);
+	const byCategory = new Map([...variable].filter(([k, v]) => k !== '' && v > 0));
+	return { total: sum(net(all)), variable: sum(variable), byCategory };
 }
 
 export type PlanInput<L extends { amount: number; spent: number; currency: Currency }> = {

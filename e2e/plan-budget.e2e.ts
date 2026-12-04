@@ -315,6 +315,50 @@ test.describe('as another user', () => {
 		);
 	});
 
+	test('a reimbursement in the same category offsets spending, never below zero', async ({
+		page,
+		baseURL
+	}) => {
+		const description = `Reintegro e2e ${Date.now()}`;
+		await page.goto('/plan');
+		const ruleId = await linkId(page.getByRole('link', { name: /Regla ajena/ }).first());
+		await page.goto(`/plan/recurring/${ruleId}`);
+		const accountId = (await page
+			.locator('input[name="accountId"]:is(:checked, [type="hidden"])')
+			.getAttribute('value'))!;
+		const categoryId = (await page
+			.locator('input[name="categoryId"]:is(:checked, [type="hidden"])')
+			.getAttribute('value'))!;
+		const add = async (type: 'outcome' | 'income', amount: string) => {
+			const res = await post(page, baseURL!, '/movements/new', {
+				type,
+				amount,
+				description,
+				accountId,
+				categoryId,
+				occurredAt: todayInAppTz()
+			});
+			expect(res.ok()).toBe(true);
+		};
+		try {
+			const before = await figures(page);
+			await add('outcome', '100,00');
+			await add('income', '40,00');
+			const net = await figures(page);
+			expect(net['Gastado']).toBe(before['Gastado'] + 60_000);
+			expect(net['Disponible']).toBe(before['Disponible'] - 60_000);
+
+			// Reimbursements above the outcome clamp at zero for the category.
+			await add('income', '70,00');
+			const clamped = await figures(page);
+			expect(clamped['Gastado']).toBe(before['Gastado']);
+			expect(clamped['Disponible']).toBe(before['Disponible']);
+		} finally {
+			for (const href of await findMovements(page, description, 'USD'))
+				await postDelete(page, baseURL!, href);
+		}
+	});
+
 	test('paying a fixed payment moves it from Pendientes to Gastado; paying more lowers Disponible', async ({
 		page,
 		baseURL
