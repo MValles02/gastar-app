@@ -83,11 +83,11 @@ const auth = {
 		title: 'Revisá tu email',
 		verify: {
 			before: 'Te mandamos un enlace a ',
-			after: ` para confirmar tu cuenta. Vence en ${linkLifetime(VERIFY_EMAIL_TOKEN_TTL_S)}.`
+			after: `. Vence en ${linkLifetime(VERIFY_EMAIL_TOKEN_TTL_S)}.`
 		},
 		reset: {
 			before: 'Si hay una cuenta con ',
-			after: `, te llega un enlace para crear una contraseña nueva. Vence en ${linkLifetime(RESET_PASSWORD_TOKEN_TTL_S)}.`
+			after: `, te mandamos un enlace. Vence en ${linkLifetime(RESET_PASSWORD_TOKEN_TTL_S)}.`
 		},
 		toLogin: 'Ir a Ingresar',
 		resend: 'Reenviar',
@@ -96,8 +96,8 @@ const auth = {
 	},
 	expired: {
 		title: 'Enlace vencido',
-		reset: `Los enlaces para cambiar la contraseña duran ${linkLifetime(RESET_PASSWORD_TOKEN_TTL_S)}. Pedí uno nuevo.`,
-		verify: 'El enlace para confirmar tu cuenta venció. Pedí uno nuevo.',
+		reset: 'Pedí uno nuevo.',
+		verify: 'Pedí uno nuevo.',
 		again: 'Pedir otro',
 		toLogin: 'Ir a Ingresar'
 	}
@@ -785,7 +785,7 @@ export const es = {
 		recent: 'Últimos movimientos',
 		seeAll: 'Ver todos',
 		empty: 'Todavía no hay información',
-		noCurrencyAccounts: (currencyWord: string) => `Sin cuentas en ${currencyWord}.`,
+		noCurrencyAccounts: (currencyWord: string) => `Sin cuentas en ${currencyWord}`,
 		/** Screen-reader sentence of the pace chart; amounts arrive formatted. */
 		paceSummary: (
 			spent: FormattedAmount,

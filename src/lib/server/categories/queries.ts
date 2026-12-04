@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { PgSelectBase, PgSelectWithout, SelectedFields } from 'drizzle-orm/pg-core';
 import { db } from '../db';
 import { categories, financialAccounts, movements } from '../db/schema';
@@ -22,7 +22,7 @@ export const categoryFields = {
 
 export function listCategories(
 	userId: string,
-	opts: { q?: string; archived?: boolean; kind?: 'income' | 'outcome' } = {}
+	opts: { q?: string; archived?: boolean; kind?: 'income' | 'outcome'; byUsage?: boolean } = {}
 ) {
 	return db
 		.select()
@@ -35,7 +35,16 @@ export function listCategories(
 				opts.q ? ilike(categories.name, `%${escapeLike(opts.q)}%`) : undefined
 			)
 		)
-		.orderBy(asc(categories.name));
+		.orderBy(...(opts.byUsage ? [desc(usageCount(userId))] : []), asc(categories.name));
+}
+
+/** The user's movements in the outer query's category (a correlated count, for picker ordering). */
+function usageCount(userId: string) {
+	return sql`(${db
+		.select({ n: count() })
+		.from(movements)
+		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
+		.where(and(eq(movements.categoryId, categories.id), canAccessMovement(userId)))})`;
 }
 
 /** Includes archived categories. */
