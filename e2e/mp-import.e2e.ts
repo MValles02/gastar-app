@@ -53,6 +53,10 @@ const searchBegins = async () =>
 		.map((r) => Date.parse(r.query.begin_date));
 const SYNCED = /^(Listo\.|Recién|Hace )/;
 
+/** The sync outcome: the body status (done, failed) or the header's last-run label. */
+const syncLine = (p: Page, expected: RegExp) =>
+	p.locator('header .ago, [role="status"]').filter({ hasText: expected }).first();
+
 /** Clicks "Sincronizar" and reloads until the run is over (the lease is taken before the redirect). */
 async function syncNow(expected = SYNCED) {
 	await gotoHydrated(page, '/imports');
@@ -63,7 +67,7 @@ async function syncNow(expected = SYNCED) {
 	]);
 	await expect(async () => {
 		await page.reload();
-		await expect(page.getByRole('status')).toHaveText(expected);
+		await expect(syncLine(page, expected)).toBeVisible();
 	}).toPass(SYNC_WAIT);
 }
 
@@ -767,7 +771,7 @@ async function otherSync(browser: Browser, expected: RegExp) {
 		]);
 		await expect(async () => {
 			await p.reload();
-			await expect(p.getByRole('status')).toHaveText(expected);
+			await expect(syncLine(p, expected)).toBeVisible();
 		}).toPass(SYNC_WAIT);
 		return await p.locator('[role="list"] > [role="listitem"]').count();
 	} finally {

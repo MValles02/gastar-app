@@ -175,7 +175,7 @@
 	}
 
 	legend {
-		padding: 0;
+		padding: var(--space-row-y) var(--space-row-x) 0;
 		font-size: var(--font-size-sm);
 		color: var(--text-muted);
 	}
@@ -195,27 +195,42 @@
 		padding: 0 var(--space-4) var(--space-3);
 	}
 
+	/* No-JS fallback: the same 56px row as the trigger, option left, radio right. */
 	.pre {
 		position: relative;
+		display: flex;
 		flex-direction: row;
 		align-items: center;
 		gap: var(--space-3);
-		min-height: var(--tap-target);
-		padding: var(--space-2) 0;
+		min-height: var(--size-hero);
+		padding: 0 var(--space-row-x);
 		font-size: var(--font-size-base);
 		color: var(--text);
 		cursor: pointer;
 	}
 
-	.pre:has(input:checked) {
-		outline: 2px solid var(--primary);
-		outline-offset: -2px;
-		border-radius: var(--radius);
+	.pre + .pre {
+		border-top: 1px solid var(--border);
+	}
+
+	.pre::after {
+		content: '';
+		flex: none;
+		width: 1.25rem;
+		height: 1.25rem;
+		border: 2px solid var(--border-strong);
+		border-radius: var(--radius-pill);
+	}
+
+	.pre:has(input:checked)::after {
+		border-color: var(--primary);
+		background: var(--primary);
+		box-shadow: inset 0 0 0 3px var(--card);
 	}
 
 	.pre:has(input:focus-visible) {
 		outline: 2px solid var(--primary);
-		outline-offset: 2px;
+		outline-offset: -2px;
 	}
 
 	.name {
