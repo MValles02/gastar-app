@@ -61,7 +61,6 @@
 			{error}
 			name={SAVINGS_FIELDS.value}
 			id="savings-value"
-			look="capsule"
 			currency={PLAN_CURRENCY}
 			prefix={unit === 'percent' ? null : undefined}
 			inputmode={unit === 'percent' ? 'decimal' : undefined}

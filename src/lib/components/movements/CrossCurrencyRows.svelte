@@ -72,7 +72,14 @@
 
 {#snippet rateRow()}
 	<li class:bad={!!error && !!errorId}>
-		<Row item={false} title={es.movements.rate} trailing={rateValue} {error} {errorId} />
+		<Row
+			item={false}
+			title={es.movements.rate}
+			glyph={{ icon: 'arrow-down-up', tone: 'neutral' }}
+			trailing={rateValue}
+			{error}
+			{errorId}
+		/>
 		{@render hidden?.()}
 	</li>
 {/snippet}
@@ -88,7 +95,11 @@
 {/snippet}
 
 {#snippet destinationRow()}
-	<Row title={es.movements.atDestination} trailing={dest} />
+	<Row
+		title={es.movements.atDestination}
+		glyph={{ icon: 'wallet', tone: 'neutral' }}
+		trailing={dest}
+	/>
 {/snippet}
 
 {#if destinationFirst}

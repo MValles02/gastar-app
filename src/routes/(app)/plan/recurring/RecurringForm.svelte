@@ -120,7 +120,6 @@
 			error={shown.amount}
 			id="ramount"
 			autofocus
-			look="capsule"
 			tone={type === 'income' ? 'income' : 'expense'}
 		/>
 

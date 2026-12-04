@@ -252,7 +252,6 @@
 			currency={originCurrency}
 			error={shown.amount}
 			autofocus
-			look="capsule"
 			tone={AMOUNT_TONE[type as keyof typeof AMOUNT_TONE]}
 		/>
 

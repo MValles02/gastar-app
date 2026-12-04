@@ -77,14 +77,7 @@
 		{#if shown.currency}<p class="error" role="alert">{shown.currency}</p>{/if}
 	</div>
 
-	<AmountInput
-		bind:value={amount}
-		{currency}
-		error={shown.amount}
-		id="lamount"
-		look="capsule"
-		tone="expense"
-	/>
+	<AmountInput bind:value={amount} {currency} error={shown.amount} id="lamount" tone="expense" />
 
 	{#if suggested > 0}
 		<Group>

@@ -192,7 +192,7 @@
 		color: var(--text-muted);
 	}
 
-	.has-prefix input {
+	.lbl.has-prefix input {
 		flex: 0 1 auto;
 		field-sizing: content;
 		min-width: 1ch;
