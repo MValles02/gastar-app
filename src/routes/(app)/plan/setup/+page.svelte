@@ -193,7 +193,7 @@
 				{#each s.limits as l (l.categoryId)}
 					<div class="kv">
 						<dt>{es.plan.setup.limitOf(l.name)}</dt>
-						<dd><Amount cents={l.amount} currency={l.currency} /></dd>
+						<dd><Amount cents={l.amount} currency={l.currency} tone="expense" /></dd>
 					</div>
 				{:else}
 					<div class="kv">

@@ -21,6 +21,7 @@ export type RecentRow = {
 };
 
 export function toRecentItem(row: RecentRow, currency: Currency) {
+	// Only a currency filter for the destination's currency shows the destination side.
 	const raw =
 		row.type === 'transfer' && row.accountCurrency !== currency
 			? (row.destinationAmount ?? row.amount)
@@ -65,13 +66,8 @@ export function groupByMonthDay(
 	for (const r of rows) {
 		const day = localDay(r.occurredAt);
 		const ym = day.slice(0, 7);
-		// A cross-currency transfer with no currency filter leads with its destination side.
-		const crossCurrency =
-			r.type === 'transfer' &&
-			r.destinationCurrency !== null &&
-			r.destinationCurrency !== r.accountCurrency &&
-			r.destinationAmount !== null;
-		const currency = filterCurrency ?? (crossCurrency ? r.destinationCurrency! : r.accountCurrency);
+		// With no currency filter a row leads with its own account's side (a transfer: the origin).
+		const currency = filterCurrency ?? r.accountCurrency;
 		let month = months.at(-1);
 		if (month?.ym !== ym) {
 			month = { ym, label: monthHeading(ym), days: [] };
@@ -79,8 +75,8 @@ export function groupByMonthDay(
 		}
 		let group = month.days.at(-1);
 		if (group?.day !== day) {
-			// The current month's days use the short heading; any other month the long one.
-			const heading = dayHeading(day, today, ym === today.slice(0, 7));
+			// One heading format for every day.
+			const heading = dayHeading(day, today);
 			group = { day, heading, net: [], items: [] };
 			month.days.push(group);
 		}

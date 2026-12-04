@@ -9,10 +9,14 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 	// Refreshed on full loads and form actions.
 	// A failure here must not take down every screen: log it and show no badge.
 	let alertCount = 0;
+	// The list is sorted by severity, so the first alert carries the top tone.
+	let alertTone: 'over' | 'warn' | null = null;
 	try {
-		alertCount = (await alerts(user.id)).length;
+		const list = await alerts(user.id);
+		alertCount = list.length;
+		alertTone = list[0]?.tone ?? null;
 	} catch (err) {
 		console.error('alerts failed', err);
 	}
-	return { alertCount, header };
+	return { alertCount, alertTone, header };
 };

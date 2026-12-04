@@ -1,7 +1,6 @@
-import { APP_TZ, formatDay, LOCALE } from '#lib/locale.ts';
+import { APP_TZ, LOCALE, shortDay } from '#lib/locale.ts';
 import { roundToStep, type Currency } from '#lib/money.ts';
 import { kindFits, type MovementType } from '#lib/movement.ts';
-import { localDay } from '../month';
 import { type Kind, type SourceId } from '#lib/imports.ts';
 import { importSource, kindSpec } from './sources';
 import type { ImportRule } from './store';
@@ -50,16 +49,17 @@ export function importTitle(i: TitleFields): string {
 	return i.installment && !i.installments ? `${base} ${i.installment}` : base!;
 }
 
-/** dd/mm/aaaa hh:mm, 24 h, Buenos Aires, or just the day for a source whose items carry no time. */
+/** "Hoy 17:53" / "lun 30 nov 17:53" (24 h, Buenos Aires), or just the day for a source whose items carry no time. */
 export function importDateLabel(source: SourceId, d: Date): string {
-	if (!importSource(source).timed) return formatDay(localDay(d));
+	const day = shortDay(d, new Date(), { weekday: true, relative: true });
+	if (!importSource(source).timed) return day;
 	const time = new Intl.DateTimeFormat(LOCALE, {
 		timeZone: APP_TZ,
 		hour: '2-digit',
 		minute: '2-digit',
 		hourCycle: 'h23'
 	}).format(d);
-	return `${formatDay(localDay(d))} ${time}`;
+	return `${day} ${time}`;
 }
 
 /** A credit becomes an income or a transfer in; a debit an outcome or a transfer out. */

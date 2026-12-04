@@ -149,7 +149,7 @@ const movements = {
 	needOtherAccount: 'Necesitás otra cuenta para transferir.',
 	rate: 'Cotización',
 	enterRate: 'Ingresar',
-	ratePrefix: '1 USD = $',
+	ratePrefix: 'US$1 = $',
 	atDestination: 'En destino',
 	/** Description field placeholder by type. */
 	placeholders: {
@@ -167,7 +167,7 @@ const movements = {
 		archivedAccount: 'Esa cuenta está archivada. Elegí otra.',
 		destination: 'Elegí la cuenta de destino.',
 		sameAccount: 'Elegí una cuenta distinta de la de origen.',
-		rate: 'Ingresá la cotización (1 USD = X ARS) en pesos enteros y mayor a cero.',
+		rate: 'Ingresá la cotización (US$1 = $X) en pesos enteros y mayor a cero.',
 		zero: 'El monto convertido da 0. Revisá el monto o la cotización.',
 		overflow: 'El monto convertido es demasiado grande.',
 		category: 'Elegí una categoría.',
@@ -373,7 +373,7 @@ const notifications = {
 	limit: (amount: FormattedAmount) => `Límite ${amount}`,
 	planAvailable: 'Gastos sobre lo disponible',
 	planIncome: 'Ahorro y pagos fijos sobre tus ingresos',
-	planFast: 'Gastando rápido lo disponible'
+	planFast: 'Gastando rápido'
 } as const;
 
 const imports = {
@@ -745,7 +745,7 @@ const ui = {
 		clear: 'Quitar fechas',
 		from: 'Desde',
 		to: 'Hasta',
-		/** Dates arrive formatted (formatDay). */
+		/** Dates arrive formatted (shortDay). */
 		since: (day: string) => `Desde ${day}`,
 		until: (day: string) => `Hasta ${day}`,
 		range: (from: string, to: string) => `${from} – ${to}`

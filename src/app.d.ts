@@ -15,7 +15,9 @@ declare global {
 		// What the (app) layout load adds to every screen's data (missing only if that load failed).
 		// Pick fails the typecheck if the load stops returning one of these keys.
 		// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-		interface PageData extends Partial<Pick<LayoutServerData, 'header' | 'alertCount'>> {}
+		interface PageData extends Partial<
+			Pick<LayoutServerData, 'header' | 'alertCount' | 'alertTone'>
+		> {}
 		// Shallow-routing state: the drawers registered in routes/(app)/drawers.ts, opened over the current screen.
 		// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 		interface PageState extends DrawerStates {}

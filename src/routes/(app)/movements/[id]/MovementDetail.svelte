@@ -64,7 +64,7 @@
 	);
 	const glyph = $derived(
 		isTransfer
-			? ({ icon: 'transfer', tone: 'neutral' } as const)
+			? ({ icon: 'transfer', tone: 'transfer' } as const)
 			: { category: { icon: m.categoryIcon, color: m.categoryColor } }
 	);
 
@@ -201,7 +201,7 @@
 					<Amount
 						cents={m.amount}
 						currency={m.accountCurrency}
-						tone={m.type === 'income' ? 'income' : m.type === 'outcome' ? 'expense' : 'neutral'}
+						tone={m.type === 'income' ? 'income' : m.type === 'outcome' ? 'expense' : 'transfer'}
 					/>
 				{/snippet}
 			</InlineText>

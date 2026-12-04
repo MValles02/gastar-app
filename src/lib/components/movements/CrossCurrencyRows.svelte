@@ -4,7 +4,7 @@
 	import Row from '#lib/components/base/Row.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InlineText from '#lib/components/InlineText.svelte';
-	import { formatMoney, RATE_CURRENCY, type Currency } from '#lib/money.ts';
+	import { CURRENCY_SYMBOL, formatMoney, RATE_CURRENCY, type Currency } from '#lib/money.ts';
 
 	/**
 	 * A cross-currency transfer's Cotización and En destino rows (`<li>`s of a card), shared by the
@@ -62,7 +62,7 @@
 		{#snippet display()}
 			<span class:placeholder={rateCents === null}
 				>{rateCents !== null
-					? `1 USD = ${formatMoney(rateCents, RATE_CURRENCY)}`
+					? `${CURRENCY_SYMBOL.USD}1 = ${formatMoney(rateCents, RATE_CURRENCY)}`
 					: es.movements.enterRate}</span
 			>
 			<span class="chev"><Icon name="chevron-right" size="sm" /></span>

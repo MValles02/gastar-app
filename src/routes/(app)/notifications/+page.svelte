@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Amount from '#lib/components/base/Amount.svelte';
 	import EmptyState from '#lib/components/base/EmptyState.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Header from '#lib/components/base/Header.svelte';
@@ -32,11 +31,7 @@
 		<Group>
 			{#each data.items as n (n.id)}
 				{#snippet figure()}
-					{#if 'cents' in n.figure}
-						<Amount cents={n.figure.cents} currency={n.figure.currency} tone="expense" />
-					{:else}
-						<span class="percent" data-tone="warning">{Math.round(n.figure.percent * 100)}%</span>
-					{/if}
+					<span class="percent" data-tone={n.tone}>{Math.round(n.figure.percent * 100)}%</span>
 				{/snippet}
 				<Row
 					href={n.href}
@@ -59,7 +54,11 @@
 		gap: var(--space-5);
 	}
 
-	.percent {
-		color: var(--tone);
+	.percent[data-tone='over'] {
+		color: var(--negative);
+	}
+
+	.percent[data-tone='warn'] {
+		color: var(--warning);
 	}
 </style>

@@ -89,7 +89,11 @@
 											><Amount
 												cents={c.totals[cur] ?? 0}
 												currency={cur}
-												tone={signTone(c.totals[cur] ?? 0)}
+												tone={g.key === 'income'
+													? 'income'
+													: g.key === 'outcome'
+														? 'expense'
+														: signTone(c.totals[cur] ?? 0)}
 											/></span
 										>
 									{/each}

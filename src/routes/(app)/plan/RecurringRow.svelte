@@ -42,7 +42,7 @@
 {/snippet}
 
 {#snippet paid()}
-	<span class="paid" data-tone="income">{r.label}</span>
+	<span class="paid" data-tone="muted">{r.label}</span>
 {/snippet}
 
 <Row
