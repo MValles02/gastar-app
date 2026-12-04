@@ -311,7 +311,7 @@ test('approving a payment keeps its exact cents, time of day and moves the balan
 
 test('a remembered rule suggests the category for the next item', async () => {
 	await page.goto('/imports');
-	const row = rows().filter({ hasText: 'FAKE AMIGA' });
+	const row = rows().filter({ hasText: AMIGA_DESC });
 	await expect(row).toHaveCount(1);
 	await expect(row).toContainText(CATEGORY);
 	pendingId = (await row.getByRole('link').getAttribute('href'))!.split('/').pop()!;
@@ -340,7 +340,7 @@ test('a sync auto-approves recognized items, and one undone stays for review on 
 		await fake('/__fake/report-delay', { ms: 0 });
 	}
 	// The remembered counterparty is approved; an unknown item stays for review.
-	await expect(rows().filter({ hasText: 'FAKE AMIGA' })).toHaveCount(0);
+	await expect(rows().filter({ hasText: AMIGA_DESC })).toHaveCount(0);
 	await expect(rows().filter({ hasText: 'CAFE DE PRUEBA' })).toHaveCount(1);
 	const approved = await amigaItem();
 	expect(approved.status).toBe('approved');
@@ -351,7 +351,7 @@ test('a sync auto-approves recognized items, and one undone stays for review on 
 	await page.getByRole('link', { name: es.imports.inbox.autoLink(1) }).click();
 	await expect(page).toHaveURL(/\/imports\/auto$/);
 	await waitForHydration(page);
-	const auto = page.getByRole('listitem').filter({ hasText: 'FAKE AMIGA' });
+	const auto = page.getByRole('listitem').filter({ hasText: AMIGA_DESC });
 	await expect(auto).toContainText(CATEGORY);
 	await auto.getByRole('button', { name: /Deshacer/ }).click();
 	await flash('Aprobación deshecha. Quedó para revisar.');
@@ -366,7 +366,7 @@ test('a sync auto-approves recognized items, and one undone stays for review on 
 	// Undone once, never auto-approved again: still suggested for a manual approval.
 	await syncNow();
 	expect(await amigaItem()).toMatchObject({ status: 'pending', movementId: null });
-	await expect(rows().filter({ hasText: 'FAKE AMIGA' })).toContainText(CATEGORY);
+	await expect(rows().filter({ hasText: AMIGA_DESC })).toContainText(CATEGORY);
 	await expect(page.getByRole('link', { name: es.imports.inbox.autoLink(1) })).toHaveCount(0);
 });
 
@@ -441,9 +441,9 @@ const amigaItemId = () =>
 /** Quick "Aprobar" on the suggested FAKE AMIGA row; the Deshacer toast stays up. */
 async function quickApprove() {
 	await gotoHydrated(page, '/imports');
-	await rows().filter({ hasText: 'FAKE AMIGA' }).getByRole('button', { name: 'Aprobar' }).click();
+	await rows().filter({ hasText: AMIGA_DESC }).getByRole('button', { name: 'Aprobar' }).click();
 	await flash('Movimiento aprobado.');
-	await expect(rows().filter({ hasText: 'FAKE AMIGA' })).toHaveCount(0);
+	await expect(rows().filter({ hasText: AMIGA_DESC })).toHaveCount(0);
 }
 
 test('quick approve creates the movement and Deshacer removes it and returns the item to pending', async () => {
@@ -457,7 +457,7 @@ test('quick approve creates the movement and Deshacer removes it and returns the
 	expect(approved.movementId).not.toBeNull();
 
 	await page.getByRole('button', { name: 'Deshacer' }).click();
-	await expect(rows().filter({ hasText: 'FAKE AMIGA' })).toHaveCount(1);
+	await expect(rows().filter({ hasText: AMIGA_DESC })).toHaveCount(1);
 	expect(await amigaItem()).toEqual(before);
 	expect(await balanceOf('Mercado Pago')).toBe(balance);
 });

@@ -180,7 +180,7 @@ test('a remembered merchant matches the same merchant with another reference cod
 	// Nothing left to review, and the new category holds both months' movements: approved with the learned category.
 	await expect(row('MOVISTAR')).toHaveCount(0);
 	await page.goto(`/movements?category=${categoryId}&all=1`);
-	await expect(page.getByRole('main').getByRole('link', { name: /MOVISTAR/ })).toHaveCount(2);
+	await expect(page.getByRole('main').getByRole('link', { name: /MOVISTAR/i })).toHaveCount(2);
 });
 
 test('another user cannot open the imported items', async ({ browser }) => {
