@@ -98,7 +98,12 @@
 	<section aria-labelledby="profile-account">
 		<SectionLabel id="profile-account" text={es.profile.sections.account} />
 		<Group>
-			<Row glyph={{ icon: 'profile', tone: 'neutral' }} title={es.ui.name} trailing={nameValue} />
+			<Row
+				glyph={{ icon: 'profile', tone: 'neutral' }}
+				title={es.ui.name}
+				trailing={nameValue}
+				chevron
+			/>
 			<Row
 				href={resolve('profile/password')}
 				glyph={{ icon: 'lock', tone: 'neutral' }}

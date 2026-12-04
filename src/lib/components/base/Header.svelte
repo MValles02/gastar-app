@@ -73,7 +73,12 @@
 		aria-current={page.url.pathname === '/profile' ? 'page' : undefined}
 		aria-label={es.ui.profile}
 	>
-		<Avatar.Root class="size-full"><Avatar.Fallback>{initials}</Avatar.Fallback></Avatar.Root>
+		<Avatar.Root class="size-full"
+			><Avatar.Fallback
+				class={inicio ? 'bg-primary text-primary-foreground font-semibold' : undefined}
+				>{initials}</Avatar.Fallback
+			></Avatar.Root
+		>
 	</a>
 {/snippet}
 
@@ -122,7 +127,7 @@
 		{/if}
 		<div class="titles">
 			{#if inicio}
-				<h1>{title}</h1>
+				<h1 class="greeting">{title}</h1>
 				{#if kicker}<p class="eyebrow">{kicker}</p>{/if}
 			{:else}
 				{#if kicker && home && !tab}<p class="eyebrow">{kicker}</p>{/if}
@@ -233,6 +238,15 @@
 
 	.primary .eyebrow {
 		color: var(--on-primary);
+	}
+
+	/* Inicio greeting: body size, bold, over the date. */
+	h1.greeting {
+		font-family: var(--font-body);
+		font-size: var(--font-size-base);
+		font-weight: 700;
+		letter-spacing: normal;
+		line-height: 1.3;
 	}
 
 	h1.compact {

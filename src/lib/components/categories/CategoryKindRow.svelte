@@ -28,7 +28,10 @@
 		...k,
 		hint: KIND_HINT[k.value]
 	}));
-	const kindLabel = $derived(KINDS.find((k) => k.value === kind)?.label);
+	// The row shows the singular ("Gasto"); the sheet lists the plural options.
+	const kindLabel = $derived(
+		kind === '' ? es.categories.kind.both : es.movements.types[kind as 'outcome' | 'income']
+	);
 
 	let open = $state(false);
 	let error = $state('');
