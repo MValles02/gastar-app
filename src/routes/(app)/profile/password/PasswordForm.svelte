@@ -44,7 +44,6 @@
 			{#if hasPassword}
 				<li class:bad={posted.errors.current}>
 					<Field
-						layout="row"
 						id="current-password"
 						name="currentPassword"
 						label={es.profile.password.current}
@@ -59,7 +58,6 @@
 			{/if}
 			<li class:bad={posted.errors.next}>
 				<Field
-					layout="row"
 					id="new-password"
 					name="newPassword"
 					label={es.profile.password.next}
@@ -70,10 +68,10 @@
 					maxlength={PASSWORD_MAX_LENGTH}
 					error={posted.errors.next}
 					errorId="next-error"
+					hint={es.common.fields.passwordMin}
 				/>
 			</li>
 		</Group>
-		<p class="hint">{es.common.fields.passwordMin}</p>
 		{#if posted.formError}<p class="error" role="alert">{posted.formError}</p>{/if}
 	</FormShell>
 {/if}
@@ -84,11 +82,6 @@
 		flex-direction: column;
 		gap: var(--space-4);
 		padding: var(--space-1) var(--space-4) var(--space-4);
-	}
-
-	.hint {
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
 	}
 
 	.error {

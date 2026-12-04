@@ -6,6 +6,7 @@
 	import AuthPage from '#lib/components/AuthPage.svelte';
 	import Button from '#lib/components/base/Button.svelte';
 	import Field from '#lib/components/base/Field.svelte';
+	import Group from '#lib/components/base/Group.svelte';
 	import LinkExpired from '#lib/components/LinkExpired.svelte';
 	import type { ActionData, PageData } from './$types';
 
@@ -28,18 +29,22 @@
 	<AuthPage back={resolve('login')} icon="lock" title={es.auth.reset.title}>
 		<AuthForm action="?/reset" submitLabel={es.auth.reset.submit} onupdated={() => (password = '')}>
 			<input type="hidden" name="token" value={data.token} />
-			<Field
-				id="password"
-				name="password"
-				label={es.auth.fields.password}
-				type="password"
-				required
-				bind:value={password}
-				autocomplete="new-password"
-				minlength={PASSWORD_MIN_LENGTH}
-				error={form?.passwordError}
-				hint={es.common.fields.passwordMin}
-			/>
+			<Group outlineErrors>
+				<li class:bad={!!form?.passwordError}>
+					<Field
+						id="password"
+						name="password"
+						label={es.auth.fields.password}
+						type="password"
+						required
+						bind:value={password}
+						autocomplete="new-password"
+						minlength={PASSWORD_MIN_LENGTH}
+						error={form?.passwordError}
+						hint={es.common.fields.passwordMin}
+					/>
+				</li>
+			</Group>
 		</AuthForm>
 	</AuthPage>
 {/if}

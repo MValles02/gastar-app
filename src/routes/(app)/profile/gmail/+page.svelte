@@ -16,7 +16,6 @@
 	{data}
 	tagline={es.profile.gmail.tagline}
 	detail={data.connection?.email}
-	connectNote={es.profile.gmail.unverified}
 	disconnectNote={es.profile.gmail.disconnectNote}
 >
 	{#if data.cards.length > 0}

@@ -34,7 +34,17 @@
 		| 'arrow-up-right'
 		| 'arrow-down'
 		| 'loader'
-		| 'link';
+		| 'link'
+		| 'pause'
+		| 'play'
+		| 'archive'
+		| 'archive-restore'
+		| 'calendar'
+		| 'repeat'
+		| 'pencil'
+		| 'gauge'
+		| 'arrow-down-up'
+		| 'palette';
 </script>
 
 <script lang="ts">
@@ -62,6 +72,16 @@
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+	import Pause from '@lucide/svelte/icons/pause';
+	import Play from '@lucide/svelte/icons/play';
+	import Archive from '@lucide/svelte/icons/archive';
+	import ArchiveRestore from '@lucide/svelte/icons/archive-restore';
+	import Calendar from '@lucide/svelte/icons/calendar';
+	import Repeat from '@lucide/svelte/icons/repeat';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import Gauge from '@lucide/svelte/icons/gauge';
+	import ArrowDownUp from '@lucide/svelte/icons/arrow-down-up';
+	import Palette from '@lucide/svelte/icons/palette';
 	import Zap from '@lucide/svelte/icons/zap';
 	import Bell from '@lucide/svelte/icons/bell';
 	import Briefcase from '@lucide/svelte/icons/briefcase';
@@ -130,6 +150,16 @@
 		'arrow-down': ArrowDown,
 		loader: LoaderCircle,
 		link: Link,
+		pause: Pause,
+		play: Play,
+		archive: Archive,
+		'archive-restore': ArchiveRestore,
+		calendar: Calendar,
+		repeat: Repeat,
+		pencil: Pencil,
+		gauge: Gauge,
+		'arrow-down-up': ArrowDownUp,
+		palette: Palette,
 		tag: Tag,
 		search: Search,
 		close: X,

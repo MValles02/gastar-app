@@ -75,6 +75,7 @@
 				<input type="hidden" name="currency" value="ARS" />
 				<OptionPicker
 					name="accountId"
+					icon="cash"
 					legend={es.accounts.currency.ARS}
 					title={es.profile.galicia.arsTitle}
 					items={data.arsAccounts}
@@ -102,6 +103,7 @@
 				<input type="hidden" name="currency" value="USD" />
 				<OptionPicker
 					name="accountId"
+					icon="dollar"
 					legend={es.accounts.currency.USD}
 					title={es.profile.galicia.usdTitle}
 					items={data.usdAccounts}

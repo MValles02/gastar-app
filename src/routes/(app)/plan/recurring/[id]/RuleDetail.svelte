@@ -92,7 +92,7 @@
 	</div>
 
 	<Group>
-		<Row title={es.movements.description}>
+		<Row title={es.movements.description} glyph={{ icon: 'pencil', tone: 'neutral' }}>
 			{#snippet trailing()}
 				<InlineText
 					label={es.movements.description}
@@ -108,6 +108,7 @@
 		<li>
 			<OptionPicker
 				name="accountId"
+				icon="wallet"
 				legend={es.ui.account}
 				title={es.plan.recurring.pickAccount}
 				items={accounts}
@@ -121,6 +122,7 @@
 		<li>
 			<OptionPicker
 				name="categoryId"
+				icon="tag"
 				legend={es.ui.category}
 				title={es.plan.recurring.pickCategory}
 				items={categories}
@@ -138,7 +140,10 @@
 			/>
 		</li>
 		{#if r.endsMonthLabel}
-			<Row readonly title={es.plan.recurring.lastInstallment}
+			<Row
+				readonly
+				title={es.plan.recurring.lastInstallment}
+				glyph={{ icon: 'clock', tone: 'neutral' }}
 				>{#snippet trailing()}{r.endsMonthLabel}{/snippet}</Row
 			>
 		{/if}
@@ -147,6 +152,8 @@
 	<DetailLifecycle
 		{path}
 		sheet="rule"
+		archiveIcon="pause"
+		unarchiveIcon="play"
 		can={{ canArchive: !r.archived, canUnarchive: r.archived, canDelete: true }}
 		messages={{
 			archive: lifecycle.archive,

@@ -16,7 +16,6 @@
 		data,
 		tagline,
 		detail,
-		connectNote,
 		disconnectNote,
 		linked,
 		children
@@ -30,7 +29,6 @@
 		/** Under the name once connected (the Gmail address). */
 		detail?: string;
 		/** A muted line under Vincular. */
-		connectNote?: string;
 		disconnectNote: string;
 		/** The linked state's settings; not shown while the link needs reconnecting. */
 		linked?: Snippet;
@@ -76,7 +74,6 @@
 					{needsReconnect ? es.profile.linkAction.reconnect : es.profile.linkAction.connect}
 				</Button>
 			</form>
-			{#if !data.connection && connectNote}<p class="muted note">{connectNote}</p>{/if}
 		{/if}
 		{#if data.connection}
 			<ConfirmDialog
@@ -133,10 +130,5 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-3);
-	}
-
-	.note {
-		font-size: var(--font-size-sm);
-		text-align: center;
 	}
 </style>
