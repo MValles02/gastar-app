@@ -129,10 +129,6 @@
 		{/if}
 	</div>
 
-	{#if data.unknown}
-		<p class="hint">{t.unknown}</p>
-	{/if}
-
 	<FormShell
 		id="import-form"
 		action="{path}?/approve"
@@ -156,6 +152,7 @@
 			<li class:bad={errors.description}>
 				<TextField
 					layout="row"
+					icon="pencil"
 					id="description"
 					name="description"
 					label={t.description}
@@ -172,6 +169,7 @@
 				<li class:bad={errors.counterAccountId}>
 					<OptionPicker
 						name="counterAccountId"
+						icon="wallet"
 						legend={item.isCredit ? t.origin : t.destination}
 						title={item.isCredit ? t.pickOrigin : t.pickDestination}
 						items={[...data.accounts, ...createdAccounts]}
@@ -211,6 +209,7 @@
 					<li class:bad={errors.recurringId}>
 						<OptionPicker
 							name="recurringId"
+							icon="repeat"
 							legend={item.isCredit ? t.fixedIncome : t.fixedOutcome}
 							title={item.isCredit ? t.fixedIncome : t.fixedOutcome}
 							items={[{ id: '', name: t.none, icon: 'categories', color: null }, ...data.rules]}
@@ -224,16 +223,14 @@
 					</li>
 				{/if}
 			{/if}
-
-			{#if data.rememberLabel}
-				{#snippet toggle()}<Toggle
-						id="remember"
-						name="remember"
-						bind:checked={remember}
-					/>{/snippet}
-				<Row title={t.remember(data.rememberLabel)} labelFor="remember" trailing={toggle} />
-			{/if}
 		</Group>
+
+		{#if data.rememberLabel}
+			{#snippet toggle()}<Toggle id="remember" name="remember" bind:checked={remember} />{/snippet}
+			<Group>
+				<Row title={t.remember(data.rememberLabel)} labelFor="remember" trailing={toggle} />
+			</Group>
+		{/if}
 
 		{#if formError}<p class="error" role="alert">{formError}</p>{/if}
 	</FormShell>

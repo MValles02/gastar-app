@@ -4,6 +4,7 @@
 	import FormShell from '#lib/components/forms/FormShell.svelte';
 	import GoogleReauth, { needsGoogleReauth } from '#lib/components/GoogleReauth.svelte';
 	import Field from '#lib/components/base/Field.svelte';
+	import Group from '#lib/components/base/Group.svelte';
 	import Glyph from '#lib/components/base/Glyph.svelte';
 	import type { ReauthMode } from '#lib/server/reauth.ts';
 
@@ -55,17 +56,22 @@
 		{@render intro()}
 
 		{#if hasPassword}
-			<Field
-				id="delete-password"
-				name="password"
-				label={es.profile.delete.password}
-				type="password"
-				bind:value={password}
-				autocomplete="current-password"
-				maxlength={PASSWORD_MAX_LENGTH}
-				error={message}
-				errorId="delete-error"
-			/>
+			<Group outlineErrors>
+				<li class:bad={!!message}>
+					<Field
+						layout="row"
+						id="delete-password"
+						name="password"
+						label={es.profile.delete.password}
+						type="password"
+						bind:value={password}
+						autocomplete="current-password"
+						maxlength={PASSWORD_MAX_LENGTH}
+						error={message}
+						errorId="delete-error"
+					/>
+				</li>
+			</Group>
 		{/if}
 	</FormShell>
 {/if}

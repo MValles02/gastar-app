@@ -8,6 +8,7 @@
 	import CheckEmail from '#lib/components/CheckEmail.svelte';
 	import { rememberPendingEmail } from '#lib/pending-email.ts';
 	import TextField from '#lib/components/base/Field.svelte';
+	import Group from '#lib/components/base/Group.svelte';
 	import GoogleButton from '#lib/components/GoogleButton.svelte';
 	import type { ActionData, PageData } from './$types';
 
@@ -36,40 +37,49 @@
 		{/if}
 
 		<AuthForm action="?/signup" submitLabel={es.auth.signup.submit} error={form?.formError}>
-			<TextField
-				id="name"
-				name="name"
-				label={es.auth.fields.name}
-				autocomplete="name"
-				maxlength={USER_NAME_MAX_LENGTH}
-				required
-				value={form?.name ?? ''}
-				error={form?.errors?.name}
-			/>
-
-			<TextField
-				id="email"
-				name="email"
-				label={es.auth.fields.email}
-				type="email"
-				autocapitalize="none"
-				required
-				autocomplete="email"
-				value={form?.email ?? ''}
-				error={form?.errors?.email}
-			/>
-
-			<TextField
-				id="password"
-				name="password"
-				label={es.auth.fields.password}
-				type="password"
-				required
-				bind:value={password}
-				autocomplete="new-password"
-				error={form?.errors?.password}
-				hint={es.common.fields.passwordMin}
-			/>
+			<Group outlineErrors>
+				<li class:bad={!!form?.errors?.name}>
+					<TextField
+						layout="row"
+						id="name"
+						name="name"
+						label={es.auth.fields.name}
+						autocomplete="name"
+						maxlength={USER_NAME_MAX_LENGTH}
+						required
+						value={form?.name ?? ''}
+						error={form?.errors?.name}
+					/>
+				</li>
+				<li class:bad={!!form?.errors?.email}>
+					<TextField
+						layout="row"
+						id="email"
+						name="email"
+						label={es.auth.fields.email}
+						type="email"
+						autocapitalize="none"
+						required
+						autocomplete="email"
+						value={form?.email ?? ''}
+						error={form?.errors?.email}
+					/>
+				</li>
+				<li class:bad={!!form?.errors?.password}>
+					<TextField
+						layout="row"
+						id="password"
+						name="password"
+						label={es.auth.fields.password}
+						type="password"
+						required
+						bind:value={password}
+						autocomplete="new-password"
+						error={form?.errors?.password}
+						hint={es.common.fields.passwordMin}
+					/>
+				</li>
+			</Group>
 		</AuthForm>
 	</AuthPage>
 {/if}

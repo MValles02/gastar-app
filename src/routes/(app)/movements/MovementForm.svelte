@@ -83,7 +83,7 @@
 	const AMOUNT_TONE = {
 		outcome: 'expense',
 		income: 'income',
-		transfer: 'neutral'
+		transfer: 'transfer'
 	} as const;
 
 	let type = $state(untrack(() => initial.type || 'outcome'));
@@ -256,20 +256,21 @@
 			tone={AMOUNT_TONE[type as keyof typeof AMOUNT_TONE]}
 		/>
 
-		<div class="description">
-			<Field
-				id="description"
-				name="description"
-				label={es.movements.description}
-				bind:value={description}
-				placeholder={es.movements.placeholders[type as keyof typeof es.movements.placeholders]}
-				maxlength={DESCRIPTION_MAX_LENGTH}
-				required
-				error={shown.description}
-			/>
-		</div>
-
 		<Group outlineErrors={drawer}>
+			<li class:bad={shown.description}>
+				<Field
+					layout="row"
+					icon="pencil"
+					id="description"
+					name="description"
+					label={es.movements.description}
+					bind:value={description}
+					maxlength={DESCRIPTION_MAX_LENGTH}
+					required
+					error={shown.description}
+					errorId="description-error"
+				/>
+			</li>
 			{#if !isTransfer}
 				<li class:bad={shown.categoryId}>
 					<CategoryPicker
@@ -286,6 +287,7 @@
 			<li class:bad={shown.accountId}>
 				<OptionPicker
 					name="accountId"
+					icon="wallet"
 					legend={isTransfer ? es.movements.from : es.ui.account}
 					title={isTransfer ? es.movements.from : es.ui.account}
 					items={accountItems}
@@ -308,6 +310,7 @@
 				<li class:bad={shown.destinationAccountId}>
 					<OptionPicker
 						name="destinationAccountId"
+						icon="wallet"
 						legend={es.movements.to}
 						title={es.movements.to}
 						items={accountItems}
@@ -361,7 +364,12 @@
 
 			{#if repeatable && !isTransfer}
 				<li>
-					<Row item={false} title={es.movements.repeat} labelFor="repeat">
+					<Row
+						item={false}
+						title={es.movements.repeat}
+						glyph={{ icon: 'repeat', tone: 'neutral' }}
+						labelFor="repeat"
+					>
 						{#snippet trailing()}
 							<Toggle id="repeat" name="repeat" checked={repeatChecked} />
 						{/snippet}
@@ -401,19 +409,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-1);
-	}
-
-	/* The capsule's placeholder names the field; the label stays for screen readers. */
-	.description :global(.label) {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		margin: -1px;
-		padding: 0;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-		border: 0;
 	}
 
 	.extra {

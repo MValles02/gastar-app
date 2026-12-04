@@ -87,7 +87,7 @@
 	</div>
 
 	<Group>
-		<Row title={es.ui.name}>
+		<Row title={es.ui.name} glyph={{ icon: 'pencil', tone: 'neutral' }}>
 			{#snippet trailing()}
 				<InlineText
 					label={es.ui.name}
@@ -100,7 +100,13 @@
 				</InlineText>
 			{/snippet}
 		</Row>
-		<Row title={es.ui.iconColor.title} onclick={() => (iconOpen = true)} haspopup error={iconError}>
+		<Row
+			title={es.ui.iconColor.title}
+			glyph={{ icon: 'palette', tone: 'neutral' }}
+			onclick={() => (iconOpen = true)}
+			haspopup
+			error={iconError}
+		>
 			{#snippet trailing()}<Glyph
 					icon={toCategoryIconKey(c.icon) ?? 'categories'}
 					tone={toneOf(c.color)}

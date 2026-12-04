@@ -4,6 +4,7 @@
 	import AuthForm from '#lib/components/AuthForm.svelte';
 	import CheckEmail from '#lib/components/CheckEmail.svelte';
 	import Field from '#lib/components/base/Field.svelte';
+	import Group from '#lib/components/base/Group.svelte';
 	import LinkExpired from '#lib/components/LinkExpired.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import { readPendingEmail, rememberPendingEmail } from '#lib/pending-email.ts';
@@ -34,17 +35,22 @@
 {:else}
 	<LinkExpired description={es.auth.expired.verify}>
 		<AuthForm action="?/resend" submitLabel={es.auth.expired.again}>
-			<Field
-				id="email"
-				name="email"
-				label={es.auth.fields.email}
-				type="email"
-				autocapitalize="none"
-				required
-				autocomplete="username"
-				bind:value={email}
-				error={form?.emailError}
-			/>
+			<Group outlineErrors>
+				<li class:bad={!!form?.emailError}>
+					<Field
+						layout="row"
+						id="email"
+						name="email"
+						label={es.auth.fields.email}
+						type="email"
+						autocapitalize="none"
+						required
+						autocomplete="username"
+						bind:value={email}
+						error={form?.emailError}
+					/>
+				</li>
+			</Group>
 		</AuthForm>
 	</LinkExpired>
 {/if}

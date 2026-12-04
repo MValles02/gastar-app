@@ -7,6 +7,7 @@
 	import CheckEmail from '#lib/components/CheckEmail.svelte';
 	import { rememberPendingEmail } from '#lib/pending-email.ts';
 	import TextField from '#lib/components/base/Field.svelte';
+	import Group from '#lib/components/base/Group.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import GoogleButton from '#lib/components/GoogleButton.svelte';
 	import Status from '#lib/components/base/Status.svelte';
@@ -60,28 +61,35 @@
 			error={form?.formError ?? (!form ? googleError : undefined)}
 			onupdated={() => (password = '')}
 		>
-			<TextField
-				id="email"
-				name="email"
-				label={es.auth.fields.email}
-				type="email"
-				autocapitalize="none"
-				required
-				autocomplete="username"
-				value={form?.email ?? ''}
-				describedby={form?.passwordError ? 'password-error' : undefined}
-			/>
-
-			<TextField
-				id="password"
-				name="password"
-				label={es.auth.fields.password}
-				type="password"
-				required
-				bind:value={password}
-				autocomplete="current-password"
-				error={form?.passwordError}
-			/>
+			<Group outlineErrors>
+				<li>
+					<TextField
+						layout="row"
+						id="email"
+						name="email"
+						label={es.auth.fields.email}
+						type="email"
+						autocapitalize="none"
+						required
+						autocomplete="username"
+						value={form?.email ?? ''}
+						describedby={form?.passwordError ? 'password-error' : undefined}
+					/>
+				</li>
+				<li class:bad={!!form?.passwordError}>
+					<TextField
+						layout="row"
+						id="password"
+						name="password"
+						label={es.auth.fields.password}
+						type="password"
+						required
+						bind:value={password}
+						autocomplete="current-password"
+						error={form?.passwordError}
+					/>
+				</li>
+			</Group>
 
 			<a class="forgot" href={resolve('forgot-password')}>{es.auth.login.forgot}</a>
 		</AuthForm>
