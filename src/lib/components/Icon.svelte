@@ -28,6 +28,7 @@
 		| 'clock'
 		| 'file-up'
 		| 'lock'
+		| 'key'
 		| 'refresh'
 		| 'trash'
 		| 'undo'
@@ -98,6 +99,7 @@
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import House from '@lucide/svelte/icons/house';
 	import Landmark from '@lucide/svelte/icons/landmark';
+	import Key from '@lucide/svelte/icons/key';
 	import Lock from '@lucide/svelte/icons/lock';
 	import Link from '@lucide/svelte/icons/link';
 	import List from '@lucide/svelte/icons/list';
@@ -143,6 +145,7 @@
 		clock: Clock,
 		'file-up': FileUp,
 		lock: Lock,
+		key: Key,
 		refresh: RefreshCw,
 		trash: Trash,
 		undo: Undo2,

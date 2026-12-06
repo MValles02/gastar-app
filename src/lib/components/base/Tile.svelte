@@ -148,7 +148,7 @@
 
 	.tile > :global(.amount[data-size='hero']) {
 		align-self: stretch;
-		text-align: center;
+		text-align: start;
 	}
 
 	.caption {

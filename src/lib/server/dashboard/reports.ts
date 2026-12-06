@@ -1,5 +1,5 @@
 import type { Currency } from '#lib/money.ts';
-import { REPORTS_FLOW_MONTHS, REPORTS_TOP_CATEGORIES } from '#lib/server/constants.ts';
+import { REPORTS_FLOW_MONTHS } from '#lib/server/constants.ts';
 import { hasAnyAccount } from '../accounts/queries';
 import { categorySums, monthlyFlows } from './queries';
 import { lastMonths, monthRange, shortMonth } from '../month';
@@ -33,6 +33,6 @@ export async function reportView(userId: string, currency: Currency, ym: string)
 		income: month.income,
 		outcome: month.outcome,
 		net: month.income - month.outcome,
-		slices: categorySlices(cats, REPORTS_TOP_CATEGORIES)
+		slices: categorySlices(cats)
 	};
 }

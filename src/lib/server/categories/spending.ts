@@ -27,9 +27,9 @@ type CategorySum = {
 	income: number;
 };
 
-/** Net spending per category (integer cents), the top `top` categories plus "Otros". */
-export function categorySlices(cats: CategorySum[], top: number) {
-	const { top: ranked, rest, total: totalSpent } = rankSpending(cats, top);
+/** Net spending per category (integer cents): every category with spending, biggest first. */
+export function categorySlices(cats: CategorySum[]) {
+	const { top: ranked, total: totalSpent } = rankSpending(cats, cats.length);
 	const slices = ranked.map((c) => {
 		const look = categoryLook(c);
 		return {
@@ -40,7 +40,6 @@ export function categorySlices(cats: CategorySum[], top: number) {
 			amount: c.net
 		};
 	});
-	if (rest > 0) slices.push({ id: 'other', name: 'Otros', color: null, icon: null, amount: rest });
 
 	const percents = wholePercents(
 		slices.map((s) => s.amount),

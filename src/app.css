@@ -348,8 +348,10 @@
 	--font-size-xs: 0.75rem;
 	--font-size-sm: 0.8125rem;
 	--font-size-base: 0.9375rem;
+	--font-size-value: 1.125rem;
 	--font-size-lg: 1.25rem;
 	--font-size-xl: 1.75rem;
+	--font-size-title: 1.375rem;
 	--font-size-hero: 2.25rem;
 	--font-size-input: 1rem;
 

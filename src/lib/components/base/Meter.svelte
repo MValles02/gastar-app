@@ -72,7 +72,8 @@
 	}
 
 	.meter-ring .arc {
-		stroke: var(--tone);
+		/* Lighter than the tone: the ring is a soft accent, not a status. */
+		stroke: color-mix(in oklab, var(--tone) 55%, var(--on-primary));
 	}
 
 	.meter {
