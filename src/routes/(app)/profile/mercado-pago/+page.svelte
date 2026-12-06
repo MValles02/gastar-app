@@ -68,8 +68,9 @@
 								<a
 									href={resolve('accounts/new')}
 									onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-									>{es.accounts.create}</a
 								>
+									{es.accounts.create}
+								</a>
 							</p>
 						{/snippet}
 					</OptionPicker>

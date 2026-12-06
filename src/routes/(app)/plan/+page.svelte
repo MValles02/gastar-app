@@ -59,8 +59,9 @@
 				<Button
 					href={resolve('accounts/new')}
 					onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-					>{es.plan.createAccount}</Button
 				>
+					{es.plan.createAccount}
+				</Button>
 			{/snippet}
 		</EmptyState>
 	{:else}

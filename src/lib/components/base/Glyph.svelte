@@ -31,9 +31,9 @@
 </script>
 
 <span class="glyph" data-size={size} data-tone={look.tone} aria-hidden="true">
-	{#if look.name}<Icon name={look.name} size="sm" />{:else}<span class="mark"
-			>{es.ui.unknownCategory}</span
-		>{/if}
+	{#if look.name}<Icon name={look.name} size="sm" />{:else}<span class="mark">
+			{es.ui.unknownCategory}
+		</span>{/if}
 </span>
 
 <style>

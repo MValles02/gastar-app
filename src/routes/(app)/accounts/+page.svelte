@@ -47,8 +47,9 @@
 				<Button
 					href={resolve('accounts/new')}
 					onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-					>{es.accounts.create}</Button
 				>
+					{es.accounts.create}
+				</Button>
 			{/snippet}
 		</EmptyState>
 	{:else}
@@ -68,9 +69,9 @@
 				<section aria-labelledby="group-{g.currency}">
 					<SectionLabel id="group-{g.currency}" text={g.label}>
 						{#snippet aside()}
-							<span class="group-total"
-								><Amount cents={g.total} currency={g.currency} tone={balanceTone(g.total)} /></span
-							>
+							<span class="group-total">
+								<Amount cents={g.total} currency={g.currency} tone={balanceTone(g.total)} />
+							</span>
 						{/snippet}
 					</SectionLabel>
 					<Group>

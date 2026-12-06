@@ -108,8 +108,9 @@
 					if (err) error = err;
 				}}
 			>
-				{#snippet trailing()}<span class="avg">{formatMoney(data.suggested, currency)}</span
-					>{/snippet}
+				{#snippet trailing()}<span class="avg">
+						{formatMoney(data.suggested, currency)}
+					</span>{/snippet}
 			</Row>
 		{/if}
 	</Group>

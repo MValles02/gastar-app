@@ -74,9 +74,9 @@
 	{#if row}
 		{#if lead}<span class="lead">{@render lead()}</span>{/if}
 		<div class="stack">{@render inner()}</div>
-		{#if indicator === 'chevron'}<span class="indicator"
-				><Icon name="chevron-right" size="sm" /></span
-			>{/if}
+		{#if indicator === 'chevron'}<span class="indicator">
+				<Icon name="chevron-right" size="sm" />
+			</span>{/if}
 	{:else}
 		{@render inner()}
 	{/if}

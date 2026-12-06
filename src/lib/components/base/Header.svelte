@@ -73,12 +73,13 @@
 		aria-current={page.url.pathname === '/profile' ? 'page' : undefined}
 		aria-label={es.ui.profile}
 	>
-		<Avatar.Root class="size-full"
-			><Avatar.Fallback
+		<Avatar.Root class="size-full">
+			<Avatar.Fallback
 				class={inicio ? 'bg-primary text-primary-foreground font-semibold' : undefined}
-				>{initials}</Avatar.Fallback
-			></Avatar.Root
-		>
+			>
+				{initials}
+			</Avatar.Fallback>
+		</Avatar.Root>
 	</a>
 {/snippet}
 

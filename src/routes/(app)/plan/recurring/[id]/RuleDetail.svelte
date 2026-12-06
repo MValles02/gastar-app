@@ -144,8 +144,9 @@
 				readonly
 				title={es.plan.recurring.lastInstallment}
 				glyph={{ icon: 'clock', tone: 'neutral' }}
-				>{#snippet trailing()}{r.endsMonthLabel}{/snippet}</Row
 			>
+				{#snippet trailing()}{r.endsMonthLabel}{/snippet}
+			</Row>
 		{/if}
 	</Group>
 

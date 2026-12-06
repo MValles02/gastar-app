@@ -62,8 +62,9 @@
 				<Button
 					href={resolve('categories/new')}
 					onclick={(e) => openShallow(e, resolve('categories/new'), 'newCategory')}
-					>{es.categories.create}</Button
 				>
+					{es.categories.create}
+				</Button>
 			{/snippet}
 		</EmptyState>
 	{:else}
@@ -85,8 +86,8 @@
 							{#snippet value()}
 								<span class="totals">
 									{#each shown(c.totals) as cur (cur)}
-										<span class:zero={!c.totals[cur]}
-											><Amount
+										<span class:zero={!c.totals[cur]}>
+											<Amount
 												cents={c.totals[cur] ?? 0}
 												currency={cur}
 												tone={g.key === 'income'
@@ -94,8 +95,8 @@
 													: g.key === 'outcome'
 														? 'expense'
 														: signTone(c.totals[cur] ?? 0)}
-											/></span
-										>
+											/>
+										</span>
 									{/each}
 								</span>
 							{/snippet}

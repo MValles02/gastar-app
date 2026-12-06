@@ -151,8 +151,10 @@
 				<p class="status" class:error={data.needsReconnect || !!data.lastError} role="status">
 					{status}{#if data.needsReconnect}<a
 							class="reconnect"
-							href={resolve('profile/mercado-pago')}>{t.reconnect}</a
-						>{/if}
+							href={resolve('profile/mercado-pago')}
+						>
+							{t.reconnect}
+						</a>{/if}
 				</p>
 			{/if}
 			{#if gmailStatus}<p class="status error" role="status">{gmailStatus}</p>{/if}

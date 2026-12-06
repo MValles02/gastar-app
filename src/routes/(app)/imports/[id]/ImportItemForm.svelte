@@ -235,9 +235,9 @@
 	</FormShell>
 
 	<div class="actions">
-		<Button type="submit" form="import-form" disabled={submitting || !description.trim()}
-			>{t.approve}</Button
-		>
+		<Button type="submit" form="import-form" disabled={submitting || !description.trim()}>
+			{t.approve}
+		</Button>
 	</div>
 </div>
 

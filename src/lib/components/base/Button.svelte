@@ -27,14 +27,14 @@
 
 {#if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass a resolved href -->
-	<a {href} class={['btn', className]} data-variant={variant} data-size={size} {...rest}
-		>{@render children()}</a
-	>
+	<a {href} class={['btn', className]} data-variant={variant} data-size={size} {...rest}>
+		{@render children()}
+	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
-	<button {type} class={['btn', className]} data-variant={variant} data-size={size} {...rest}
-		>{@render children()}</button
-	>
+	<button {type} class={['btn', className]} data-variant={variant} data-size={size} {...rest}>
+		{@render children()}
+	</button>
 {/if}
 
 <style>

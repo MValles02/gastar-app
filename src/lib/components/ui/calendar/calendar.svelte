@@ -60,8 +60,9 @@
 					class="text-base font-semibold"
 					aria-live="polite"
 					data-month={months[0]?.value.toString().slice(0, 7)}
-					>{months[0] ? monthName(months[0].value) : ''}</span
 				>
+					{months[0] ? monthName(months[0].value) : ''}
+				</span>
 			{:else}
 				<div class="flex min-w-0 items-center gap-2">
 					<CalendarPrimitive.MonthSelect aria-label={es.ui.month}>

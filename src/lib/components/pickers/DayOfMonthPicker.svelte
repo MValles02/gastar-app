@@ -44,8 +44,10 @@
 						variant={d === value ? 'default' : 'ghost'}
 						class="h-10 rounded-full px-0 text-base {d === value ? 'font-semibold' : 'font-normal'}"
 						aria-pressed={d === value}
-						onclick={() => pick(() => (value = d))}>{d}</Button
+						onclick={() => pick(() => (value = d))}
 					>
+						{d}
+					</Button>
 				{/each}
 			</div>
 			<p class="hint">{es.ui.dayOfMonth.hint}</p>

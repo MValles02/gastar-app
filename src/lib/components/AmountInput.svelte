@@ -36,9 +36,9 @@
 <div class="amount-block">
 	<label class="amount" class:sm={value.length > 11} data-tone={tone}>
 		<span class="visually-hidden">{es.ui.amount}</span>
-		{#if prefix !== null}<span class="currency"
-				>{prefix ?? CURRENCY_SYMBOL[currency ?? DEFAULT_CURRENCY]}</span
-			>{/if}
+		{#if prefix !== null}<span class="currency">
+				{prefix ?? CURRENCY_SYMBOL[currency ?? DEFAULT_CURRENCY]}
+			</span>{/if}
 		<!-- svelte-ignore a11y_autofocus -->
 		<input
 			{id}

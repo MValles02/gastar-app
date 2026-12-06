@@ -12,6 +12,7 @@
 
 <AuthPage back={resolve('login')} icon="clock" title={es.auth.expired.title} {description}>
 	{@render children()}
-	<Button href={resolve('login')} variant="outline" class="w-full">{es.auth.expired.toLogin}</Button
-	>
+	<Button href={resolve('login')} variant="outline" class="w-full">
+		{es.auth.expired.toLogin}
+	</Button>
 </AuthPage>
