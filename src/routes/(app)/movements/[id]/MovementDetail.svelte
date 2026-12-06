@@ -11,7 +11,6 @@
 	import { archived, categoriesFor, movementNeeds } from '#lib/movement.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { closeAfterDelete, formScreen } from '#lib/components/forms/form-enhance.ts';
-	import { patchShallow } from '#lib/open-shallow.ts';
 	import InlineText from '#lib/components/InlineText.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import Glyph from '#lib/components/base/Glyph.svelte';
@@ -29,7 +28,14 @@
 	 * full /movements/<id> page (the enclosing FormScreen). An account change that needs a Cotización the
 	 * movement lacks stays staged until the rate is entered, then everything saves in one post.
 	 */
-	let { data }: { data: PageData } = $props();
+	let {
+		data,
+		onsaved
+	}: {
+		data: PageData;
+		/** After every save, with the stored movement (the drawer's title is its description). */
+		onsaved?: (movement: PageData['movement']) => void;
+	} = $props();
 
 	type Movement = PageData['movement'];
 	const screen = formScreen();
@@ -46,8 +52,7 @@
 		m = r.movement;
 		rules = r.rules;
 		values = r.values;
-		// The drawer's title is the description: keep its preloaded data in step.
-		if (drawer) patchShallow('movement', r);
+		onsaved?.(r.movement);
 	}
 
 	// Account changes that wait for a Cotización: they are saved together, in one post, once it is entered.
