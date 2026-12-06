@@ -1,7 +1,10 @@
 name: Auto-merge
 
+# pull_request, not pull_request_target: GitHub blocks pull_request_target on public repos by default
+# (enforced since 2026-12-02). Same-repo PRs still get the Actions secret and Dependabot PRs the
+# Dependabot secret; fork PRs get neither and the job condition skips them anyway.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, ready_for_review]
 
 permissions: {}
@@ -9,7 +12,7 @@ permissions: {}
 jobs:
   enable:
     # Same-repo PRs only (never forks), no drafts, never the develop -> main promotion.
-    # No checkout: pull_request_target must not run PR code.
+    # No checkout: the job never runs PR code.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
       !github.event.pull_request.draft &&
