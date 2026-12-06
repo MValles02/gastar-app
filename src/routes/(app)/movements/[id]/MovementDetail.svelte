@@ -11,6 +11,7 @@
 	import { archived, categoriesFor, movementNeeds } from '#lib/movement.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { closeAfterDelete, formScreen } from '#lib/components/forms/form-enhance.ts';
+	import { patchShallow } from '#lib/open-shallow.ts';
 	import InlineText from '#lib/components/InlineText.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import Glyph from '#lib/components/base/Glyph.svelte';
@@ -45,6 +46,8 @@
 		m = r.movement;
 		rules = r.rules;
 		values = r.values;
+		// The drawer's title is the description: keep its preloaded data in step.
+		if (drawer) patchShallow('movement', r);
 	}
 
 	// Account changes that wait for a Cotización: they are saved together, in one post, once it is entered.
@@ -187,7 +190,6 @@
 <div class="detail" class:drawer>
 	<div class="top">
 		<Glyph size="hero" {...glyph} />
-		<p class="description">{m.description}</p>
 		<div class="amount">
 			<InlineText
 				label={es.ui.amount}
@@ -354,13 +356,6 @@
 		align-items: center;
 		gap: var(--space-1);
 		text-align: center;
-	}
-
-	.description {
-		margin: 0;
-		max-width: 100%;
-		overflow-wrap: anywhere;
-		color: var(--text-muted);
 	}
 
 	.amount {

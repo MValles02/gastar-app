@@ -68,7 +68,6 @@
 <div class="detail">
 	<div class="hero">
 		<Glyph category={{ icon: r.category.icon, color: r.category.color }} size="hero" />
-		<p class="name">{r.description}</p>
 		<div class="amount">
 			<InlineText
 				label={es.ui.amount}
@@ -189,13 +188,9 @@
 		text-align: center;
 	}
 
-	.name,
 	.note {
 		margin: 0;
 		color: var(--text-muted);
-	}
-
-	.note {
 		font-size: var(--font-size-sm);
 	}
 
