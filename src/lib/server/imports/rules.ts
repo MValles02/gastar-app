@@ -32,13 +32,21 @@ export function installmentEndsMonth(day: string, n: number): string {
 	return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
 }
 
+/** "SUPERMERCADO DIA" becomes "Supermercado Dia"; a name with any lowercase letter stays as it is. */
+function prettyName(s: string | null): string | null {
+	return s && s === s.toUpperCase() && s !== s.toLowerCase()
+		? s.toLowerCase().replace(/(^|[\s\-./&'])(\p{L})/gu, (_, p, c) => p + c.toUpperCase())
+		: s;
+}
+
 /** The list title of an item, also the default description of its movement. */
 export function importTitle(i: TitleFields): string {
 	const { title, titleWithWho } = kindSpec(i.source, i.kind);
 	// MP text comes padded sometimes; a blank value counts as absent.
 	const clean = (s: string | null | undefined) => s?.trim() || null;
 	const who =
-		clean(i.counterpartyNickname) ?? clean(importSource(i.source).merchantName(i.merchant));
+		clean(i.counterpartyNickname) ??
+		prettyName(clean(importSource(i.source).merchantName(i.merchant)));
 	const fixed =
 		typeof title === 'string' ? title : title ? (i.isCredit ? title.credit : title.debit) : null;
 	const base = titleWithWho

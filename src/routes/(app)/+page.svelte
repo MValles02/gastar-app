@@ -9,6 +9,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import PaceChart from '#lib/components/PaceChart.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
+	import Button from '#lib/components/base/Button.svelte';
 	import EmptyState from '#lib/components/base/EmptyState.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Header from '#lib/components/base/Header.svelte';
@@ -31,7 +32,18 @@
 
 <div class="dashboard">
 	{#if !data.hasAnyAccount}
-		<div class="fill"><EmptyState icon="accounts" text={es.home.empty} /></div>
+		<div class="fill">
+			<EmptyState icon="accounts" text={es.home.empty}>
+				{#snippet action()}
+					<Button
+						href={resolve('accounts/new')}
+						onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
+					>
+						{es.accounts.create}
+					</Button>
+				{/snippet}
+			</EmptyState>
+		</div>
 	{:else}
 		{#if data.pendingImports}
 			<a class="pending" href={resolve('imports')}>
@@ -53,7 +65,7 @@
 			<EmptyState icon="accounts" text={es.home.noCurrencyAccounts(data.currencyWord)} />
 		{:else}
 			{#if data.plan?.summary}
-				<section aria-labelledby="available-heading">
+				<section class="hero" aria-labelledby="available-heading">
 					<Amount
 						size="hero"
 						as="p"
@@ -64,7 +76,9 @@
 					{#if data.plan.pace}<PaceChart {...data.plan.pace} />{/if}
 				</section>
 			{:else}
-				<Tile eyebrow={es.home.available}><p class="muted">{es.home.noPlan}</p></Tile>
+				<Tile eyebrow={es.home.available} href={resolve('plan/setup')} indicator="chevron">
+					<p class="muted">{es.home.noPlan}</p>
+				</Tile>
 			{/if}
 
 			<div class="grid">
@@ -179,14 +193,24 @@
 		min-height: var(--size-empty-fill);
 	}
 
+	/* Inicio's Disponible is bigger than other heroes; Amount still shrinks to fit. */
+	.hero {
+		--font-size-hero: 3.5rem;
+	}
+
+	.dashboard :global(.amount[data-size='tile']) {
+		font-size: var(--font-size-value);
+	}
+
 	.muted {
 		color: var(--text-muted);
 	}
 
 	.value {
 		font-family: var(--font-display);
-		font-size: var(--font-size-lg);
+		font-size: var(--font-size-value);
 		font-weight: 500;
+		white-space: nowrap;
 	}
 
 	.grid {

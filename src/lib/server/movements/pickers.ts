@@ -27,7 +27,7 @@ export async function movementPickers(userId: string, keep?: KeptRefs) {
 	const opts = { archived: keep !== undefined };
 	const [accountRows, categoryRows] = await Promise.all([
 		listAccounts(userId, opts),
-		listCategories(userId, opts)
+		listCategories(userId, { ...opts, byUsage: true })
 	]);
 	return {
 		accounts: accountRows

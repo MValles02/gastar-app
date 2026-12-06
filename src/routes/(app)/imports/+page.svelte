@@ -91,7 +91,9 @@
 							t.newLabel(data.newItems),
 							data.autoApproved ? t.autoLabel(data.autoApproved) : null
 						)
-					: (data.lastRun ?? t.neverSynced)
+					: data.lastRun
+						? null
+						: t.neverSynced
 	);
 
 	// Gmail's failure shows next to Mercado Pago's result, never instead of it.
@@ -122,11 +124,14 @@
 </svelte:head>
 
 {#snippet sync()}
-	{#if linked && !data.needsReconnect}
-		<form method="POST" action="?/sync" use:enhance>
-			<CircleButton type="submit" icon="refresh" label={t.sync} disabled={data.running} />
-		</form>
-	{/if}
+	<span class="sync">
+		{#if linked && data.lastRun}<span class="ago">{data.lastRun}</span>{/if}
+		{#if linked && !data.needsReconnect}
+			<form method="POST" action="?/sync" use:enhance>
+				<CircleButton type="submit" icon="refresh" label={t.sync} disabled={data.running} />
+			</form>
+		{/if}
+	</span>
 {/snippet}
 
 <Header title={t.title} back={{ href: resolve(''), label: t.back }} action={sync} />
@@ -142,14 +147,16 @@
 		<p class="status" role="status">{t.syncing}</p>
 	{:else if linked}
 		<div class="messages">
-			<p class="status" class:error={data.needsReconnect || !!data.lastError} role="status">
-				{status}{#if data.needsReconnect}<a
-						class="reconnect"
-						href={resolve('profile/mercado-pago')}
-					>
-						{t.reconnect}
-					</a>{/if}
-			</p>
+			{#if status}
+				<p class="status" class:error={data.needsReconnect || !!data.lastError} role="status">
+					{status}{#if data.needsReconnect}<a
+							class="reconnect"
+							href={resolve('profile/mercado-pago')}
+						>
+							{t.reconnect}
+						</a>{/if}
+				</p>
+			{/if}
 			{#if gmailStatus}<p class="status error" role="status">{gmailStatus}</p>{/if}
 		</div>
 	{/if}
@@ -271,6 +278,17 @@
 		margin: 0;
 		color: var(--text-muted);
 		font-size: var(--font-size-sm);
+	}
+
+	.sync {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.ago {
+		color: var(--text-muted);
+		font-size: var(--font-size-xs);
 	}
 
 	.page > .status {

@@ -23,7 +23,7 @@
 {:else}
 	<AuthPage
 		back={resolve('login')}
-		icon="lock"
+		icon="key"
 		title={es.auth.forgot.title}
 		description={es.auth.forgot.body}
 	>

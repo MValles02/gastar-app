@@ -1,4 +1,5 @@
 <script lang="ts">
+	import google from '#lib/assets/brands/google.svg';
 	import Button from '#lib/components/base/Button.svelte';
 	import { es } from '#lib/copy/es.ts';
 
@@ -7,7 +8,10 @@
 </script>
 
 <form method="POST" action="?/google" class="google">
-	<Button type="submit" variant="outline" class="w-full">{es.auth.google.continue}</Button>
+	<Button type="submit" variant="outline" class="w-full">
+		<img src={google} alt="" width="18" height="18" />
+		{es.auth.google.continue}
+	</Button>
 	<p class="or" aria-hidden="true">{es.auth.google.or}</p>
 </form>
 
