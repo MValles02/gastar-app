@@ -54,7 +54,6 @@
 <div class="detail">
 	<div class="hero">
 		<Glyph icon={toIconKey(a.icon)} tone={toneOf(a.color)} size="hero" />
-		<p class="name">{a.name}</p>
 		<Amount
 			size="hero"
 			as="p"
@@ -97,6 +96,7 @@
 				<InlineText
 					label={es.accounts.initialBalance}
 					inputmode="decimal"
+					amount
 					value={values.initialBalance}
 					onsave={(initialBalance) => save({ initialBalance })}
 				>
@@ -153,10 +153,5 @@
 
 	.hero > :global(.amount) {
 		align-self: stretch;
-	}
-
-	.name {
-		margin: 0;
-		color: var(--text-muted);
 	}
 </style>

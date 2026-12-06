@@ -1,4 +1,4 @@
-import { goto, preloadData, replaceState } from '$app/navigation';
+import { goto, preloadData } from '$app/navigation';
 import { page } from '$app/state';
 import { toast } from 'svelte-sonner';
 import { es } from '#lib/copy/es.ts';
@@ -48,5 +48,8 @@ export function patchShallow<K extends keyof App.PageState>(
 	patch: Partial<NonNullable<App.PageState[K]>>
 ) {
 	const current = page.state[key];
-	if (current) replaceState('', { ...page.state, [key]: { ...current, ...patch } });
+	if (!current) return;
+	const state = { ...page.state, [key]: { ...current, ...patch } };
+	// eslint-disable-next-line svelte/no-navigation-without-resolve -- shallow goto keeps the current URL
+	void goto('', { shallow: true, replace: true, state });
 }

@@ -63,7 +63,6 @@
 <div class="detail">
 	<div class="hero">
 		<Glyph icon={data.category.icon} tone={toneOf(data.category.color)} size="hero" />
-		<p class="name">{data.category.name}</p>
 		<Amount size="hero" as="p" cents={spent} {currency} tone="expense" />
 		<p class="of">{es.plan.limits.of(formatMoney(limit, currency))}</p>
 		<Meter
@@ -83,6 +82,7 @@
 				<InlineText
 					label={es.plan.limits.amountLabel}
 					inputmode="decimal"
+					amount
 					value={amountText}
 					onsave={save}
 				>
@@ -156,13 +156,9 @@
 		align-self: stretch;
 	}
 
-	.name,
 	.of {
 		margin: 0;
 		color: var(--text-muted);
-	}
-
-	.of {
 		font-size: var(--font-size-sm);
 	}
 

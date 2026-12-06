@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { groupedAmount } from '#lib/amount-input.ts';
 	import { appear } from '#lib/motion.ts';
 	import { tick, untrack, type Snippet } from 'svelte';
 
@@ -12,6 +13,7 @@
 		value,
 		label,
 		inputmode = 'text',
+		amount = false,
 		prefix,
 		maxlength,
 		open = false,
@@ -28,6 +30,8 @@
 		/** Accessible name: the trigger reads "<label>: <value>", the input "<label>". */
 		label: string;
 		inputmode?: 'text' | 'decimal' | 'numeric';
+		/** Group thousands as the user types (same as `Field`'s `amount`). */
+		amount?: boolean;
 		/** Muted text before the input while editing (e.g. "US$1 = $"). */
 		prefix?: string;
 		maxlength?: number;
@@ -76,6 +80,7 @@
 				{maxlength}
 				{required}
 				{@attach (n) => n.focus()}
+				{@attach (n) => (amount ? groupedAmount(n) : undefined)}
 				aria-label={label}
 				aria-invalid={invalid ? 'true' : undefined}
 				aria-describedby={invalid}

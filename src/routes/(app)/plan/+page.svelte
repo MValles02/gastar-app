@@ -70,7 +70,7 @@
 			<section class="hero" aria-labelledby="summary-heading">
 				<SectionLabel as="h2" id="summary-heading" text={es.plan.available}>
 					{#snippet aside()}
-						{#if s.status !== 'warn'}
+						{#if data.plan.statusLabel}
 							<Status tone={PLAN_TONE[s.status]} label={data.plan.statusLabel} />
 						{/if}
 					{/snippet}

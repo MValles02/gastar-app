@@ -187,6 +187,10 @@
 		font-size: var(--font-size-lg);
 		font-weight: 600;
 		line-height: 1.25;
+		text-align: center;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.body {

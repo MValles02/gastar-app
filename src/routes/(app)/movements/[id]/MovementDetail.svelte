@@ -28,7 +28,14 @@
 	 * full /movements/<id> page (the enclosing FormScreen). An account change that needs a Cotización the
 	 * movement lacks stays staged until the rate is entered, then everything saves in one post.
 	 */
-	let { data }: { data: PageData } = $props();
+	let {
+		data,
+		onsaved
+	}: {
+		data: PageData;
+		/** After every save, with the stored movement (the drawer's title is its description). */
+		onsaved?: (movement: PageData['movement']) => void;
+	} = $props();
 
 	type Movement = PageData['movement'];
 	const screen = formScreen();
@@ -45,6 +52,7 @@
 		m = r.movement;
 		rules = r.rules;
 		values = r.values;
+		onsaved?.(r.movement);
 	}
 
 	// Account changes that wait for a Cotización: they are saved together, in one post, once it is entered.
@@ -187,11 +195,11 @@
 <div class="detail" class:drawer>
 	<div class="top">
 		<Glyph size="hero" {...glyph} />
-		<p class="description">{m.description}</p>
 		<div class="amount">
 			<InlineText
 				label={es.ui.amount}
 				inputmode="decimal"
+				amount
 				prefix={CURRENCY_SYMBOL[m.accountCurrency]}
 				value={values.amount}
 				onsave={(next) => commitThenPrompt({ amount: next })}
@@ -353,13 +361,6 @@
 		align-items: center;
 		gap: var(--space-1);
 		text-align: center;
-	}
-
-	.description {
-		margin: 0;
-		max-width: 100%;
-		overflow-wrap: anywhere;
-		color: var(--text-muted);
 	}
 
 	.amount {

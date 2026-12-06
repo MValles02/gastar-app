@@ -100,6 +100,7 @@
 				name="initialBalance"
 				label={es.accounts.initialBalance}
 				inputmode="decimal"
+				amount
 				prefix={CURRENCY_SYMBOL[toCurrency(currency)]}
 				placeholder="0"
 				bind:value={initialBalance}

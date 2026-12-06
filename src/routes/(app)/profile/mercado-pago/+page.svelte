@@ -54,6 +54,7 @@
 				<form method="POST" action="?/account">
 					<OptionPicker
 						name="accountId"
+						icon="wallet"
 						legend={es.profile.mercadoPago.accountLegend}
 						title={es.profile.mercadoPago.accountTitle}
 						items={data.accounts}

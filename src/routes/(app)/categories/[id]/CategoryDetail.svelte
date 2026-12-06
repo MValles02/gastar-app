@@ -56,7 +56,6 @@
 <div class="detail">
 	<section class="hero" class:archived={c.archived} aria-label={es.categories.hero.label}>
 		<Glyph icon={toCategoryIconKey(c.icon) ?? 'categories'} tone={toneOf(c.color)} size="hero" />
-		<p class="name">{c.name}</p>
 		{#if data.nets.length === 0}
 			<p class="name">{es.categories.hero.empty}</p>
 		{:else}
