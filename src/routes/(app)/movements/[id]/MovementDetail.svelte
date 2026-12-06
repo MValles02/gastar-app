@@ -192,6 +192,7 @@
 			<InlineText
 				label={es.ui.amount}
 				inputmode="decimal"
+				amount
 				prefix={CURRENCY_SYMBOL[m.accountCurrency]}
 				value={values.amount}
 				onsave={(next) => commitThenPrompt({ amount: next })}

@@ -50,7 +50,6 @@
 					</Button>
 				{/each}
 			</div>
-			<p class="hint">{es.ui.dayOfMonth.hint}</p>
 		{/snippet}
 	</Picker>
 	<input type="hidden" name="dayOfMonth" {value} />
@@ -100,13 +99,6 @@
 		display: grid;
 		grid-template-columns: repeat(7, 1fr);
 		gap: 4px;
-	}
-
-	.hint {
-		margin: var(--space-3) 0 0;
-		color: var(--text-muted);
-		font-size: 13px;
-		text-align: left;
 	}
 
 	.error {

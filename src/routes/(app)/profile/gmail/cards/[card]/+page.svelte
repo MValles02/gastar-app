@@ -56,6 +56,7 @@
 			<li role="listitem">
 				<OptionPicker
 					name="arsAccountId"
+					icon="cash"
 					legend={es.accounts.currency.ARS}
 					title={es.profile.gmail.card.arsTitle}
 					items={data.arsAccounts}
@@ -80,6 +81,7 @@
 			<li role="listitem">
 				<OptionPicker
 					name="usdAccountId"
+					icon="dollar"
 					legend={es.accounts.currency.USD}
 					title={es.profile.gmail.card.usdTitle}
 					items={data.usdAccounts}

@@ -83,6 +83,7 @@
 				<InlineText
 					label={es.plan.limits.amountLabel}
 					inputmode="decimal"
+					amount
 					value={amountText}
 					onsave={save}
 				>

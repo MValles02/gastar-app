@@ -718,8 +718,7 @@ const ui = {
 	/** The day-of-month and date-range pickers. */
 	dayOfMonth: {
 		label: 'Día del mes',
-		pick: 'Elegir',
-		hint: 'Si el mes tiene menos días, se usa el último.'
+		pick: 'Elegir'
 	},
 	dateRange: {
 		label: 'Fechas',

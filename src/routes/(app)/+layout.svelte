@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, type Component, type Snippet } from 'svelte';
-	import { afterNavigate, replaceState } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { match } from '$app/paths';
 	import { page } from '$app/state';
 	import { edgeSwipeBack, settleEdgeSwipe } from '#lib/edge-swipe-back.ts';
@@ -54,7 +54,8 @@
 		if (shallow && type === 'goto') return;
 		// A full load never restores `page.state`, but its history entry still carries the drawer state
 		// it had when reloaded: wipe it, or closing a later drawer (history.back) lands on it and reopens it.
-		if (type === 'enter') replaceState('', {});
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- shallow goto keeps the current URL
+		if (type === 'enter') await goto('', { shallow: true, replace: true, state: {} });
 		settleEdgeSwipe();
 		await openDrawerParam();
 	});

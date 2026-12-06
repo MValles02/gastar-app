@@ -97,6 +97,7 @@
 				<InlineText
 					label={es.accounts.initialBalance}
 					inputmode="decimal"
+					amount
 					value={values.initialBalance}
 					onsave={(initialBalance) => save({ initialBalance })}
 				>

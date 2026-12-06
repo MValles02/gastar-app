@@ -213,7 +213,7 @@ export async function planView(userId: string) {
 	return {
 		monthName: monthLabel(m.ym, false).toLowerCase(),
 		summary,
-		statusLabel: summary ? PLAN_STATUS_LABEL[summary.status] : '',
+		statusLabel: (summary && PLAN_STATUS_LABEL[summary.status]) ?? '',
 		endedMonthName: m.endedMonth ? monthLabel(m.endedMonth, false).toLowerCase() : null,
 		missingRate: m.missingRate,
 		rate: m.rate

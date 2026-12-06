@@ -73,6 +73,7 @@
 			<InlineText
 				label={es.ui.amount}
 				inputmode="decimal"
+				amount
 				value={values.amount}
 				onsave={(next) => save('amount', next)}
 			>
