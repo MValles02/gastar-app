@@ -2,13 +2,14 @@
 	import { resolve } from '$app/paths';
 	import { toneOf } from '#lib/appearance.ts';
 	import { es } from '#lib/copy/es.ts';
-	import { formatMoney, signTone } from '#lib/money.ts';
+	import { balanceTone, formatMoney, signTone } from '#lib/money.ts';
 	import { openShallow } from '#lib/open-shallow.ts';
 	import ActionLink from '#lib/components/ActionLink.svelte';
 	import CurrencyTabs from '#lib/components/CurrencyTabs.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PaceChart from '#lib/components/PaceChart.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
+	import Button from '#lib/components/base/Button.svelte';
 	import EmptyState from '#lib/components/base/EmptyState.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Header from '#lib/components/base/Header.svelte';
@@ -31,7 +32,18 @@
 
 <div class="dashboard">
 	{#if !data.hasAnyAccount}
-		<div class="fill"><EmptyState icon="accounts" text={es.home.empty} /></div>
+		<div class="fill">
+			<EmptyState icon="accounts" text={es.home.empty}>
+				{#snippet action()}
+					<Button
+						href={resolve('accounts/new')}
+						onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
+					>
+						{es.accounts.create}
+					</Button>
+				{/snippet}
+			</EmptyState>
+		</div>
 	{:else}
 		{#if data.pendingImports}
 			<a class="pending" href={resolve('imports')}>
@@ -53,17 +65,31 @@
 			<EmptyState icon="accounts" text={es.home.noCurrencyAccounts(data.currencyWord)} />
 		{:else}
 			{#if data.plan?.summary}
-				<section aria-labelledby="available-heading">
-					<Amount size="hero" as="p" cents={data.plan.summary.available} currency="ARS" />
+				<section class="hero" aria-labelledby="available-heading">
+					<Amount
+						size="hero"
+						as="p"
+						cents={data.plan.summary.available}
+						currency="ARS"
+						tone={balanceTone(data.plan.summary.available)}
+					/>
 					{#if data.plan.pace}<PaceChart {...data.plan.pace} />{/if}
 				</section>
 			{:else}
-				<Tile eyebrow={es.home.available}><p class="muted">{es.home.noPlan}</p></Tile>
+				<Tile eyebrow={es.home.available} href={resolve('plan/setup')} indicator="chevron">
+					<p class="muted">{es.home.noPlan}</p>
+				</Tile>
 			{/if}
 
 			<div class="grid">
 				<Tile eyebrow={es.home.balance} href={resolve('accounts')} indicator="arrow">
-					<Amount size="tile" as="p" cents={data.balance} currency={data.currency} />
+					<Amount
+						size="tile"
+						as="p"
+						cents={data.balance}
+						currency={data.currency}
+						tone={balanceTone(data.balance)}
+					/>
 				</Tile>
 				<Tile eyebrow={es.home.result}>
 					<Amount
@@ -167,14 +193,24 @@
 		min-height: var(--size-empty-fill);
 	}
 
+	/* Inicio's Disponible is bigger than other heroes; Amount still shrinks to fit. */
+	.hero {
+		--font-size-hero: 3.5rem;
+	}
+
+	.dashboard :global(.amount[data-size='tile']) {
+		font-size: var(--font-size-value);
+	}
+
 	.muted {
 		color: var(--text-muted);
 	}
 
 	.value {
 		font-family: var(--font-display);
-		font-size: var(--font-size-lg);
+		font-size: var(--font-size-value);
 		font-weight: 500;
+		white-space: nowrap;
 	}
 
 	.grid {

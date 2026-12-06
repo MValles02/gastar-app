@@ -3,7 +3,7 @@
 	import { ACCOUNT_ICONS, toIconKey, toneOf, toSwatchKey } from '#lib/appearance.ts';
 	import { autosaveChanged } from '#lib/autosave.ts';
 	import { NAME_MAX_LENGTH } from '#lib/constants.ts';
-	import { formatAmountInput, signTone } from '#lib/money.ts';
+	import { balanceTone, formatAmountInput } from '#lib/money.ts';
 	import DetailLifecycle from '#lib/components/DetailLifecycle.svelte';
 	import IconColorDrawer from '#lib/components/IconColorDrawer.svelte';
 	import InlineText from '#lib/components/InlineText.svelte';
@@ -54,19 +54,18 @@
 <div class="detail">
 	<div class="hero">
 		<Glyph icon={toIconKey(a.icon)} tone={toneOf(a.color)} size="hero" />
-		<p class="name">{a.name}</p>
 		<Amount
 			size="hero"
 			as="p"
 			cents={detail.balance}
 			currency={a.currency}
-			tone={signTone(detail.balance)}
+			tone={balanceTone(detail.balance)}
 		/>
 		{#if a.archived}<Status tone="neutral" label={es.accounts.archived} />{/if}
 	</div>
 
 	<Group>
-		<Row title={es.ui.name}>
+		<Row title={es.ui.name} glyph={{ icon: 'pencil', tone: 'neutral' }}>
 			{#snippet trailing()}
 				<InlineText
 					label={es.ui.name}
@@ -81,9 +80,9 @@
 		</Row>
 		<Row
 			title={es.ui.iconColor.title}
+			glyph={{ icon: 'palette', tone: 'neutral' }}
 			onclick={() => (iconOpen = true)}
 			haspopup
-			chevron
 			error={iconError}
 		>
 			{#snippet trailing()}<Glyph
@@ -92,11 +91,12 @@
 					size="chip"
 				/>{/snippet}
 		</Row>
-		<Row title={es.accounts.initialBalance}>
+		<Row title={es.accounts.initialBalance} glyph={{ icon: 'coins', tone: 'neutral' }}>
 			{#snippet trailing()}
 				<InlineText
 					label={es.accounts.initialBalance}
 					inputmode="decimal"
+					amount
 					value={values.initialBalance}
 					onsave={(initialBalance) => save({ initialBalance })}
 				>
@@ -106,9 +106,9 @@
 				</InlineText>
 			{/snippet}
 		</Row>
-		<Row title={es.ui.currency}
-			>{#snippet trailing()}{es.accounts.currency[a.currency]}{/snippet}</Row
-		>
+		<Row readonly title={es.ui.currency} glyph={{ icon: 'dollar', tone: 'neutral' }}>
+			{#snippet trailing()}{es.accounts.currency[a.currency]}{/snippet}
+		</Row>
 	</Group>
 
 	<IconColorDrawer
@@ -153,10 +153,5 @@
 
 	.hero > :global(.amount) {
 		align-self: stretch;
-	}
-
-	.name {
-		margin: 0;
-		color: var(--text-muted);
 	}
 </style>

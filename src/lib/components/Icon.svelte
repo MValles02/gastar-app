@@ -28,13 +28,24 @@
 		| 'clock'
 		| 'file-up'
 		| 'lock'
+		| 'key'
 		| 'refresh'
 		| 'trash'
 		| 'undo'
 		| 'arrow-up-right'
 		| 'arrow-down'
 		| 'loader'
-		| 'link';
+		| 'link'
+		| 'pause'
+		| 'play'
+		| 'archive'
+		| 'archive-restore'
+		| 'calendar'
+		| 'repeat'
+		| 'pencil'
+		| 'gauge'
+		| 'arrow-down-up'
+		| 'palette';
 </script>
 
 <script lang="ts">
@@ -62,6 +73,16 @@
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+	import Pause from '@lucide/svelte/icons/pause';
+	import Play from '@lucide/svelte/icons/play';
+	import Archive from '@lucide/svelte/icons/archive';
+	import ArchiveRestore from '@lucide/svelte/icons/archive-restore';
+	import Calendar from '@lucide/svelte/icons/calendar';
+	import Repeat from '@lucide/svelte/icons/repeat';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import Gauge from '@lucide/svelte/icons/gauge';
+	import ArrowDownUp from '@lucide/svelte/icons/arrow-down-up';
+	import Palette from '@lucide/svelte/icons/palette';
 	import Zap from '@lucide/svelte/icons/zap';
 	import Bell from '@lucide/svelte/icons/bell';
 	import Briefcase from '@lucide/svelte/icons/briefcase';
@@ -78,6 +99,7 @@
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import House from '@lucide/svelte/icons/house';
 	import Landmark from '@lucide/svelte/icons/landmark';
+	import Key from '@lucide/svelte/icons/key';
 	import Lock from '@lucide/svelte/icons/lock';
 	import Link from '@lucide/svelte/icons/link';
 	import List from '@lucide/svelte/icons/list';
@@ -85,7 +107,7 @@
 	import PiggyBank from '@lucide/svelte/icons/piggy-bank';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Search from '@lucide/svelte/icons/search';
-	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+	import ListFilter from '@lucide/svelte/icons/list-filter';
 	import X from '@lucide/svelte/icons/x';
 	import Smartphone from '@lucide/svelte/icons/smartphone';
 	import Tag from '@lucide/svelte/icons/tag';
@@ -123,6 +145,7 @@
 		clock: Clock,
 		'file-up': FileUp,
 		lock: Lock,
+		key: Key,
 		refresh: RefreshCw,
 		trash: Trash,
 		undo: Undo2,
@@ -130,10 +153,20 @@
 		'arrow-down': ArrowDown,
 		loader: LoaderCircle,
 		link: Link,
+		pause: Pause,
+		play: Play,
+		archive: Archive,
+		'archive-restore': ArchiveRestore,
+		calendar: Calendar,
+		repeat: Repeat,
+		pencil: Pencil,
+		gauge: Gauge,
+		'arrow-down-up': ArrowDownUp,
+		palette: Palette,
 		tag: Tag,
 		search: Search,
 		close: X,
-		filters: SlidersHorizontal,
+		filters: ListFilter,
 		bank: Landmark,
 		wallet: Wallet,
 		cash: Banknote,

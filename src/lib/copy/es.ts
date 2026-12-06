@@ -24,7 +24,7 @@ const common = {
 		/** "La descripción puede tener hasta 60 caracteres." style message. */
 		tooLong: (subject: string, max: number) => `${subject} puede tener hasta ${max} caracteres.`,
 		descriptionTooLong: `La descripción puede tener hasta ${DESCRIPTION_MAX_LENGTH} caracteres.`,
-		passwordMin: `Mínimo ${PASSWORD_MIN_LENGTH} caracteres.`,
+		passwordMin: `Mínimo ${PASSWORD_MIN_LENGTH} caracteres`,
 		invalidEmail: 'Email inválido.',
 		nameMissing: 'Falta el nombre.',
 		nameTooLong: `Usá un nombre de hasta ${USER_NAME_MAX_LENGTH} caracteres.`,
@@ -83,11 +83,11 @@ const auth = {
 		title: 'Revisá tu email',
 		verify: {
 			before: 'Te mandamos un enlace a ',
-			after: ` para confirmar tu cuenta. Vence en ${linkLifetime(VERIFY_EMAIL_TOKEN_TTL_S)}.`
+			after: `. Vence en ${linkLifetime(VERIFY_EMAIL_TOKEN_TTL_S)}.`
 		},
 		reset: {
 			before: 'Si hay una cuenta con ',
-			after: `, te llega un enlace para crear una contraseña nueva. Vence en ${linkLifetime(RESET_PASSWORD_TOKEN_TTL_S)}.`
+			after: `, te mandamos un enlace. Vence en ${linkLifetime(RESET_PASSWORD_TOKEN_TTL_S)}.`
 		},
 		toLogin: 'Ir a Ingresar',
 		resend: 'Reenviar',
@@ -96,8 +96,8 @@ const auth = {
 	},
 	expired: {
 		title: 'Enlace vencido',
-		reset: `Los enlaces para cambiar la contraseña duran ${linkLifetime(RESET_PASSWORD_TOKEN_TTL_S)}. Pedí uno nuevo.`,
-		verify: 'El enlace para confirmar tu cuenta venció. Pedí uno nuevo.',
+		reset: 'Pedí uno nuevo.',
+		verify: 'Pedí uno nuevo.',
 		again: 'Pedir otro',
 		toLogin: 'Ir a Ingresar'
 	}
@@ -149,14 +149,8 @@ const movements = {
 	needOtherAccount: 'Necesitás otra cuenta para transferir.',
 	rate: 'Cotización',
 	enterRate: 'Ingresar',
-	ratePrefix: '1 USD = $',
+	ratePrefix: 'US$1 = $',
 	atDestination: 'En destino',
-	/** Description field placeholder by type. */
-	placeholders: {
-		outcome: 'Ej.: Supermercado',
-		income: 'Ej.: Sueldo',
-		transfer: 'Ej.: Carga Mercado Pago'
-	},
 	errors: {
 		type: 'Elegí un tipo de movimiento.',
 		date: 'Ingresá una fecha válida.',
@@ -167,7 +161,7 @@ const movements = {
 		archivedAccount: 'Esa cuenta está archivada. Elegí otra.',
 		destination: 'Elegí la cuenta de destino.',
 		sameAccount: 'Elegí una cuenta distinta de la de origen.',
-		rate: 'Ingresá la cotización (1 USD = X ARS) en pesos enteros y mayor a cero.',
+		rate: 'Ingresá la cotización (US$1 = $X) en pesos enteros y mayor a cero.',
 		zero: 'El monto convertido da 0. Revisá el monto o la cotización.',
 		overflow: 'El monto convertido es demasiado grande.',
 		category: 'Elegí una categoría.',
@@ -192,7 +186,6 @@ const accounts = {
 	initialBalance: 'Saldo inicial',
 	currency: { ARS: 'Pesos', USD: 'Dólares' } satisfies Record<Currency, string>,
 	archived: 'Archivada',
-	namePlaceholder: 'Ej.: Banco Galicia',
 	bothCurrencies: 'Ambas',
 	noun: ['cuenta', 'cuentas'] as const,
 	empty: 'Todavía no tenés cuentas. Creá la primera para empezar a registrar tus movimientos.',
@@ -224,7 +217,6 @@ const categories = {
 	noun: ['categoría', 'categorías'] as const,
 	create: 'Crear categoría',
 	createFailed: 'No se pudo crear la categoría.',
-	placeholder: 'Ej.: Supermercado',
 	empty: 'Todavía no tenés categorías. Creá la primera para clasificar tus movimientos.',
 	noMatch: 'No hay categorías que coincidan con la búsqueda.',
 	/** The detail's hero. */
@@ -293,7 +285,6 @@ const plan = {
 		title: 'Crear plan',
 		steps: 'Pasos',
 		progress: (step: number, total: number) => `Plan · paso ${step} de ${total}`,
-		add: '+ Agregar',
 		prev: 'Atrás',
 		next: 'Siguiente',
 		total: 'Total',
@@ -321,8 +312,8 @@ const plan = {
 		/** The detail's "de {limit}" line; the amount arrives formatted. */
 		of: (limit: FormattedAmount) => `de ${limit}`,
 		amountLabel: 'Monto del límite',
-		/** "Usar promedio · $1.500"; the amount arrives formatted. */
-		useAverage: (amount: FormattedAmount) => `Usar promedio · ${amount}`,
+		/** The Usar promedio row's label; its amount is the trailing value. */
+		average: 'Usar promedio',
 		pickCategory: 'Elegí la categoría',
 		pick: 'Elegir',
 		allUsed: 'Todas tus categorías de gasto ya tienen un límite.',
@@ -354,7 +345,6 @@ const plan = {
 		/** The form's type switch. */
 		typeOutcome: 'Pago',
 		typeIncome: 'Ingreso',
-		placeholderOutcome: 'Ej.: Alquiler',
 		pickAccount: 'Elegí la cuenta',
 		pickCategory: 'Elegí la categoría',
 		noAccounts: 'Todavía no tenés cuentas.',
@@ -374,7 +364,7 @@ const notifications = {
 	limit: (amount: FormattedAmount) => `Límite ${amount}`,
 	planAvailable: 'Gastos sobre lo disponible',
 	planIncome: 'Ahorro y pagos fijos sobre tus ingresos',
-	planFast: 'Gastando rápido lo disponible'
+	planFast: 'Gastando rápido'
 } as const;
 
 const imports = {
@@ -410,7 +400,6 @@ const imports = {
 		unmatched: 'No está en el resumen',
 		discard: 'Descartar',
 		keep: 'Dejar',
-		unknown: '¿Qué es?',
 		review: 'Revisar',
 		approve: 'Aprobar',
 		cuotas: (n: number, amount: FormattedAmount) => `${n} cuotas de ${amount}`,
@@ -446,7 +435,6 @@ const imports = {
 		regionLabel: 'Movimiento a revisar',
 		/** "Hoy · TRANSF J PEREZ". */
 		original: (dateLabel: string, raw: string) => `${dateLabel} · ${raw}`,
-		unknown: 'No sabemos qué es: elegí el tipo.',
 		type: 'Tipo',
 		income: 'Ingreso',
 		outcome: 'Gasto',
@@ -461,8 +449,8 @@ const imports = {
 		needAccount: 'Necesitás otra cuenta en pesos.',
 		category: 'Categoría',
 		pickCategory: 'Elegí la categoría',
-		fixedIncome: 'Es el ingreso fijo',
-		fixedOutcome: 'Es el pago fijo',
+		fixedIncome: 'Ingreso fijo',
+		fixedOutcome: 'Pago fijo',
 		none: 'Ninguno',
 		noOptions: 'Todavía no hay opciones.',
 		remember: (label: string) => `Recordar para ${label}`,
@@ -587,8 +575,6 @@ const profile = {
 	noUsd: 'No tenés cuentas en dólares.',
 	gmail: {
 		tagline: 'Alertas de compras con tarjeta',
-		unverified:
-			'Google va a mostrar “Google no verificó esta app”. Para seguir tocá “Configuración avanzada” y después “Ir a Gastar (no seguro)”.',
 		disconnectNote:
 			'Dejamos de leer tus mails. Lo que ya importaste queda como está. También podés revocar el acceso desde tu cuenta de Google.',
 		cardKind: { credit: 'Crédito', debit: 'Débito' },
@@ -732,8 +718,7 @@ const ui = {
 	/** The day-of-month and date-range pickers. */
 	dayOfMonth: {
 		label: 'Día del mes',
-		pick: 'Elegir',
-		hint: 'Si el mes tiene menos días, se usa el último.'
+		pick: 'Elegir'
 	},
 	dateRange: {
 		label: 'Fechas',
@@ -746,7 +731,7 @@ const ui = {
 		clear: 'Quitar fechas',
 		from: 'Desde',
 		to: 'Hasta',
-		/** Dates arrive formatted (formatDay). */
+		/** Dates arrive formatted (shortDay). */
 		since: (day: string) => `Desde ${day}`,
 		until: (day: string) => `Hasta ${day}`,
 		range: (from: string, to: string) => `${from} – ${to}`
@@ -799,7 +784,7 @@ export const es = {
 		recent: 'Últimos movimientos',
 		seeAll: 'Ver todos',
 		empty: 'Todavía no hay información',
-		noCurrencyAccounts: (currencyWord: string) => `Sin cuentas en ${currencyWord}.`,
+		noCurrencyAccounts: (currencyWord: string) => `Sin cuentas en ${currencyWord}`,
 		/** Screen-reader sentence of the pace chart; amounts arrive formatted. */
 		paceSummary: (
 			spent: FormattedAmount,

@@ -56,6 +56,7 @@
 			<li role="listitem">
 				<OptionPicker
 					name="arsAccountId"
+					icon="cash"
 					legend={es.accounts.currency.ARS}
 					title={es.profile.gmail.card.arsTitle}
 					items={data.arsAccounts}
@@ -70,8 +71,9 @@
 							<a
 								href={resolve('accounts/new')}
 								onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-								>{es.accounts.create}</a
 							>
+								{es.accounts.create}
+							</a>
 						</p>
 					{/snippet}
 				</OptionPicker>
@@ -79,6 +81,7 @@
 			<li role="listitem">
 				<OptionPicker
 					name="usdAccountId"
+					icon="dollar"
 					legend={es.accounts.currency.USD}
 					title={es.profile.gmail.card.usdTitle}
 					items={data.usdAccounts}
@@ -93,8 +96,9 @@
 							<a
 								href={resolve('accounts/new')}
 								onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-								>{es.accounts.create}</a
 							>
+								{es.accounts.create}
+							</a>
 						</p>
 					{/snippet}
 				</OptionPicker>

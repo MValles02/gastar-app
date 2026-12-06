@@ -35,12 +35,13 @@
 </script>
 
 {#snippet trailing()}
-	<span class="inline"
-		><span class="pct" data-tone={tone}>{pct}%</span><Amount
+	<span class="inline">
+		<span class="pct" data-tone={tone}>{pct}%</span><Amount
 			cents={l.spent}
 			currency={l.currency}
-		/></span
-	>
+			tone="expense"
+		/>
+	</span>
 {/snippet}
 
 {#snippet footer()}

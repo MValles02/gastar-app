@@ -140,16 +140,20 @@
 					type="button"
 					variant="outline"
 					class="min-w-0 flex-1 basis-0"
-					onclick={() => close?.()}>{es.ui.cancel}</Button
+					onclick={() => close?.()}
 				>
+					{es.ui.cancel}
+				</Button>
 			{/if}
 			<Button
 				type="submit"
 				variant={danger ? 'danger' : 'default'}
 				class="min-w-0 flex-1 basis-0 {danger ? 'whitespace-normal' : ''}"
 				disabled={mounted.current && (!canSave || submitting)}
-				aria-busy={submitting ? 'true' : undefined}>{submitLabel}</Button
+				aria-busy={submitting ? 'true' : undefined}
 			>
+				{submitLabel}
+			</Button>
 		</div>
 	{:else if danger}
 		<FormActions cancelHref={cancelTo} sticky={false}>
@@ -158,8 +162,10 @@
 					type="submit"
 					variant="danger"
 					class="min-w-0 flex-1 basis-0 whitespace-normal"
-					disabled={submitting}>{submitLabel}</Button
+					disabled={submitting}
 				>
+					{submitLabel}
+				</Button>
 			{/snippet}
 		</FormActions>
 	{:else}

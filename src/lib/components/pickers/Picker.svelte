@@ -7,6 +7,7 @@
 	import { tick, type Snippet } from 'svelte';
 	import Sheet from '#lib/components/base/Sheet.svelte';
 	import Row from '#lib/components/base/Row.svelte';
+	import type { IconName } from '#lib/components/Icon.svelte';
 
 	/**
 	 * The one picker shell: the 56px row (label left, value right, chevron) and the sheet it opens,
@@ -20,6 +21,7 @@
 		valueId = `${labelId}-value`,
 		label,
 		title = label,
+		icon,
 		value,
 		placeholder = false,
 		strongPlaceholder = false,
@@ -39,6 +41,8 @@
 		label: string;
 		/** The sheet's title; default: the row's label. */
 		title?: string;
+		/** A neutral glyph at the row's start. */
+		icon?: IconName;
 		value: string | Snippet;
 		/** The value is the empty-state text: muted. */
 		placeholder?: boolean;
@@ -81,9 +85,9 @@
 	item={false}
 	class={`${scrollMargin ? 'scroll-mb-24' : ''} ${className ?? ''}`}
 	title={label}
+	glyph={icon && { icon, tone: 'neutral' }}
 	{trailing}
 	haspopup
-	chevron
 	{invalid}
 	describedby={describedBy}
 	titleId={labelId}

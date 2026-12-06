@@ -12,7 +12,8 @@
 	 * (`onclick`) or a plain block. `action`: the row's own controls at its right end; with `href` the
 	 * title becomes the link, stretched over the row, so the controls can sit above it. `stacked`: the
 	 * status alone on line 2 and the subtitle on line 3. `item={false}`: no own `<li>` (the row sits
-	 * inside a caller's `<li>`); `class` then lands on the row itself.
+	 * inside a caller's `<li>`); `class` then lands on the row itself. A row with `href` or `onclick`
+	 * shows `›` on its own; `readonly` (muted value, no `›`) opts out. One trailing value per row.
 	 */
 	let {
 		title,
@@ -21,7 +22,8 @@
 		glyph,
 		lead,
 		trailing,
-		chevron = false,
+		readonly = false,
+		chevron: showChevron,
 		action,
 		footer,
 		stacked = false,
@@ -50,6 +52,9 @@
 		/** Custom leading mark (e.g. a source logo); replaces the glyph. */
 		lead?: Snippet;
 		trailing?: Snippet;
+		/** A value shown for reading: muted, and no `›` even with `href`/`onclick`. */
+		readonly?: boolean;
+		/** Default: `!readonly && !!(href || onclick)`. Pass `chevron={false}` only for rows whose tap selects instead of navigating, e.g. picker options. */
 		chevron?: boolean;
 		action?: Snippet;
 		footer?: Snippet;
@@ -76,6 +81,7 @@
 		class?: string;
 	} = $props();
 
+	const chevron = $derived(showChevron ?? (!readonly && !!(href || onclick)));
 	const popup = $derived(haspopup ? 'dialog' : undefined);
 	// Spread: the role-supports-aria check can't see these on the implicit link or button role.
 	const aria = $derived({
@@ -86,9 +92,9 @@
 </script>
 
 {#snippet sub()}
-	<span class="meta"
-		>{#if typeof subtitle === 'string'}{subtitle}{:else if subtitle}{@render subtitle()}{/if}</span
-	>
+	<span class="meta">
+		{#if typeof subtitle === 'string'}{subtitle}{:else if subtitle}{@render subtitle()}{/if}
+	</span>
 {/snippet}
 
 {#snippet body()}
@@ -99,26 +105,34 @@
 	{/if}
 	<span class="content">
 		<span class="line">
-			{#if href && action}<span class="title" class:danger id={titleId}
-					><!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass a resolved href --><a
+			{#if href && action}<span class="title" class:danger id={titleId}>
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass a resolved href --><a
 						{href}
 						{onclick}
 						bind:this={ref}
-						class="stretch tap">{title}</a
-					></span
-				>{:else if labelFor}<label
+						class="stretch tap"
+					>
+						{title}
+					</a>
+				</span>{:else if labelFor}<label
 					class="title"
 					class:dimmed
 					class:danger
 					id={titleId}
-					for={labelFor}>{title}</label
-				>{:else}<span class="title" class:dimmed class:danger id={titleId}>{title}</span>{/if}
-			{#if trailing}<span class="trailing" class:dimmed id={trailingId}>{@render trailing()}</span
-				>{/if}
+					for={labelFor}
+				>
+					{title}
+				</label>{:else}<span class="title" class:dimmed class:danger id={titleId}>
+					{title}
+				</span>{/if}
+			{#if trailing}<span class="trailing" class:dimmed class:readonly id={trailingId}>
+					{@render trailing()}
+				</span>{/if}
 		</span>
 		{#if stacked}
-			{#if status}<span class="second"><Status tone={status.tone} label={status.label} /></span
-				>{/if}
+			{#if status}<span class="second">
+					<Status tone={status.tone} label={status.label} />
+				</span>{/if}
 			{#if subtitle}<span class="second">{@render sub()}</span>{/if}
 		{:else if status || subtitle}
 			<span class="second gap">
@@ -137,14 +151,14 @@
 		<div class="row stretched">{@render body()}</div>
 	{:else if href}
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass a resolved href -->
-		<a {href} {onclick} bind:this={ref} class={['row tap', !item && className]} {...aria}
-			>{@render body()}</a
-		>
+		<a {href} {onclick} bind:this={ref} class={['row tap', !item && className]} {...aria}>
+			{@render body()}
+		</a>
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{:else if submit}
-		<button type="submit" bind:this={ref} class={['row tap', !item && className]} {...aria}
-			>{@render body()}</button
-		>
+		<button type="submit" bind:this={ref} class={['row tap', !item && className]} {...aria}>
+			{@render body()}
+		</button>
 	{:else if onclick}
 		<button
 			type="button"
@@ -152,8 +166,10 @@
 			bind:this={ref}
 			class={['row tap', !item && className]}
 			aria-haspopup={popup}
-			{...aria}>{@render body()}</button
+			{...aria}
 		>
+			{@render body()}
+		</button>
 	{:else}
 		<div class={['row', !item && className]}>{@render body()}</div>
 	{/if}
@@ -242,7 +258,7 @@
 		white-space: nowrap;
 		color: var(--text);
 		font-size: inherit;
-		font-weight: 500;
+		font-weight: 400;
 	}
 
 	.trailing {
@@ -251,6 +267,21 @@
 		text-align: end;
 		font-weight: 500;
 		font-variant-numeric: tabular-nums;
+	}
+
+	.trailing.readonly {
+		color: var(--text-muted);
+		font-weight: 400;
+	}
+
+	.trailing.dimmed :global(.amount) {
+		color: var(--text-muted);
+	}
+
+	/* InlineText rows keep the Row height. */
+	.trailing :global(.trigger),
+	.trailing :global(.edit) {
+		min-height: 0;
 	}
 
 	.dimmed {

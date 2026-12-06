@@ -104,7 +104,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				: null;
 		group.items.push({
 			id: i.id,
-			title: importTitle(i),
+			// A suggested row reads as what it will be booked as (the rule's description).
+			title: suggestion !== null ? prefill.description : importTitle(i),
 			amount: i.amount,
 			currency: i.currency,
 			isCredit: i.isCredit,

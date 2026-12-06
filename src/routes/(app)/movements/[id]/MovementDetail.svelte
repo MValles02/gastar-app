@@ -28,7 +28,14 @@
 	 * full /movements/<id> page (the enclosing FormScreen). An account change that needs a Cotización the
 	 * movement lacks stays staged until the rate is entered, then everything saves in one post.
 	 */
-	let { data }: { data: PageData } = $props();
+	let {
+		data,
+		onsaved
+	}: {
+		data: PageData;
+		/** After every save, with the stored movement (the drawer's title is its description). */
+		onsaved?: (movement: PageData['movement']) => void;
+	} = $props();
 
 	type Movement = PageData['movement'];
 	const screen = formScreen();
@@ -45,6 +52,7 @@
 		m = r.movement;
 		rules = r.rules;
 		values = r.values;
+		onsaved?.(r.movement);
 	}
 
 	// Account changes that wait for a Cotización: they are saved together, in one post, once it is entered.
@@ -63,7 +71,7 @@
 	);
 	const glyph = $derived(
 		isTransfer
-			? ({ icon: 'transfer', tone: 'neutral' } as const)
+			? ({ icon: 'transfer', tone: 'transfer' } as const)
 			: { category: { icon: m.categoryIcon, color: m.categoryColor } }
 	);
 
@@ -187,11 +195,11 @@
 <div class="detail" class:drawer>
 	<div class="top">
 		<Glyph size="hero" {...glyph} />
-		<p class="description">{m.description}</p>
 		<div class="amount">
 			<InlineText
 				label={es.ui.amount}
 				inputmode="decimal"
+				amount
 				prefix={CURRENCY_SYMBOL[m.accountCurrency]}
 				value={values.amount}
 				onsave={(next) => commitThenPrompt({ amount: next })}
@@ -200,7 +208,7 @@
 					<Amount
 						cents={m.amount}
 						currency={m.accountCurrency}
-						tone={m.type === 'income' ? 'income' : m.type === 'outcome' ? 'expense' : 'neutral'}
+						tone={m.type === 'income' ? 'income' : m.type === 'outcome' ? 'expense' : 'transfer'}
 					/>
 				{/snippet}
 			</InlineText>
@@ -208,7 +216,7 @@
 	</div>
 
 	<Group>
-		<Row title={es.movements.description}>
+		<Row title={es.movements.description} glyph={{ icon: 'pencil', tone: 'neutral' }}>
 			{#snippet trailing()}
 				<InlineText
 					label={es.movements.description}
@@ -234,6 +242,7 @@
 		<li>
 			<OptionPicker
 				name="accountId"
+				icon="wallet"
 				legend={isTransfer ? es.movements.from : es.ui.account}
 				title={isTransfer ? es.movements.from : es.ui.account}
 				items={accounts}
@@ -249,6 +258,7 @@
 			<li>
 				<OptionPicker
 					name="destinationAccountId"
+					icon="wallet"
 					legend={es.movements.to}
 					title={es.movements.to}
 					items={accounts}
@@ -297,6 +307,7 @@
 			<li>
 				<OptionPicker
 					name="recurringId"
+					icon="repeat"
 					legend={es.movements.pagoFijo[m.type === 'income' ? 'income' : 'outcome']}
 					title={es.movements.pagoFijo[m.type === 'income' ? 'income' : 'outcome']}
 					items={ruleItems}
@@ -312,7 +323,12 @@
 
 	{#if errors.delete}<p class="error" role="alert" in:appear>{errors.delete}</p>{/if}
 	<Group>
-		<Row danger title={es.movements.delete.action} onclick={() => (deleteOpen = true)} />
+		<Row
+			danger
+			glyph={{ icon: 'trash' }}
+			title={es.movements.delete.action}
+			onclick={() => (deleteOpen = true)}
+		/>
 	</Group>
 	<ConfirmDialog
 		bind:open={deleteOpen}
@@ -345,13 +361,6 @@
 		align-items: center;
 		gap: var(--space-1);
 		text-align: center;
-	}
-
-	.description {
-		margin: 0;
-		max-width: 100%;
-		overflow-wrap: anywhere;
-		color: var(--text-muted);
 	}
 
 	.amount {

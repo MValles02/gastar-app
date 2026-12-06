@@ -3,9 +3,9 @@
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 
 	/**
-	 * Pill button or link. `primary` (solid), `outline`, `positive` (the green tint of a suggested
-	 * approve) and `destructive` (a full-width row). `sm` is a row's quick-action pill: 2rem tall with a
-	 * 44px hit area, above the row's stretched link. `class` is for layout only.
+	 * Pill button or link. `primary` (solid) or `outline` (transparent, bordered) or `destructive` (red text, no border). `sm` is a row's
+	 * quick-action pill: 2rem tall with a 44px hit area, above the row's stretched link. `class` is
+	 * for layout only.
 	 */
 	let {
 		variant = 'primary',
@@ -16,7 +16,7 @@
 		children,
 		...rest
 	}: (HTMLAnchorAttributes & HTMLButtonAttributes) & {
-		variant?: 'primary' | 'outline' | 'positive' | 'destructive';
+		variant?: 'primary' | 'outline' | 'destructive';
 		size?: 'md' | 'sm';
 		href?: string;
 		type?: 'button' | 'submit';
@@ -27,14 +27,14 @@
 
 {#if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass a resolved href -->
-	<a {href} class={['btn', className]} data-variant={variant} data-size={size} {...rest}
-		>{@render children()}</a
-	>
+	<a {href} class={['btn', className]} data-variant={variant} data-size={size} {...rest}>
+		{@render children()}
+	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
-	<button {type} class={['btn', className]} data-variant={variant} data-size={size} {...rest}
-		>{@render children()}</button
-	>
+	<button {type} class={['btn', className]} data-variant={variant} data-size={size} {...rest}>
+		{@render children()}
+	</button>
 {/if}
 
 <style>
@@ -70,22 +70,18 @@
 
 	.btn[data-variant='outline'] {
 		border-color: var(--border);
-		background: var(--surface);
+		background: transparent;
 		color: var(--text);
 	}
 
-	.btn[data-variant='positive'] {
-		border-color: transparent;
-		background: color-mix(in oklab, var(--positive) var(--tint-soft), transparent);
-		color: var(--positive);
+	/* Destructive secondary (Eliminar): red text, no border, a tint while pressed. */
+	.btn[data-variant='destructive'] {
+		background: transparent;
+		color: var(--negative);
 	}
 
-	.btn[data-variant='destructive'] {
-		display: flex;
-		width: 100%;
-		border-radius: var(--radius-card);
-		background: var(--surface);
-		color: var(--negative);
+	.btn[data-variant='destructive']:active {
+		background: color-mix(in srgb, var(--negative) 10%, transparent);
 	}
 
 	.btn[data-size='sm'] {
@@ -96,10 +92,6 @@
 		font-size: var(--font-size-xs);
 		font-weight: 500;
 		white-space: nowrap;
-	}
-
-	.btn[data-size='sm'][data-variant='positive'] {
-		font-weight: 600;
 	}
 
 	.btn[data-size='sm']::after {

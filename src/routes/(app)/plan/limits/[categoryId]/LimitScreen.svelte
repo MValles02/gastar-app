@@ -7,10 +7,6 @@
 	let { data, onclose }: { data: PageData; onclose: () => void } = $props();
 </script>
 
-<FormScreen
-	title={es.plan.limits.meterLabel(data.category.name)}
-	{onclose}
-	drawerProps={{ hideTitle: true }}
->
+<FormScreen title={es.plan.limits.meterLabel(data.category.name)} {onclose}>
 	<LimitDetail {data} />
 </FormScreen>

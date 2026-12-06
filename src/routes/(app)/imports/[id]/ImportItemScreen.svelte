@@ -43,6 +43,6 @@
 	</ConfirmDialog>
 {/snippet}
 
-<FormScreen title={t.review.title} {onclose} drawerProps={{ hideTitle: true, action: discard }}>
+<FormScreen title={t.review.title} {onclose} drawerProps={{ start: discard }}>
 	<ImportItemForm {data} ondone={done} />
 </FormScreen>

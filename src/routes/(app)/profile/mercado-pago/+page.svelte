@@ -54,6 +54,7 @@
 				<form method="POST" action="?/account">
 					<OptionPicker
 						name="accountId"
+						icon="wallet"
 						legend={es.profile.mercadoPago.accountLegend}
 						title={es.profile.mercadoPago.accountTitle}
 						items={data.accounts}
@@ -68,8 +69,9 @@
 								<a
 									href={resolve('accounts/new')}
 									onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-									>{es.accounts.create}</a
 								>
+									{es.accounts.create}
+								</a>
 							</p>
 						{/snippet}
 					</OptionPicker>

@@ -156,11 +156,11 @@ test('description, amount, account, category and date each autosave and Deshacer
 	await pickMovementDate(page, '2023-03-28');
 	await expect(saved(page)).toBeVisible();
 	await expect(page.getByRole('dialog').getByRole('button', { name: /^Fecha/ })).toContainText(
-		'28/03/2023'
+		'mar 28 mar 2023'
 	);
 	await undo(page);
 	await expect(page.getByRole('dialog').getByRole('button', { name: /^Fecha/ })).toContainText(
-		'27/03/2023'
+		'lun 27 mar 2023'
 	);
 });
 
@@ -227,7 +227,9 @@ test('a cross-currency Hacia asks for a Cotización and converts at it', async (
 	await rate.fill('1000');
 	await page.keyboard.press('Enter');
 	await expect(saved(page)).toBeVisible();
-	await expect(drawer.locator('p', { hasText: 'En destino' })).toContainText('US$1,00');
+	await expect(drawer.getByRole('listitem').filter({ hasText: 'En destino' })).toContainText(
+		'US$1,00'
+	);
 });
 
 /** Archives an account or category of this test through its own action. */

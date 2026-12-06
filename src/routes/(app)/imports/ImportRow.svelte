@@ -26,7 +26,7 @@
 			currency: Currency;
 			isCredit: boolean;
 			suggestion: string | null;
-			/** The suggestion's category look, a transfer, or null (unknown: amber question mark). */
+			/** The suggestion's category look, a transfer, or null (unknown: neutral question mark). */
 			look: { category: { icon: string | null; color: string | null } } | { transfer: true } | null;
 			/** Where it came from, only when the inbox mixes sources. */
 			source: string | null;
@@ -41,7 +41,7 @@
 		item.look === null
 			? { category: null }
 			: 'transfer' in item.look
-				? { icon: 'transfer', tone: 'neutral' }
+				? { icon: 'transfer', tone: 'transfer' }
 				: { category: item.look.category }
 	);
 	// Where it came from and the cuotas, after the suggestion (or its absence).
@@ -54,7 +54,7 @@
 			.filter(Boolean)
 			.join(' · ')
 	);
-	const tail = $derived(meta && ` · ${meta}`);
+	const sub = $derived([item.suggestion, meta].filter(Boolean).join(' · '));
 
 	async function undo() {
 		const r = await submitAction(`${resolve('imports')}?/undoApprove`, { id: item.id });
@@ -63,9 +63,7 @@
 </script>
 
 {#snippet subtitle()}
-	{#if item.suggestion !== null}{item.suggestion}{:else}<span class="unknown"
-			>{es.imports.inbox.unknown}</span
-		>{/if}{tail}
+	{sub}
 {/snippet}
 
 {#snippet value()}
@@ -114,9 +112,3 @@
 {/snippet}
 
 <Row {href} onclick={open} {glyph} title={item.title} {subtitle} trailing={value} action={side} />
-
-<style>
-	.unknown {
-		color: var(--warning);
-	}
-</style>

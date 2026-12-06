@@ -16,9 +16,9 @@ export type RecurringStatus = 'paid' | 'pending';
 /** What a recurring rule's total counts: its incomes or its outcomes. */
 export type RecurringType = Exclude<MovementType, 'transfer'>;
 
-export const PLAN_STATUS_LABEL: Record<PlanStatus, string> = {
+/** The /plan status pill; "warn" shows none (Co-review 2: the meter colour says it). */
+export const PLAN_STATUS_LABEL: Partial<Record<PlanStatus, string>> = {
 	ok: 'Vas bien',
-	warn: 'Vas rápido',
 	over: 'Te pasaste'
 };
 

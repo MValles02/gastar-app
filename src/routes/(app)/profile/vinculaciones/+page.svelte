@@ -56,7 +56,6 @@
 				lead={mpLogo}
 				title={es.profile.sources.mp}
 				trailing={mpStatus}
-				chevron
 			/>
 		{/if}
 		{#if data.gmail !== undefined}
@@ -65,7 +64,6 @@
 				lead={gmailLogo}
 				title={es.profile.sources.gmail}
 				trailing={gmailStatus}
-				chevron
 			/>
 		{/if}
 		<Row
@@ -73,7 +71,6 @@
 			lead={galiciaLogo}
 			title={es.profile.sources.galicia}
 			trailing={galiciaStatus}
-			chevron
 		/>
 	</Group>
 
@@ -92,9 +89,9 @@
 							errorId="from-error"
 						/>
 					</fieldset>
-					<noscript
-						><Button type="submit" variant="outline">{es.profile.links.saveDate}</Button></noscript
-					>
+					<noscript>
+						<Button type="submit" variant="outline">{es.profile.links.saveDate}</Button>
+					</noscript>
 				</form>
 			</li>
 		</Group>

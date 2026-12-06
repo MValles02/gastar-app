@@ -6,7 +6,7 @@
 	import type { IconName } from '#lib/components/Icon.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import * as Item from '#lib/components/ui/item/index.js';
-	import type { Currency } from '#lib/money.ts';
+	import { balanceTone, type Currency } from '#lib/money.ts';
 	import { archived } from '#lib/movement.ts';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import OptionList from './OptionList.svelte';
@@ -28,6 +28,7 @@
 		name,
 		legend,
 		title,
+		icon,
 		items,
 		value = $bindable(),
 		placeholder,
@@ -41,6 +42,8 @@
 		name: string;
 		legend: string;
 		title: string;
+		/** A neutral glyph at the row's start. */
+		icon?: IconName;
 		items: Item[];
 		value: string;
 		placeholder: string;
@@ -103,7 +106,7 @@
 {#snippet balance(item: Item)}
 	{#if item.balance !== undefined && item.currency}
 		<Item.Actions class="font-semibold tabular-nums">
-			<Amount cents={item.balance} currency={item.currency} />
+			<Amount cents={item.balance} currency={item.currency} tone={balanceTone(item.balance)} />
 		</Item.Actions>
 	{/if}
 {/snippet}
@@ -117,6 +120,7 @@
 			{labelId}
 			label={legend}
 			{title}
+			{icon}
 			value={current}
 			placeholder={!selected}
 			strongPlaceholder
@@ -171,7 +175,7 @@
 	}
 
 	legend {
-		padding: 0;
+		padding: var(--space-row-y) var(--space-row-x) 0;
 		font-size: var(--font-size-sm);
 		color: var(--text-muted);
 	}
@@ -191,27 +195,42 @@
 		padding: 0 var(--space-4) var(--space-3);
 	}
 
+	/* No-JS fallback: the same 56px row as the trigger, option left, radio right. */
 	.pre {
 		position: relative;
+		display: flex;
 		flex-direction: row;
 		align-items: center;
 		gap: var(--space-3);
-		min-height: var(--tap-target);
-		padding: var(--space-2) 0;
+		min-height: var(--size-hero);
+		padding: 0 var(--space-row-x);
 		font-size: var(--font-size-base);
 		color: var(--text);
 		cursor: pointer;
 	}
 
-	.pre:has(input:checked) {
-		outline: 2px solid var(--primary);
-		outline-offset: -2px;
-		border-radius: var(--radius);
+	.pre + .pre {
+		border-top: 1px solid var(--border);
+	}
+
+	.pre::after {
+		content: '';
+		flex: none;
+		width: 1.25rem;
+		height: 1.25rem;
+		border: 2px solid var(--border-strong);
+		border-radius: var(--radius-pill);
+	}
+
+	.pre:has(input:checked)::after {
+		border-color: var(--primary);
+		background: var(--primary);
+		box-shadow: inset 0 0 0 3px var(--card);
 	}
 
 	.pre:has(input:focus-visible) {
 		outline: 2px solid var(--primary);
-		outline-offset: 2px;
+		outline-offset: -2px;
 	}
 
 	.name {

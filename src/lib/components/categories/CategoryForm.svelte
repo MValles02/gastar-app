@@ -20,6 +20,7 @@
 	import FormShell from '#lib/components/forms/FormShell.svelte';
 	import { formScreen } from '#lib/components/forms/form-enhance.ts';
 	import GlyphNameHead from '#lib/components/GlyphNameHead.svelte';
+	import Group from '#lib/components/base/Group.svelte';
 	import Segmented from '#lib/components/base/Segmented.svelte';
 
 	type Values = Partial<Record<'name' | 'color' | 'icon' | 'kind', string | null>>;
@@ -79,15 +80,16 @@
 	cancelHref="/categories"
 	canSave={!!name.trim()}
 >
-	<GlyphNameHead
-		bind:name
-		bind:icon
-		bind:color
-		icons={CATEGORY_ICONS}
-		placeholder={es.categories.placeholder}
-		invalid={!!shown.name}
-		describedby={firstError ? 'category-error' : undefined}
-	/>
+	<Group outlineErrors>
+		<GlyphNameHead
+			bind:name
+			bind:icon
+			bind:color
+			icons={CATEGORY_ICONS}
+			invalid={!!shown.name}
+			describedby={firstError ? 'category-error' : undefined}
+		/>
+	</Group>
 	{#if firstError}<p class="error" id="category-error" role="alert">{firstError}</p>{/if}
 
 	<div class="kind">

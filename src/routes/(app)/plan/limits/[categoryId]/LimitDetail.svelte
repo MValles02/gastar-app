@@ -63,8 +63,7 @@
 <div class="detail">
 	<div class="hero">
 		<Glyph icon={data.category.icon} tone={toneOf(data.category.color)} size="hero" />
-		<p class="name">{data.category.name}</p>
-		<Amount size="hero" as="p" cents={spent} {currency} />
+		<Amount size="hero" as="p" cents={spent} {currency} tone="expense" />
 		<p class="of">{es.plan.limits.of(formatMoney(limit, currency))}</p>
 		<Meter
 			percent={pct}
@@ -78,19 +77,20 @@
 	</div>
 
 	<Group>
-		<Row title={es.plan.limits.limit}>
+		<Row title={es.plan.limits.limit} glyph={{ icon: 'gauge', tone: 'neutral' }}>
 			{#snippet trailing()}
 				<InlineText
 					label={es.plan.limits.amountLabel}
 					inputmode="decimal"
+					amount
 					value={amountText}
 					onsave={save}
 				>
-					{#snippet display()}<Amount cents={limit} {currency} />{/snippet}
+					{#snippet display()}<Amount cents={limit} {currency} tone="expense" />{/snippet}
 				</InlineText>
 			{/snippet}
 		</Row>
-		<Row title={es.ui.category}>
+		<Row readonly title={es.ui.category} glyph={{ icon: 'tag', tone: 'neutral' }}>
 			{#snippet trailing()}
 				<span class="cat">
 					<Glyph icon={data.category.icon} tone={toneOf(data.category.color)} size="chip" />
@@ -100,19 +100,30 @@
 		</Row>
 		{#if data.suggested > 0 && data.suggested !== limit}
 			<Row
-				title={es.plan.limits.useAverage(formatMoney(data.suggested, currency))}
+				title={es.plan.limits.average}
+				glyph={{ icon: 'chart', tone: 'neutral' }}
+				chevron={false}
 				onclick={async () => {
 					const err = await save(formatAmountInput(data.suggested, currency));
 					if (err) error = err;
 				}}
-			/>
+			>
+				{#snippet trailing()}<span class="avg">
+						{formatMoney(data.suggested, currency)}
+					</span>{/snippet}
+			</Row>
 		{/if}
 	</Group>
 
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 
 	<Group>
-		<Row danger title={es.lifecycle.delete} onclick={() => (deleteOpen = true)} />
+		<Row
+			danger
+			glyph={{ icon: 'trash' }}
+			title={es.lifecycle.delete}
+			onclick={() => (deleteOpen = true)}
+		/>
 	</Group>
 	<ConfirmDialog
 		bind:open={deleteOpen}
@@ -145,13 +156,9 @@
 		align-self: stretch;
 	}
 
-	.name,
 	.of {
 		margin: 0;
 		color: var(--text-muted);
-	}
-
-	.of {
 		font-size: var(--font-size-sm);
 	}
 
@@ -160,6 +167,10 @@
 		align-items: center;
 		gap: var(--space-2);
 		min-width: 0;
+	}
+
+	.avg {
+		color: var(--text-muted);
 	}
 
 	.cat-name {

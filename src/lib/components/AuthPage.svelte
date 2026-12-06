@@ -28,7 +28,7 @@
 <main class="page">
 	{#if back}
 		<div class="top">
-			<CircleButton icon="chevron-left" href={back} label={es.ui.back} />
+			<CircleButton icon="chevron-left" tone="ghost" href={back} label={es.ui.back} />
 		</div>
 	{/if}
 
@@ -106,7 +106,7 @@
 
 	h1 {
 		margin: 0;
-		font-size: var(--font-size-xl);
+		font-size: var(--font-size-title);
 		font-weight: 700;
 		line-height: 1.15;
 		text-wrap: balance;

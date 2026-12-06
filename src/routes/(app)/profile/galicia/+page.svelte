@@ -75,6 +75,7 @@
 				<input type="hidden" name="currency" value="ARS" />
 				<OptionPicker
 					name="accountId"
+					icon="cash"
 					legend={es.accounts.currency.ARS}
 					title={es.profile.galicia.arsTitle}
 					items={data.arsAccounts}
@@ -89,8 +90,9 @@
 							<a
 								href={resolve('accounts/new')}
 								onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-								>{es.accounts.create}</a
 							>
+								{es.accounts.create}
+							</a>
 						</p>
 					{/snippet}
 				</OptionPicker>
@@ -102,6 +104,7 @@
 				<input type="hidden" name="currency" value="USD" />
 				<OptionPicker
 					name="accountId"
+					icon="dollar"
 					legend={es.accounts.currency.USD}
 					title={es.profile.galicia.usdTitle}
 					items={data.usdAccounts}
@@ -116,8 +119,9 @@
 							<a
 								href={resolve('accounts/new')}
 								onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-								>{es.accounts.create}</a
 							>
+								{es.accounts.create}
+							</a>
 						</p>
 					{/snippet}
 				</OptionPicker>

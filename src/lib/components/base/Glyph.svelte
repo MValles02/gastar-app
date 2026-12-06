@@ -8,7 +8,7 @@
 	export type GlyphSpec =
 		| { category: Look | null; account?: never; icon?: never; tone?: never }
 		| { account: Look; category?: never; icon?: never; tone?: never }
-		| { icon: IconName; tone?: Tone; category?: never; account?: never };
+		| { icon: IconName; tone?: Tone | 'transfer'; category?: never; account?: never };
 
 	export type GlyphProps = GlyphSpec & { size?: 'chip' | 'lead' | 'hero' };
 </script>
@@ -21,19 +21,19 @@
 	/** The round tinted badge of a category, an account or an action. Decorative: the row's text names it. */
 	let { category, account, icon, tone = 'neutral', size = 'lead' }: GlyphProps = $props();
 
-	// A category with no look at all is unknown: amber question mark, never an initial.
+	// A category with no look at all is unknown: neutral question mark, never an initial.
 	const look = $derived.by(() => {
 		if (account) return { name: accountLook(account).icon, tone: toneOf(account.color) };
-		if (category === null) return { name: null, tone: 'amber' as const };
+		if (category === null) return { name: null, tone: 'muted' as const };
 		if (category) return { name: categoryLook(category).icon, tone: toneOf(category.color) };
 		return { name: icon ?? null, tone };
 	});
 </script>
 
 <span class="glyph" data-size={size} data-tone={look.tone} aria-hidden="true">
-	{#if look.name}<Icon name={look.name} size="sm" />{:else}<span class="mark"
-			>{es.ui.unknownCategory}</span
-		>{/if}
+	{#if look.name}<Icon name={look.name} size="sm" />{:else}<span class="mark">
+			{es.ui.unknownCategory}
+		</span>{/if}
 </span>
 
 <style>

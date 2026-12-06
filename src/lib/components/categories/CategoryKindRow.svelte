@@ -28,7 +28,10 @@
 		...k,
 		hint: KIND_HINT[k.value]
 	}));
-	const kindLabel = $derived(KINDS.find((k) => k.value === kind)?.label);
+	// The row shows the singular ("Gasto"); the sheet lists the plural options.
+	const kindLabel = $derived(
+		kind === '' ? es.categories.kind.both : es.movements.types[kind as 'outcome' | 'income']
+	);
 
 	let open = $state(false);
 	let error = $state('');
@@ -36,7 +39,14 @@
 
 {#snippet trailing()}{kindLabel}{/snippet}
 
-<Row title={es.ui.type} onclick={() => (open = true)} haspopup chevron {error} {trailing} />
+<Row
+	title={es.ui.type}
+	glyph={{ icon: 'arrow-down-up', tone: 'neutral' }}
+	onclick={() => (open = true)}
+	haspopup
+	{error}
+	{trailing}
+/>
 
 <Sheet title={es.categories.kind.title} bind:open>
 	<OptionList

@@ -16,7 +16,6 @@
 	{data}
 	tagline={es.profile.gmail.tagline}
 	detail={data.connection?.email}
-	connectNote={es.profile.gmail.unverified}
 	disconnectNote={es.profile.gmail.disconnectNote}
 >
 	{#if data.cards.length > 0}
@@ -27,13 +26,12 @@
 					glyph={{ icon: 'card', tone: 'neutral' }}
 					title={es.imports.inbox.cardTitle(cardNetworkName(c.network), c.last4)}
 					trailing={kind}
-					chevron
 				/>
-				{#snippet kind()}<span class="kind"
-						>{c.type === 'debit'
+				{#snippet kind()}<span class="kind">
+						{c.type === 'debit'
 							? es.profile.gmail.cardKind.debit
-							: es.profile.gmail.cardKind.credit}</span
-					>{/snippet}
+							: es.profile.gmail.cardKind.credit}
+					</span>{/snippet}
 			{/each}
 		</Group>
 	{/if}

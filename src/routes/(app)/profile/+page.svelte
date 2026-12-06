@@ -80,20 +80,17 @@
 				glyph={{ icon: 'accounts', tone: 'neutral' }}
 				title={es.accounts.title}
 				trailing={accountsCount}
-				chevron
 			/>
 			<Row
 				href={resolve('categories')}
 				glyph={{ icon: 'categories', tone: 'neutral' }}
 				title={es.categories.title}
 				trailing={categoriesCount}
-				chevron
 			/>
 			<Row
 				href={resolve('profile/vinculaciones')}
 				glyph={{ icon: 'link', tone: 'neutral' }}
 				title={es.profile.links.title}
-				chevron
 			/>
 		</Group>
 	</section>
@@ -101,12 +98,16 @@
 	<section aria-labelledby="profile-account">
 		<SectionLabel id="profile-account" text={es.profile.sections.account} />
 		<Group>
-			<Row glyph={{ icon: 'profile', tone: 'neutral' }} title={es.ui.name} trailing={nameValue} />
+			<Row
+				glyph={{ icon: 'profile', tone: 'neutral' }}
+				title={es.ui.name}
+				trailing={nameValue}
+				chevron
+			/>
 			<Row
 				href={resolve('profile/password')}
 				glyph={{ icon: 'lock', tone: 'neutral' }}
 				title={data.hasPassword ? es.profile.password.row : es.profile.password.createRow}
-				chevron
 				onclick={(e: MouseEvent) => openShallow(e, resolve('profile/password'), 'password')}
 			/>
 		</Group>

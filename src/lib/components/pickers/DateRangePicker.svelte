@@ -4,7 +4,7 @@
 	import * as Item from '#lib/components/ui/item/index.js';
 	import { RangeCalendar } from '#lib/components/ui/range-calendar/index.js';
 	import { thisMonth, toCalendarDate } from '#lib/dates.ts';
-	import { APP_TZ, formatDay } from '#lib/locale.ts';
+	import { APP_TZ, shortDay } from '#lib/locale.ts';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { es } from '#lib/copy/es.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -57,6 +57,8 @@
 				})?.label
 			: undefined
 	);
+	const now = new Date();
+	const formatDay = (ymd: string) => shortDay(ymd, now);
 	const summary = $derived(
 		presetLabel
 			? presetLabel

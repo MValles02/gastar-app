@@ -5,12 +5,11 @@
 	import type { PageData } from './$types';
 
 	let { data, onclose }: { data: PageData; onclose: () => void } = $props();
+
+	// The title follows a saved description at once; a reload brings the stored one back in.
+	let title = $derived(data.movement.description);
 </script>
 
-<FormScreen
-	title={es.movements.detailTitle}
-	{onclose}
-	drawerProps={{ title: data.movement.description, hideTitle: true, bare: true }}
->
-	<MovementDetail {data} />
+<FormScreen title={es.movements.detailTitle} {onclose} drawerProps={{ title, bare: true }}>
+	<MovementDetail {data} onsaved={(m) => (title = m.description)} />
 </FormScreen>

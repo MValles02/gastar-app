@@ -4,7 +4,7 @@
 	import Amount from '#lib/components/base/Amount.svelte';
 	import Row from '#lib/components/base/Row.svelte';
 	import { es } from '#lib/copy/es.ts';
-	import { PLAN_CURRENCY, type RecurringStatus } from '#lib/plan.ts';
+	import type { RecurringStatus } from '#lib/plan.ts';
 	import { withWizard } from '#lib/plan-wizard.ts';
 	import type { CategoryIconKey, SwatchKey } from '#lib/appearance.ts';
 	import type { Currency } from '#lib/money.ts';
@@ -15,8 +15,6 @@
 		description: string;
 		amount: number;
 		currency: Currency;
-		/** Amount in plan pesos for a USD rule; null for an ARS rule or when there is no rate. */
-		converted: number | null;
 		accountName: string;
 		day: number;
 		categoryIcon: CategoryIconKey | null;
@@ -41,18 +39,10 @@
 			tone={r.type === 'income' ? 'income' : 'expense'}
 		/>
 	{/if}
-	{#if r.currency === 'USD'}
-		<span class="approx">
-			{#if r.converted === null}{es.plan.recurring.noRate}{:else}≈ <Amount
-					cents={r.converted}
-					currency={PLAN_CURRENCY}
-				/>{/if}
-		</span>
-	{/if}
 {/snippet}
 
 {#snippet paid()}
-	<span class="paid" data-tone="income">{r.label}</span>
+	<span class="paid" data-tone="muted">{r.label}</span>
 {/snippet}
 
 <Row
@@ -72,12 +62,5 @@
 <style>
 	.paid {
 		color: var(--tone);
-	}
-
-	.approx {
-		margin-left: var(--space-2);
-		font-size: var(--font-size-sm);
-		font-weight: 400;
-		color: var(--text-muted);
 	}
 </style>

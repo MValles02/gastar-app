@@ -7,10 +7,6 @@
 	let { data, onclose }: { data: PageData; onclose: () => void } = $props();
 </script>
 
-<FormScreen
-	title={es.plan.title}
-	{onclose}
-	drawerProps={{ title: data.description, hideTitle: true }}
->
+<FormScreen title={es.plan.title} {onclose} drawerProps={{ title: data.description }}>
 	<RuleDetail {data} />
 </FormScreen>

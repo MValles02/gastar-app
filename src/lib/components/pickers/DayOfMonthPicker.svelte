@@ -30,6 +30,7 @@
 	<Picker
 		{labelId}
 		label={es.ui.dayOfMonth.label}
+		icon="calendar"
 		value={value || es.ui.dayOfMonth.pick}
 		placeholder={!value}
 		strongPlaceholder
@@ -43,11 +44,12 @@
 						variant={d === value ? 'default' : 'ghost'}
 						class="h-10 rounded-full px-0 text-base {d === value ? 'font-semibold' : 'font-normal'}"
 						aria-pressed={d === value}
-						onclick={() => pick(() => (value = d))}>{d}</Button
+						onclick={() => pick(() => (value = d))}
 					>
+						{d}
+					</Button>
 				{/each}
 			</div>
-			<p class="hint">{es.ui.dayOfMonth.hint}</p>
 		{/snippet}
 	</Picker>
 	<input type="hidden" name="dayOfMonth" {value} />
@@ -97,13 +99,6 @@
 		display: grid;
 		grid-template-columns: repeat(7, 1fr);
 		gap: 4px;
-	}
-
-	.hint {
-		margin: var(--space-3) 0 0;
-		color: var(--text-muted);
-		font-size: 13px;
-		text-align: left;
 	}
 
 	.error {

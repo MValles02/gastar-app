@@ -11,7 +11,6 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import FormActions from '#lib/components/FormActions.svelte';
-	import ActionLink from '#lib/components/ActionLink.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import Toggle from '#lib/components/base/Toggle.svelte';
 	import { openShallow } from '#lib/open-shallow.ts';
@@ -53,22 +52,6 @@
 	<h1 class="question">{WIZARD_TITLES[data.step - 1]}</h1>
 {/snippet}
 
-{#snippet add(href: string, key: 'newRule' | 'newLimit')}
-	<ActionLink
-		{href}
-		label={es.plan.setup.add}
-		onclick={(e) => openShallow(e, resolve(href as ''), key)}
-	/>
-{/snippet}
-
-{#snippet addRule()}
-	{@render add(newRule(data.step === wizardStep('income') ? 'income' : 'outcome'), 'newRule')}
-{/snippet}
-
-{#snippet addLimit()}
-	{@render add(withWizard('/plan/limits/new', wizardStep('limits')), 'newLimit')}
-{/snippet}
-
 <div class="wizard root">
 	<ol class="steps" aria-label={es.plan.setup.steps}>
 		{#each WIZARD_TITLES as label, i (label)}
@@ -85,12 +68,17 @@
 
 	{#if data.step === 1 || data.step === 2}
 		{@const income = data.step === 1}
+		{@const ruleHref = newRule(income ? 'income' : 'outcome')}
 		{@render question()}
 		<section class="group">
 			<SectionLabel
 				as="h3"
 				text={income ? es.plan.recurring.incomeTitle : es.plan.recurring.outcomeTitle}
-				aside={addRule}
+				action={{
+					href: resolve(ruleHref as ''),
+					label: income ? es.plan.recurring.newIncome : es.plan.recurring.newOutcome,
+					onclick: (e) => openShallow(e, resolve(ruleHref as ''), 'newRule')
+				}}
 			/>
 			<Group>
 				{#each data.active as r (r.id)}
@@ -160,13 +148,22 @@
 		</form>
 	{:else if data.step === 4}
 		{@render question()}
+		{@const limitHref = withWizard('/plan/limits/new', wizardStep('limits'))}
 		{#if data.canSuggest}
 			<form method="POST" action="?/suggested" use:enhance class="suggest">
 				<Button type="submit" variant="outline" class="w-full">{es.plan.setup.useSuggested}</Button>
 			</form>
 		{/if}
 		<section class="group">
-			<SectionLabel as="h3" text={es.plan.limits.title} aside={addLimit} />
+			<SectionLabel
+				as="h3"
+				text={es.plan.limits.title}
+				action={{
+					href: resolve(limitHref as ''),
+					label: es.plan.limits.new,
+					onclick: (e) => openShallow(e, resolve(limitHref as ''), 'newLimit')
+				}}
+			/>
 			<LimitList limits={data.limits} wizard={wizardStep('limits')} />
 		</section>
 		{@render bar(es.plan.setup.next, setupStepHref(wizardStep('summary')))}
@@ -196,7 +193,7 @@
 				{#each s.limits as l (l.categoryId)}
 					<div class="kv">
 						<dt>{es.plan.setup.limitOf(l.name)}</dt>
-						<dd><Amount cents={l.amount} currency={l.currency} /></dd>
+						<dd><Amount cents={l.amount} currency={l.currency} tone="expense" /></dd>
 					</div>
 				{:else}
 					<div class="kv">

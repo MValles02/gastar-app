@@ -84,7 +84,6 @@
 	{#if option === 'other'}
 		<div class="other form">
 			<Field
-				layout="row"
 				id="savings-value"
 				name={SAVINGS_FIELDS.value}
 				label={es.plan.savings.title}

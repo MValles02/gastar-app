@@ -54,7 +54,7 @@ pnpm user:create   # node scripts/create-user.js (loads .env if present)
 
 ## Before declaring work complete
 
-Run the checks `.github/workflows/ci.yml` runs (CI also runs `pnpm install --frozen-lockfile` first; agents do not install dependencies):
+Run the checks `.github/workflows/ci.yml` runs (CI runs `pnpm install --frozen-lockfile` first; run it too when dependencies are missing):
 
 ```sh
 pnpm lint

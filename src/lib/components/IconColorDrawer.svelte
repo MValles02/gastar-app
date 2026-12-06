@@ -93,8 +93,9 @@
 		</RadioGroup.Root>
 
 		<div class="actions">
-			<Button variant="outline" class="action" onclick={() => (open = false)}>{es.ui.cancel}</Button
-			>
+			<Button variant="outline" class="action" onclick={() => (open = false)}>
+				{es.ui.cancel}
+			</Button>
 			<Button class="action" onclick={done}>{es.ui.done}</Button>
 		</div>
 	</div>

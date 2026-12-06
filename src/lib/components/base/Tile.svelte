@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { setContext, type Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 
@@ -36,6 +36,9 @@
 		children?: Snippet;
 	} = $props();
 
+	// Tells SectionLabel it is a card eyebrow (no gap, no indent).
+	setContext(Symbol.for('card'), true);
+
 	const captionId = $props.id();
 	const row = $derived(!!lead || indicator === 'chevron');
 </script>
@@ -71,9 +74,9 @@
 	{#if row}
 		{#if lead}<span class="lead">{@render lead()}</span>{/if}
 		<div class="stack">{@render inner()}</div>
-		{#if indicator === 'chevron'}<span class="indicator"
-				><Icon name="chevron-right" size="sm" /></span
-			>{/if}
+		{#if indicator === 'chevron'}<span class="indicator">
+				<Icon name="chevron-right" size="sm" />
+			</span>{/if}
 	{:else}
 		{@render inner()}
 	{/if}
@@ -145,7 +148,7 @@
 
 	.tile > :global(.amount[data-size='hero']) {
 		align-self: stretch;
-		text-align: center;
+		text-align: start;
 	}
 
 	.caption {

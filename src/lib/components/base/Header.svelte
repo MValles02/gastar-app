@@ -11,11 +11,11 @@
 
 	/**
 	 * Sticky top bar. Home (no `back`, no `close`; the 4 tab pages): [eyebrow + title] [avisos]
-	 * [profile], the eyebrow defaulting to today's date. Page with `back`: a round chevron on its own
-	 * row above the full-size title (and `action`). Page with `close`: round X + one-line title; `close`
+	 * [profile], the eyebrow defaulting to today's date. Page with `back`: a round ghost chevron
+	 * inline before a one-line 15px title (and `action`). Page with `close`: round X + one-line title; `close`
 	 * wins over `back`. `variant="home"` (Inicio): [profile] [greeting `title`, date under it] [avisos
 	 * with a dot, no count]. `variant="tab"` (Movimientos): [title] [avisos with a dot, no count], no
-	 * avatar. `back={{ previous: true }}`: the chevron goes to the previous stack entry, else to Inicio. Sheet: [start] [centred heading] [end] (`heading` replaces the default h2).
+	 * avatar. `back={{ previous: true }}`: the chevron goes to the previous stack entry, else to Inicio. Sheet: [start] [centred one-line heading] [end], X always top-right (`heading` replaces the default h2).
 	 */
 	let {
 		variant = 'page',
@@ -61,6 +61,7 @@
 	// From the (app) layout load; missing only if that load failed (error page).
 	const header = $derived(page.data.header);
 	const alertCount = $derived(page.data.alertCount ?? 0);
+	const alertTone = $derived(page.data.alertTone);
 	const kicker = $derived(eyebrow ?? header?.date);
 	const barTone = $derived(tone === 'primary' ? 'on-primary' : 'surface');
 </script>
@@ -72,7 +73,13 @@
 		aria-current={page.url.pathname === '/profile' ? 'page' : undefined}
 		aria-label={es.ui.profile}
 	>
-		<Avatar.Root class="size-full"><Avatar.Fallback>{initials}</Avatar.Fallback></Avatar.Root>
+		<Avatar.Root class="size-full">
+			<Avatar.Fallback
+				class={inicio ? 'bg-primary text-primary-foreground font-semibold' : undefined}
+			>
+				{initials}
+			</Avatar.Fallback>
+		</Avatar.Root>
 	</a>
 {/snippet}
 
@@ -87,12 +94,7 @@
 		</div>
 	</header>
 {:else}
-	<header
-		bind:this={ref}
-		class="top-bar"
-		class:stacked={back && !close}
-		class:primary={tone === 'primary'}
-	>
+	<header bind:this={ref} class="top-bar" class:primary={tone === 'primary'}>
 		{#if inicio && header}{@render avatar(header.initials)}{/if}
 		{#if close}
 			<CircleButton
@@ -104,35 +106,33 @@
 				onclick={upOnClick(close.href)}
 			/>
 		{:else if back}
-			<div class="back-row">
-				{#if 'previous' in back}
-					<CircleButton
-						icon="chevron-left"
-						tone="ghost"
-						href={resolve('')}
-						label={es.ui.back}
-						data-edge-back
-						onclick={backPrevious}
-					/>
-				{:else}
-					<CircleButton
-						icon="chevron-left"
-						tone="ghost"
-						href={back.href}
-						label={back.label}
-						data-edge-back
-						onclick={upOnClick(back.href)}
-					/>
-				{/if}
-			</div>
+			{#if 'previous' in back}
+				<CircleButton
+					icon="chevron-left"
+					tone="ghost"
+					href={resolve('')}
+					label={es.ui.back}
+					data-edge-back
+					onclick={backPrevious}
+				/>
+			{:else}
+				<CircleButton
+					icon="chevron-left"
+					tone="ghost"
+					href={back.href}
+					label={back.label}
+					data-edge-back
+					onclick={upOnClick(back.href)}
+				/>
+			{/if}
 		{/if}
 		<div class="titles">
 			{#if inicio}
-				<h1>{title}</h1>
+				<h1 class="greeting">{title}</h1>
 				{#if kicker}<p class="eyebrow">{kicker}</p>{/if}
 			{:else}
 				{#if kicker && home && !tab}<p class="eyebrow">{kicker}</p>{/if}
-				<h1 class:compact={!!close}>{title}</h1>
+				<h1 class:compact={!!close || !!back}>{title}</h1>
 			{/if}
 		</div>
 		{#if action && !home}{@render action()}{/if}
@@ -148,6 +148,7 @@
 						: alertCount
 					: undefined}
 				dot={quiet && alertCount > 0}
+				alert={alertCount > 0 ? alertTone : null}
 				aria-current={page.url.pathname === '/notifications' ? 'page' : undefined}
 			/>
 			{#if !quiet}{@render avatar(header.initials)}{/if}
@@ -182,7 +183,8 @@
 
 	.top-bar.sheet {
 		display: grid;
-		grid-template-columns: 1fr auto 1fr;
+		grid-template-columns: var(--size-control) minmax(0, 1fr) var(--size-control);
+		align-items: center;
 		margin: 0;
 		padding: var(--space-3) var(--space-4);
 		background: transparent;
@@ -196,6 +198,9 @@
 		font-size: var(--font-size-base);
 		font-weight: 600;
 		text-align: center;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.sheet .end {
@@ -236,13 +241,13 @@
 		color: var(--on-primary);
 	}
 
-	.top-bar.stacked {
-		row-gap: var(--space-1);
-		padding-top: calc(var(--space-3) + env(safe-area-inset-top));
-	}
-
-	.back-row {
-		flex: 0 0 100%;
+	/* Inicio greeting: body size, bold, over the date. */
+	h1.greeting {
+		font-family: var(--font-body);
+		font-size: var(--font-size-base);
+		font-weight: 700;
+		letter-spacing: normal;
+		line-height: 1.3;
 	}
 
 	h1.compact {

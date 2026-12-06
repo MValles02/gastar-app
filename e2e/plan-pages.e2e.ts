@@ -81,7 +81,7 @@ const available = (page: Page) =>
 
 test('the wizard saves the income, savings and limits its summary shows', async ({ page }) => {
 	await gotoHydrated(page, '/plan/setup');
-	await page.getByRole('link', { name: '+ Agregar' }).click();
+	await page.getByRole('link', { name: 'Nuevo ingreso fijo' }).click();
 	const drawer = page.getByRole('dialog', { name: 'Nuevo ingreso fijo' });
 	await expect(drawer).toBeVisible();
 	await drawer.locator('input[name="description"]').fill('Sueldo e2e');
@@ -98,7 +98,7 @@ test('the wizard saves the income, savings and limits its summary shows', async 
 	await expect(page).toHaveURL(/\/plan\/setup\?step=4$/);
 	await page.getByRole('button', { name: 'Usar sugeridos' }).click();
 	await expect(page.getByRole('link', { name: /Comida e2e/ })).toBeVisible();
-	await page.getByRole('link', { name: '+ Agregar' }).click();
+	await page.getByRole('link', { name: 'Nuevo límite' }).click();
 	const limitDrawer = page.getByRole('dialog', { name: 'Nuevo límite' });
 	await pick(page, 'Categoría', 'Gym e2e');
 	await limitDrawer.locator('input[name="amount"]').fill('5.000');

@@ -7,10 +7,10 @@
 	import { openShallow } from '#lib/open-shallow.ts';
 	import CategoryKindRow from '#lib/components/categories/CategoryKindRow.svelte';
 	import DetailLifecycle from '#lib/components/DetailLifecycle.svelte';
+	import MonthNav from '#lib/components/MonthNav.svelte';
 	import IconColorDrawer from '#lib/components/IconColorDrawer.svelte';
 	import InlineText from '#lib/components/InlineText.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
-	import CircleButton from '#lib/components/base/CircleButton.svelte';
 	import Glyph from '#lib/components/base/Glyph.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
@@ -56,7 +56,6 @@
 <div class="detail">
 	<section class="hero" class:archived={c.archived} aria-label={es.categories.hero.label}>
 		<Glyph icon={toCategoryIconKey(c.icon) ?? 'categories'} tone={toneOf(c.color)} size="hero" />
-		<p class="name">{c.name}</p>
 		{#if data.nets.length === 0}
 			<p class="name">{es.categories.hero.empty}</p>
 		{:else}
@@ -66,35 +65,28 @@
 					as="p"
 					cents={-n.net}
 					currency={n.currency}
-					tone={signTone(-n.net)}
+					tone={c.kind === 'income'
+						? 'income'
+						: c.kind === 'outcome'
+							? 'expense'
+							: signTone(-n.net)}
 				/>
 			{/each}
 		{/if}
 	</section>
 
 	<!-- Without JS the arrows are plain links to the page's own month. -->
-	<div class="months">
-		<CircleButton
-			icon="chevron-left"
-			label={es.ui.prevMonth}
-			href={monthHref(data.nav.prev)}
-			onclick={(e) => openShallow(e, monthHref(data.nav.prev), 'category', { replace: true })}
+	<div class="month-nav">
+		<MonthNav
+			label={data.nav.label}
+			prevHref={monthHref(data.nav.prev)}
+			nextHref={data.nav.isCurrent ? null : monthHref(data.nav.next)}
+			onnavigate={(e, href) => openShallow(e, href, 'category', { replace: true })}
 		/>
-		<span class="month">{data.nav.label}</span>
-		{#if data.nav.isCurrent}
-			<CircleButton icon="chevron-right" label={es.ui.nextMonth} disabled />
-		{:else}
-			<CircleButton
-				icon="chevron-right"
-				label={es.ui.nextMonth}
-				href={monthHref(data.nav.next)}
-				onclick={(e) => openShallow(e, monthHref(data.nav.next), 'category', { replace: true })}
-			/>
-		{/if}
 	</div>
 
 	<Group>
-		<Row title={es.ui.name}>
+		<Row title={es.ui.name} glyph={{ icon: 'pencil', tone: 'neutral' }}>
 			{#snippet trailing()}
 				<InlineText
 					label={es.ui.name}
@@ -109,9 +101,9 @@
 		</Row>
 		<Row
 			title={es.ui.iconColor.title}
+			glyph={{ icon: 'palette', tone: 'neutral' }}
 			onclick={() => (iconOpen = true)}
 			haspopup
-			chevron
 			error={iconError}
 		>
 			{#snippet trailing()}<Glyph
@@ -179,17 +171,8 @@
 		color: var(--text-muted);
 	}
 
-	.months {
+	.month-nav {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-		padding: var(--space-1);
-		background: var(--surface);
-		border-radius: var(--radius-pill);
-	}
-
-	.month {
-		font-weight: 600;
+		justify-content: center;
 	}
 </style>

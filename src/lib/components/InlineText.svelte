@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { groupedAmount } from '#lib/amount-input.ts';
 	import { appear } from '#lib/motion.ts';
 	import { tick, untrack, type Snippet } from 'svelte';
 
@@ -12,6 +13,7 @@
 		value,
 		label,
 		inputmode = 'text',
+		amount = false,
 		prefix,
 		maxlength,
 		open = false,
@@ -28,7 +30,9 @@
 		/** Accessible name: the trigger reads "<label>: <value>", the input "<label>". */
 		label: string;
 		inputmode?: 'text' | 'decimal' | 'numeric';
-		/** Muted text before the input while editing (e.g. "1 USD = $"). */
+		/** Group thousands as the user types (same as `Field`'s `amount`). */
+		amount?: boolean;
+		/** Muted text before the input while editing (e.g. "US$1 = $"). */
 		prefix?: string;
 		maxlength?: number;
 		/** How the value reads when not editing. */
@@ -76,6 +80,7 @@
 				{maxlength}
 				{required}
 				{@attach (n) => n.focus()}
+				{@attach (n) => (amount ? groupedAmount(n) : undefined)}
 				aria-label={label}
 				aria-invalid={invalid ? 'true' : undefined}
 				aria-describedby={invalid}
@@ -127,8 +132,16 @@
 
 	.trigger {
 		min-height: var(--tap-target);
+		position: relative;
 		cursor: text;
 		overflow-wrap: anywhere;
+	}
+
+	/* Keeps the tap area when a parent drops min-height. */
+	.trigger::after {
+		content: '';
+		position: absolute;
+		inset: calc(var(--space-3) * -1) 0;
 	}
 
 	.edit {

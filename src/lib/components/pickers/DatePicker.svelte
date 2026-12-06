@@ -3,7 +3,8 @@
 	import { today } from '@internationalized/date';
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import { calendarFloor, toCalendarDate } from '#lib/dates.ts';
-	import { APP_TZ, formatDay } from '#lib/locale.ts';
+	import { APP_TZ, shortDay } from '#lib/locale.ts';
+	import type { IconName } from '#lib/components/Icon.svelte';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import OptionList from './OptionList.svelte';
 	import Picker, { type Pick } from './Picker.svelte';
@@ -23,7 +24,8 @@
 		errorId,
 		presets = false,
 		onclosed,
-		plain = false
+		plain = false,
+		icon = 'calendar'
 	}: {
 		name: string;
 		label: string;
@@ -39,8 +41,10 @@
 		presets?: boolean;
 		/** Runs once the drawer has finished closing. */
 		onclosed?: () => void;
-		/** With `presets`, the row still reads dd/mm/yyyy (no Hoy/Ayer); the drawer keeps its shortcuts. */
+		/** With `presets`, the row still reads as a plain date (no Hoy/Ayer); the drawer keeps its shortcuts. */
 		plain?: boolean;
+		/** The row's neutral glyph. */
+		icon?: IconName;
 	} = $props();
 
 	const mounted = hydrated();
@@ -51,7 +55,8 @@
 
 	const todayYmd = today(APP_TZ).toString();
 	const yesterdayYmd = today(APP_TZ).subtract({ days: 1 }).toString();
-	const dm = (ymd: string) => `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}`;
+	const now = new Date();
+	const dm = (ymd: string) => shortDay(ymd, now, { weekday: true });
 
 	const selected = $derived(toCalendarDate(value));
 	const minValue = $derived(calendarFloor(min));
@@ -60,12 +65,8 @@
 		!selected
 			? 'Elegir fecha'
 			: !presets || plain
-				? formatDay(value)
-				: value === todayYmd
-					? `Hoy, ${dm(value)}`
-					: value === yesterdayYmd
-						? `Ayer, ${dm(value)}`
-						: formatDay(value)
+				? dm(value)
+				: shortDay(value, now, { weekday: true, relative: true })
 	);
 
 	type Shortcut = { day: string | null; title: string; meta?: string };
@@ -92,6 +93,7 @@
 		<Picker
 			{labelId}
 			{label}
+			{icon}
 			value={text}
 			placeholder={!selected}
 			invalid={!!error}

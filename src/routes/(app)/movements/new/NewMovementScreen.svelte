@@ -24,7 +24,7 @@
 <FormScreen
 	title={es.ui.newMovement}
 	{onclose}
-	drawerProps={{ hideTitle: true, bare: true, initialFocus: 'input[name="amount"]' }}
+	drawerProps={{ bare: true, initialFocus: 'input[name="amount"]' }}
 >
 	<MovementForm
 		initial={data.initial}

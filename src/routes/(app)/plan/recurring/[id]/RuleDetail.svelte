@@ -68,11 +68,11 @@
 <div class="detail">
 	<div class="hero">
 		<Glyph category={{ icon: r.category.icon, color: r.category.color }} size="hero" />
-		<p class="name">{r.description}</p>
 		<div class="amount">
 			<InlineText
 				label={es.ui.amount}
 				inputmode="decimal"
+				amount
 				value={values.amount}
 				onsave={(next) => save('amount', next)}
 			>
@@ -85,14 +85,14 @@
 			<p class="note">{es.plan.recurring.previous(formatMoney(r.previousAmount, currency))}</p>
 		{/if}
 		{#if r.thisMonth}
-			<p class="state" data-tone={r.thisMonth.status === 'paid' ? 'income' : 'muted'}>
+			<p class="state" data-tone="muted">
 				{r.thisMonth.label}
 			</p>
 		{/if}
 	</div>
 
 	<Group>
-		<Row title={es.movements.description}>
+		<Row title={es.movements.description} glyph={{ icon: 'pencil', tone: 'neutral' }}>
 			{#snippet trailing()}
 				<InlineText
 					label={es.movements.description}
@@ -108,6 +108,7 @@
 		<li>
 			<OptionPicker
 				name="accountId"
+				icon="wallet"
 				legend={es.ui.account}
 				title={es.plan.recurring.pickAccount}
 				items={accounts}
@@ -121,6 +122,7 @@
 		<li>
 			<OptionPicker
 				name="categoryId"
+				icon="tag"
 				legend={es.ui.category}
 				title={es.plan.recurring.pickCategory}
 				items={categories}
@@ -138,15 +140,21 @@
 			/>
 		</li>
 		{#if r.endsMonthLabel}
-			<Row title={es.plan.recurring.lastInstallment}
-				>{#snippet trailing()}{r.endsMonthLabel}{/snippet}</Row
+			<Row
+				readonly
+				title={es.plan.recurring.lastInstallment}
+				glyph={{ icon: 'clock', tone: 'neutral' }}
 			>
+				{#snippet trailing()}{r.endsMonthLabel}{/snippet}
+			</Row>
 		{/if}
 	</Group>
 
 	<DetailLifecycle
 		{path}
 		sheet="rule"
+		archiveIcon="pause"
+		unarchiveIcon="play"
 		can={{ canArchive: !r.archived, canUnarchive: r.archived, canDelete: true }}
 		messages={{
 			archive: lifecycle.archive,
@@ -180,13 +188,9 @@
 		text-align: center;
 	}
 
-	.name,
 	.note {
 		margin: 0;
 		color: var(--text-muted);
-	}
-
-	.note {
 		font-size: var(--font-size-sm);
 	}
 

@@ -30,7 +30,7 @@ export const CURRENCY_SYMBOL = { ARS: '$', USD: 'US$' } as const satisfies Recor
 export const isCurrency = (value: unknown): value is Currency =>
 	CURRENCIES.some((c) => c === value);
 
-/** Exchange rates are quoted in this currency ("1 USD = X ARS"). */
+/** Exchange rates are quoted in this currency ("US$1 = $X"). */
 export const RATE_CURRENCY = 'ARS' satisfies Currency;
 
 /** Narrows a stored or posted value to a Currency: 'USD' is USD, anything else the default currency. */
@@ -61,11 +61,14 @@ export function formatMoney(cents: number, currency: Currency): string {
 export const signTone = (cents: number) =>
 	cents > 0 ? 'income' : cents < 0 ? 'expense' : 'neutral';
 
+/** The money tone of a balance: red when negative, neutral otherwise (zero and positive). */
+export const balanceTone = (cents: number) => (cents < 0 ? 'expense' : 'neutral');
+
 /** ARS amounts (and exchange rates, which are in ARS) are whole pesos; USD may have cents. */
 export const isWholeFor = (cents: number, currency: Currency) =>
 	cents % currencyStep(currency) === 0;
 
-/** True for a usable exchange rate: positive and whole pesos (integer hundredths of "1 USD = X ARS"). */
+/** True for a usable exchange rate: positive and whole pesos (integer hundredths of "US$1 = $X"). */
 export const isValidRate = (rate: number | null): rate is number =>
 	rate !== null && rate > 0 && isWholeFor(rate, RATE_CURRENCY);
 
@@ -97,7 +100,7 @@ export function formatAmountInput(cents: number, currency: Currency): string {
 }
 
 /**
- * Converts integer cents between currencies at `rate` (integer hundredths of "1 USD = X ARS"),
+ * Converts integer cents between currencies at `rate` (integer hundredths of "US$1 = $X"),
  * rounding half up (to whole pesos into ARS), BigInt only; half-up holds for amount, rate >= 0
  * (callers guarantee > 0). Null when the result exceeds Number.MAX_SAFE_INTEGER.
  */

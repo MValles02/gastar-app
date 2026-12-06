@@ -24,7 +24,7 @@
 		onsaved?: (location: string) => unknown;
 		/** Bound by a sub-task drawer the parent opens and closes itself (`onclose` sets it false). */
 		open?: boolean;
-		/** Sheet options where they differ from the page (another `title`, `hideTitle`, `bare`). */
+		/** Sheet options where they differ from the page (another `title`, `bare`). */
 		drawerProps?: Partial<Omit<ComponentProps<typeof Sheet>, 'children' | 'open' | 'onclose'>>;
 		children: Snippet;
 	} = $props();

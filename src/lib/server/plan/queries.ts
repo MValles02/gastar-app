@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, lte, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import { db } from '../db';
 import {
 	categories,
@@ -99,6 +99,7 @@ export function monthOutcomesByDay(userId: string, range: Range) {
 	return db
 		.select({
 			currency: financialAccounts.currency,
+			categoryId: movements.categoryId,
 			recurringId: movements.recurringId,
 			day: localDate,
 			amount: sql<number>`coalesce(sum(${movements.amount}), 0)`.mapWith(Number)
@@ -106,7 +107,53 @@ export function monthOutcomesByDay(userId: string, range: Range) {
 		.from(movements)
 		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
 		.where(and(canAccessMovement(userId), eq(movements.type, 'outcome'), inRange(range)))
-		.groupBy(financialAccounts.currency, movements.recurringId, localDate);
+		.groupBy(financialAccounts.currency, movements.categoryId, movements.recurringId, localDate);
+}
+
+/**
+ * Reimbursements: incomes in the range not linked to a recurring rule (those are planned income), per
+ * account currency and category. They offset spending in the same category (`planSpent`).
+ */
+export function monthReimbursements(userId: string, range: Range) {
+	return db
+		.select({
+			currency: financialAccounts.currency,
+			categoryId: movements.categoryId,
+			amount: sql<number>`coalesce(sum(${movements.amount}), 0)`.mapWith(Number)
+		})
+		.from(movements)
+		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
+		.where(
+			and(
+				canAccessMovement(userId),
+				eq(movements.type, 'income'),
+				isNull(movements.recurringId),
+				inRange(range)
+			)
+		)
+		.groupBy(financialAccounts.currency, movements.categoryId);
+}
+
+/** `monthReimbursements` split by local day (YYYY-MM-DD). */
+export function monthReimbursementsByDay(userId: string, range: Range) {
+	return db
+		.select({
+			currency: financialAccounts.currency,
+			categoryId: movements.categoryId,
+			day: localDate,
+			amount: sql<number>`coalesce(sum(${movements.amount}), 0)`.mapWith(Number)
+		})
+		.from(movements)
+		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
+		.where(
+			and(
+				canAccessMovement(userId),
+				eq(movements.type, 'income'),
+				isNull(movements.recurringId),
+				inRange(range)
+			)
+		)
+		.groupBy(financialAccounts.currency, movements.categoryId, localDate);
 }
 
 export class PlanRejected extends Error {}

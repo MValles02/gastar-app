@@ -15,7 +15,7 @@
 	import { CURRENCY_NAME, formatMoney, signTone } from '#lib/money.ts';
 	import { markReplace } from '#lib/nav-stack.svelte.ts';
 	import { openShallow } from '#lib/open-shallow.ts';
-	import { toneOf, type Tone } from '#lib/appearance.ts';
+	import { toneOf } from '#lib/appearance.ts';
 	import MonthBar from './MonthBar.svelte';
 	import type { PageData } from './$types';
 
@@ -26,9 +26,6 @@
 	const money = (c: number) => formatMoney(c, data.currency);
 	// Spending is negated so Amount shows it as an outcome (red); zero stays neutral.
 	const neg = (c: number) => (c === 0 ? 0 : -c);
-	// The category's own swatch, as in the Categorías list (no colour = the badge default); "Otros" is neutral.
-	const sliceTone = (s: { id: string; color: string | null }): Tone =>
-		s.id === 'other' ? 'muted' : toneOf(s.color);
 </script>
 
 <svelte:head>
@@ -55,8 +52,9 @@
 				<Button
 					href={resolve('accounts/new')}
 					onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-					>{es.accounts.create}</Button
 				>
+					{es.accounts.create}
+				</Button>
 			{/snippet}
 		</EmptyState>
 	{:else}
@@ -121,7 +119,7 @@
 					<SectionLabel id="cat-heading" text={es.reports.byCategory} />
 					{#if data.slices.length > 0}
 						<StackedBar
-							segments={data.slices.map((s) => ({ share: s.percent / 100, tone: sliceTone(s) }))}
+							segments={data.slices.map((s) => ({ share: s.percent / 100, tone: toneOf(s.color) }))}
 						/>
 					{/if}
 				{/snippet}
@@ -134,14 +132,10 @@
 						<Amount cents={s.amount} currency={data.currency} tone="expense" />
 					{/snippet}
 					<Row
-						href={s.id === 'other' ? undefined : resolve(`categories/${s.id}?month=${data.nav.ym}`)}
-						glyph={s.id === 'other'
-							? { icon: 'categories', tone: 'neutral' }
-							: { category: { icon: s.icon ?? null, color: s.color } }}
-						onclick={s.id === 'other'
-							? undefined
-							: (e) =>
-									openShallow(e, resolve(`categories/${s.id}?month=${data.nav.ym}`), 'category')}
+						href={resolve(`categories/${s.id}?month=${data.nav.ym}`)}
+						glyph={{ category: { icon: s.icon ?? null, color: s.color } }}
+						onclick={(e) =>
+							openShallow(e, resolve(`categories/${s.id}?month=${data.nav.ym}`), 'category')}
 						title={s.name}
 						trailing={sliceValue}
 					/>
@@ -161,7 +155,6 @@
 
 	.controls {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-2);

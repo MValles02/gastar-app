@@ -10,7 +10,7 @@
 	let detail = $derived({ account: data.account, balance: data.balance });
 </script>
 
-<FormScreen title={detail.account.name} {onclose} drawerProps={{ hideTitle: true }}>
+<FormScreen title={detail.account.name} {onclose}>
 	<AccountDetail
 		{detail}
 		actions={data.actions}

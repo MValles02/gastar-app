@@ -161,7 +161,7 @@ test("a remembered explicit link links next month's item with another descriptio
 	);
 	await openItem(page, 'MOVISTAR DA');
 	await pick(page, 'Categoría', 'Fijos');
-	await pick(page, 'Es el pago fijo', 'Teléfono');
+	await pick(page, es.imports.review.fixedOutcome, 'Teléfono');
 	await page.getByRole('switch', { name: es.imports.review.remember('') }).check();
 	await page.getByRole('button', { name: 'Aprobar', exact: true }).click();
 	await expect(page.getByText('Movimiento aprobado.')).toBeVisible();

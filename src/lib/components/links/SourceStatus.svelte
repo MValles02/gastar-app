@@ -13,9 +13,9 @@
 	} as const;
 </script>
 
-<span class="source-status" data-tone={TONE[state]}
-	><span class="state-dot" aria-hidden="true"></span>{es.profile.links.status[state]}</span
->
+<span class="source-status" data-tone={TONE[state]}>
+	<span class="state-dot" aria-hidden="true"></span>{es.profile.links.status[state]}
+</span>
 
 <style>
 	.source-status {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { setContext, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	/**
@@ -21,6 +21,9 @@
 		head?: Snippet;
 		children: Snippet;
 	} = $props();
+
+	// Tells SectionLabel it is inside a card (no gap, no indent).
+	setContext(Symbol.for('card'), true);
 </script>
 
 {#if head}

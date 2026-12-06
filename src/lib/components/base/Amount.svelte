@@ -3,8 +3,8 @@
 	import { formatMoney, type Currency } from '#lib/money.ts';
 
 	/**
-	 * Amount with the decimals dimmed ("US$1.250" + ",50"). No visible sign: colour carries it
-	 * (`tone` income/expense; neutral inherits the text colour). Zero is always neutral. The sign
+	 * Amount; decimals share its colour. No visible sign: colour carries it
+	 * (`tone` income/expense/transfer; neutral inherits the text colour). Zero is always neutral. The sign
 	 * stays for screen readers. `hero` shrinks only when the amount would overflow its box.
 	 */
 	let {
@@ -16,7 +16,7 @@
 	}: {
 		cents: number;
 		currency: Currency;
-		tone?: 'income' | 'expense' | 'neutral';
+		tone?: 'income' | 'expense' | 'transfer' | 'neutral';
 		size?: 'inline' | 'row' | 'tile' | 'hero';
 		as?: 'span' | 'p' | 'dd';
 	} = $props();
@@ -34,9 +34,11 @@
 </script>
 
 {#snippet parts()}
-	{#if srSign}<span class="visually-hidden">{srSign}</span>{/if}{#if symbol}<span class="sym"
-			>{symbol}</span
-		>{/if}<span class="num">{num.slice(0, cut)}<span class="dec">{num.slice(cut)}</span></span>
+	{#if srSign}<span class="visually-hidden">{srSign}</span>{/if}{#if symbol}<span class="sym">
+			{symbol}
+		</span>{/if}<span class="num">
+		{num.slice(0, cut)}<span class="dec">{num.slice(cut)}</span>
+	</span>
 {/snippet}
 
 <svelte:element
@@ -56,12 +58,6 @@
 
 	.amount:not([data-tone='neutral']) {
 		color: var(--tone);
-	}
-
-	/* Neutral decimals take the muted token (AA on every surface, also inside an already-muted
-	   parent, where an opacity dim fell below 4.5:1); coloured decimals stay full strength. */
-	.amount[data-tone='neutral'] .dec {
-		color: var(--text-muted);
 	}
 
 	.amount[data-size='row'] {

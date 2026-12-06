@@ -261,6 +261,9 @@
 	--bg: light-dark(oklch(0.955 0.02 85), oklch(0.147 0.004 49.25));
 	--surface: light-dark(oklch(0.98 0.012 85), oklch(0.216 0.006 56.043));
 	--surface-raised: light-dark(oklch(0.98 0.012 85), oklch(0.216 0.006 56.043));
+	/* Segmented active option: white-reading in both themes (dark --surface equals the sheet background). */
+	--segmented-active: light-dark(var(--surface), oklch(0.97 0 0));
+	--segmented-active-text: light-dark(var(--text), oklch(0.2 0 0));
 	--muted: light-dark(oklch(0.925 0.022 82), oklch(0.268 0.007 34.298));
 	--text: light-dark(oklch(0.2344 0.0136 72.15), oklch(0.985 0.001 106.423));
 	--text-muted: light-dark(oklch(0.5013 0.0205 72.86), oklch(0.709 0.01 56.259));
@@ -345,8 +348,10 @@
 	--font-size-xs: 0.75rem;
 	--font-size-sm: 0.8125rem;
 	--font-size-base: 0.9375rem;
+	--font-size-value: 1.125rem;
 	--font-size-lg: 1.25rem;
 	--font-size-xl: 1.75rem;
+	--font-size-title: 1.375rem;
 	--font-size-hero: 2.25rem;
 	--font-size-input: 1rem;
 
@@ -436,6 +441,9 @@
 }
 [data-tone='neutral'] {
 	--tone: var(--tone-neutral);
+}
+[data-tone='transfer'] {
+	--tone: var(--transfer);
 }
 [data-tone='muted'] {
 	--tone: var(--text-muted);

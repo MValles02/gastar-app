@@ -5,7 +5,7 @@
 	/**
 	 * Round icon control (--size-control) with an accessible `label`, as a link (`href`) or a button.
 	 * `badge` is a count pill at the top right and `dot` a small `--link` dot there (both hidden from
-	 * assistive technology: put it in `label`). `primary` is filled; `danger` has a `--negative` icon.
+	 * assistive technology: put it in `label`). `size="sm"` is 1.75rem with a 44px hit area. `primary` is filled; `danger` has a `--negative` icon.
 	 * A `disabled` one always renders a disabled `<button>`.
 	 */
 	let {
@@ -14,8 +14,10 @@
 		href,
 		type = 'button',
 		tone = 'surface',
+		size = 'md',
 		badge,
 		dot = false,
+		alert,
 		disabled = false,
 		class: klass,
 		...rest
@@ -25,14 +27,17 @@
 		href?: string;
 		type?: 'button' | 'submit';
 		tone?: 'surface' | 'ghost' | 'on-primary' | 'primary' | 'danger';
+		size?: 'md' | 'sm';
 		badge?: string | number;
 		dot?: boolean;
+		/** Severity colour for the icon, badge and dot: `over` is `--negative`, `warn` is `--warning`. */
+		alert?: 'over' | 'warn' | null;
 		disabled?: boolean;
 	} = $props();
 </script>
 
 {#snippet content()}
-	<Icon name={icon} size="md" />
+	<Icon name={icon} size={size === 'sm' ? 'sm' : 'md'} />
 	{#if badge !== undefined}<span class="badge" aria-hidden="true">{badge}</span>{/if}
 	{#if dot}<span class="dot" aria-hidden="true"></span>{/if}
 {/snippet}
@@ -42,21 +47,41 @@
 		{type}
 		class={['circle', klass]}
 		data-tone={tone}
+		data-size={size}
+		data-alert={alert ?? undefined}
 		aria-label={label}
 		disabled
 		aria-disabled="true"
-		{...rest}>{@render content()}</button
+		{...rest}
 	>
+		{@render content()}
+	</button>
 {:else if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass a resolved href -->
-	<a {href} class={['circle', klass]} data-tone={tone} aria-label={label} {...rest}
-		>{@render content()}</a
+	<a
+		{href}
+		class={['circle', klass]}
+		data-tone={tone}
+		data-size={size}
+		data-alert={alert ?? undefined}
+		aria-label={label}
+		{...rest}
 	>
+		{@render content()}
+	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
-	<button {type} class={['circle', klass]} data-tone={tone} aria-label={label} {...rest}
-		>{@render content()}</button
+	<button
+		{type}
+		class={['circle', klass]}
+		data-tone={tone}
+		data-size={size}
+		data-alert={alert ?? undefined}
+		aria-label={label}
+		{...rest}
 	>
+		{@render content()}
+	</button>
 {/if}
 
 <style>
@@ -76,6 +101,19 @@
 		text-decoration: none;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
+	}
+
+	.circle[data-size='sm'] {
+		width: 1.75rem;
+		height: 1.75rem;
+		min-width: 0;
+		min-height: 0;
+	}
+
+	.circle[data-size='sm']::after {
+		content: '';
+		position: absolute;
+		inset: calc((var(--tap-target) - 1.75rem) / -2);
 	}
 
 	.circle[data-tone='ghost'] {
@@ -138,7 +176,25 @@
 		background: var(--link);
 	}
 
-	.circle[data-tone='on-primary'] .badge {
+	.circle[data-alert='over'] {
+		color: var(--negative);
+	}
+
+	.circle[data-alert='warn'] {
+		color: var(--warning);
+	}
+
+	.circle[data-alert='over'] .dot,
+	.circle[data-alert='over'] .badge {
+		background: var(--negative);
+	}
+
+	.circle[data-alert='warn'] .dot,
+	.circle[data-alert='warn'] .badge {
+		background: var(--warning);
+	}
+
+	.circle[data-tone='on-primary']:not([data-alert]) .badge {
 		background: var(--on-primary);
 		color: var(--primary);
 	}

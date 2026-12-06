@@ -90,7 +90,7 @@ export async function homeView(userId: string, currency: Currency, now: Date) {
 		})),
 		recent: recent.map((r) => {
 			const { occurredAt, ...item } = toRecentItem(r, currency);
-			return { ...item, dateLabel: dayHeading(localDay(occurredAt), localDay(now), true) };
+			return { ...item, dateLabel: dayHeading(localDay(occurredAt), localDay(now)) };
 		})
 	};
 }
