@@ -60,11 +60,11 @@
 		{onsave}
 	>
 		{#snippet display()}
-			<span class:placeholder={rateCents === null}
-				>{rateCents !== null
+			<span class:placeholder={rateCents === null}>
+				{rateCents !== null
 					? `${CURRENCY_SYMBOL.USD}1 = ${formatMoney(rateCents, RATE_CURRENCY)}`
-					: es.movements.enterRate}</span
-			>
+					: es.movements.enterRate}
+			</span>
 			<span class="chev"><Icon name="chevron-right" size="sm" /></span>
 		{/snippet}
 	</InlineText>

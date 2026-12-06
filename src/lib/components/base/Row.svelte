@@ -92,9 +92,9 @@
 </script>
 
 {#snippet sub()}
-	<span class="meta"
-		>{#if typeof subtitle === 'string'}{subtitle}{:else if subtitle}{@render subtitle()}{/if}</span
-	>
+	<span class="meta">
+		{#if typeof subtitle === 'string'}{subtitle}{:else if subtitle}{@render subtitle()}{/if}
+	</span>
 {/snippet}
 
 {#snippet body()}
@@ -105,27 +105,34 @@
 	{/if}
 	<span class="content">
 		<span class="line">
-			{#if href && action}<span class="title" class:danger id={titleId}
-					><!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass a resolved href --><a
+			{#if href && action}<span class="title" class:danger id={titleId}>
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass a resolved href --><a
 						{href}
 						{onclick}
 						bind:this={ref}
-						class="stretch tap">{title}</a
-					></span
-				>{:else if labelFor}<label
+						class="stretch tap"
+					>
+						{title}
+					</a>
+				</span>{:else if labelFor}<label
 					class="title"
 					class:dimmed
 					class:danger
 					id={titleId}
-					for={labelFor}>{title}</label
-				>{:else}<span class="title" class:dimmed class:danger id={titleId}>{title}</span>{/if}
-			{#if trailing}<span class="trailing" class:dimmed class:readonly id={trailingId}
-					>{@render trailing()}</span
-				>{/if}
+					for={labelFor}
+				>
+					{title}
+				</label>{:else}<span class="title" class:dimmed class:danger id={titleId}>
+					{title}
+				</span>{/if}
+			{#if trailing}<span class="trailing" class:dimmed class:readonly id={trailingId}>
+					{@render trailing()}
+				</span>{/if}
 		</span>
 		{#if stacked}
-			{#if status}<span class="second"><Status tone={status.tone} label={status.label} /></span
-				>{/if}
+			{#if status}<span class="second">
+					<Status tone={status.tone} label={status.label} />
+				</span>{/if}
 			{#if subtitle}<span class="second">{@render sub()}</span>{/if}
 		{:else if status || subtitle}
 			<span class="second gap">
@@ -144,14 +151,14 @@
 		<div class="row stretched">{@render body()}</div>
 	{:else if href}
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass a resolved href -->
-		<a {href} {onclick} bind:this={ref} class={['row tap', !item && className]} {...aria}
-			>{@render body()}</a
-		>
+		<a {href} {onclick} bind:this={ref} class={['row tap', !item && className]} {...aria}>
+			{@render body()}
+		</a>
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{:else if submit}
-		<button type="submit" bind:this={ref} class={['row tap', !item && className]} {...aria}
-			>{@render body()}</button
-		>
+		<button type="submit" bind:this={ref} class={['row tap', !item && className]} {...aria}>
+			{@render body()}
+		</button>
 	{:else if onclick}
 		<button
 			type="button"
@@ -159,8 +166,10 @@
 			bind:this={ref}
 			class={['row tap', !item && className]}
 			aria-haspopup={popup}
-			{...aria}>{@render body()}</button
+			{...aria}
 		>
+			{@render body()}
+		</button>
 	{:else}
 		<div class={['row', !item && className]}>{@render body()}</div>
 	{/if}

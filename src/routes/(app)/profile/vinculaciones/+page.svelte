@@ -89,9 +89,9 @@
 							errorId="from-error"
 						/>
 					</fieldset>
-					<noscript
-						><Button type="submit" variant="outline">{es.profile.links.saveDate}</Button></noscript
-					>
+					<noscript>
+						<Button type="submit" variant="outline">{es.profile.links.saveDate}</Button>
+					</noscript>
 				</form>
 			</li>
 		</Group>

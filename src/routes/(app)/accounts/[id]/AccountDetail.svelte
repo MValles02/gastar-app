@@ -106,9 +106,9 @@
 				</InlineText>
 			{/snippet}
 		</Row>
-		<Row readonly title={es.ui.currency} glyph={{ icon: 'dollar', tone: 'neutral' }}
-			>{#snippet trailing()}{es.accounts.currency[a.currency]}{/snippet}</Row
-		>
+		<Row readonly title={es.ui.currency} glyph={{ icon: 'dollar', tone: 'neutral' }}>
+			{#snippet trailing()}{es.accounts.currency[a.currency]}{/snippet}
+		</Row>
 	</Group>
 
 	<IconColorDrawer

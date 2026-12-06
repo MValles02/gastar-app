@@ -77,8 +77,9 @@
 							</Item.Content>
 							{#if on || item.meta}
 								<Item.Actions class="text-muted-foreground text-sm">
-									{#if on}<span class="flex text-foreground"><Icon name="check" size="md" /></span
-										>{/if}
+									{#if on}<span class="flex text-foreground">
+											<Icon name="check" size="md" />
+										</span>{/if}
 									{item.meta ?? ''}
 								</Item.Actions>
 							{/if}

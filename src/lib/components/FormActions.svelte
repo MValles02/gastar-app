@@ -38,8 +38,10 @@
 		href={resolve(cancelHref as '')}
 		onclick={upOnClick(resolve(cancelHref as ''))}
 		variant="outline"
-		class="action">{cancelLabel}</Button
+		class="action"
 	>
+		{cancelLabel}
+	</Button>
 {/snippet}
 
 {#snippet submit()}

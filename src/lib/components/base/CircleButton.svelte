@@ -52,8 +52,10 @@
 		aria-label={label}
 		disabled
 		aria-disabled="true"
-		{...rest}>{@render content()}</button
+		{...rest}
 	>
+		{@render content()}
+	</button>
 {:else if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass a resolved href -->
 	<a
@@ -63,8 +65,10 @@
 		data-size={size}
 		data-alert={alert ?? undefined}
 		aria-label={label}
-		{...rest}>{@render content()}</a
+		{...rest}
 	>
+		{@render content()}
+	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
 	<button
@@ -74,8 +78,10 @@
 		data-size={size}
 		data-alert={alert ?? undefined}
 		aria-label={label}
-		{...rest}>{@render content()}</button
+		{...rest}
 	>
+		{@render content()}
+	</button>
 {/if}
 
 <style>

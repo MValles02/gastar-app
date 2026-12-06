@@ -161,8 +161,9 @@
 							<Button
 								href={resolve('movements/new')}
 								onclick={(e) => openShallow(e, resolve('movements/new'), 'newMovement')}
-								>{es.ui.newMovement}</Button
 							>
+								{es.ui.newMovement}
+							</Button>
 						{/snippet}
 					</EmptyState>
 				{:else}

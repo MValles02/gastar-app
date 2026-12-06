@@ -82,9 +82,9 @@
 			>
 				<AlertDialog.Footer>
 					<AlertDialog.Cancel type="button">{es.ui.cancel}</AlertDialog.Cancel>
-					<AlertDialog.Action type="submit" variant={confirmVariant}
-						>{confirmLabel}</AlertDialog.Action
-					>
+					<AlertDialog.Action type="submit" variant={confirmVariant}>
+						{confirmLabel}
+					</AlertDialog.Action>
 				</AlertDialog.Footer>
 			</form>
 		</AlertDialog.Content>
@@ -96,9 +96,9 @@
 		<p class="title">{title}</p>
 		{#if children}<div class="body">{@render children()}</div>{/if}
 		<form id={formId} method="POST" {action}>
-			<Button type="submit" variant={confirmVariant === 'destructive' ? 'danger' : confirmVariant}
-				>{confirmLabel}</Button
-			>
+			<Button type="submit" variant={confirmVariant === 'destructive' ? 'danger' : confirmVariant}>
+				{confirmLabel}
+			</Button>
 		</form>
 	</details>
 {/if}
