@@ -10,9 +10,9 @@ import { activeCategory } from '../categories/queries';
 import { daysInMonth, localDay, monthRange } from '../month';
 import { ownRule, paidRecurring } from './queries';
 
-import { normalizeDescription } from '#lib/shared/runtime.js';
-
-export { normalizeDescription };
+/** Descriptions match ignoring case, accents and surrounding spaces (rule vs movement). */
+const normalizeDescription = (s: string) =>
+	s.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 
 /**
  * Pure: the amount a rule takes after a new linked charge (null = unchanged). The rule follows the

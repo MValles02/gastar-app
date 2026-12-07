@@ -262,13 +262,6 @@ export const linkId = (link: Locator) =>
 export const pathOf = (link: Locator) =>
 	link.evaluate((a: HTMLAnchorElement) => a.pathname + a.search);
 
-/** First detail link of an entity list, or null when the seed has no rows. */
-export async function firstDetailHref(page: Page, entity: string, query = '') {
-	await page.goto(`/${entity}${query}`);
-	const link = page.locator(`main a[href*="${entity}/"]:not([href$="/new"])`).first();
-	return (await link.count()) ? pathOf(link) : null;
-}
-
 /** `${prefix} ${Date.now()}`, recorded in `created` so the spec's afterEach can delete it. */
 export function unique(created: string[], prefix: string) {
 	const d = `${prefix} ${Date.now()}`;
