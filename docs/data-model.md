@@ -19,7 +19,7 @@ ARS → USD: dest_cents = round_half_up(amount_cents × 100 / rate_hundredths)
 
 ## Naming note
 
-- Better Auth owns its own tables (`user`, `session`, `account`, `verification`) and manages their schema. Password-reset tokens live in `verification`; email-verification links are stateless signed tokens. Migration 0003 marked pre-existing users as verified.
+- Better Auth owns its own tables (`user`, `session`, `account`, `verification`) and manages their schema. Password-reset tokens live in `verification`; email-verification links are stateless signed tokens.
 - Because Better Auth already uses the table name `account`, the finance-domain table is named `financial_accounts` at the DB/schema level. Application code, routes, and UI may still refer to it as "account" — this is a deliberate naming split, not an inconsistency.
 
 ## Tables
@@ -57,7 +57,7 @@ Constraints: currency is immutable once the account has ≥1 movement (app-level
 
 Constraints: `UNIQUE (user_id, name)`.
 
-Icon and colour (categories and accounts) are always set by the app on create and update, from the keys in `src/lib/appearance.ts`, and are `NOT NULL` since redesign phase 9b (migration `0037_icon_color_not_null`). Migration `0035_backfill_icon_color` filled blank (null, empty or whitespace) values: a category looks its normalised name (lowercase, trimmed, accents stripped) up in a catalogue of common names for icon and colour, else icon `tag`; a missing colour is picked deterministically from the id (md5 into the 16 swatches); an account gets icon `dollar` (USD) or `wallet` (ARS) and an id-derived colour. Deploys are start-first, so the release before 0035 could still insert a null icon; `0036_backfill_icon_color_again` re-runs the same rules right before the NOT NULL, and also replaces non-blank values that are not a known key, so every stored value is one the forms accept. `categoryLook()`/`accountLook()` keep their fallbacks.
+Icon and colour (categories and accounts) are always set by the app on create and update, from the keys in `src/lib/appearance.ts`; `categoryLook()`/`accountLook()` fall back for unknown values.
 
 ### `movements`
 
@@ -108,7 +108,7 @@ The `IN (...)` lists of the import tables' checks are built from the constants i
 
 ### `recurring_movements`
 
-Monthly recurring incomes or bills. A movement links to a rule through `movements.recurring_id`; a rule is paid in a month when a linked movement exists in that month. Its currency is its account's currency. Invariant: at most one linked movement per rule per local (Buenos Aires) month, enforced in `linkRuleFor` with the rule rows locked (`FOR UPDATE`), not by a constraint. Amount rule: linking a payment (outcome) sets the rule's `amount` to the movement's amount (ARS rounded half-up to whole pesos) when it differs and the movement's month is not earlier than the rule's latest linked month, storing the old value in `previous_amount`; deleting or unlinking the movement that made the change restores it (`unlinkRevert`, same transaction) when no other linked movement is as recent; income rules never change from a link; a manual amount edit clears `previous_amount`. A one-time backfill in `scripts/migrate.js` links the previous and current month's unlinked movements by the same matching (no amount changes); it runs only in the migration that adds `import_rules.recurring_id`.
+Monthly recurring incomes or bills. A movement links to a rule through `movements.recurring_id`; a rule is paid in a month when a linked movement exists in that month. Its currency is its account's currency. Invariant: at most one linked movement per rule per local (Buenos Aires) month, enforced in `linkRuleFor` with the rule rows locked (`FOR UPDATE`), not by a constraint. Amount rule: linking a payment (outcome) sets the rule's `amount` to the movement's amount (ARS rounded half-up to whole pesos) when it differs and the movement's month is not earlier than the rule's latest linked month, storing the old value in `previous_amount`; deleting or unlinking the movement that made the change restores it (`unlinkRevert`, same transaction) when no other linked movement is as recent; income rules never change from a link; a manual amount edit clears `previous_amount`.
 
 Installment rule: a rule with `ends_month` set is the fixed payment of a Galicia Mastercard purchase in N cuotas (see `import_items`). Its `amount` is the purchase total divided by N (below) and never follows a linked charge (no change, no `previous_amount`); it links only explicitly (the approval and the later statement cuotas pass its id), never by description match, and no month after `ends_month` can link to it. It ends by date at read time: once the current month is after `ends_month` it is not active (see `isRecurringActive`), is listed under "Inactivos" with the reason "Terminado", and is never archived by the app. Rounding: `cuota = floor(total / N)` in minor units, the first cuota `total - (N - 1) * cuota` (it carries the remainder, so the N cuotas add up to the total), and the rule amount is `cuota` rounded to the currency step (ARS half-up to whole pesos, invariant 20; USD exact). The rule never adopts the statement's cuota amount. When the `01/N` statement line is matched to an approved installment item that has a rule, `ends_month` moves to the month of that statement's closing + N - 1 if that is later (statement cuotas are dated at the closing, so a purchase made after a closing has its `N/N` cuota in the month purchase + N). Known side effect: for such a purchase the month right after the purchase has no cuota, so the fixed payment may show as pending that month. Undoing the approval of an installment item is refused (`changed`) while another movement is linked to its rule.
 
@@ -132,7 +132,7 @@ Index: `(user_id)`.
 
 ### `spending_plans`
 
-One plan per user, in ARS: "the plan" is the user's row with `currency = 'ARS'`. Rows with `currency = 'USD'` were legacy (one plan per currency before migration 0018); migration `0019_drop_legacy_usd_plans.sql` deletes them (their limits cascade). New code never reads or writes them. The unique index on currency or the column itself may go in a later release.
+One plan per user, in ARS: "the plan" is the user's row with `currency = 'ARS'`. The `currency` column and its unique index are leftovers from per-currency plans and may be dropped in a later release.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -147,7 +147,7 @@ One plan per user, in ARS: "the plan" is the user's row with `currency = 'ARS'`.
 
 Constraints: `UNIQUE (user_id, currency)`.
 
-The plan has no stored exchange rate: it uses the latest ARS↔USD transfer's rate. The old manual rate column (`exchange_rate`, PL5) was dropped with its CHECK in `0038_drop_plan_exchange_rate.sql` (phase 9c).
+The plan has no stored exchange rate: it uses the latest ARS↔USD transfer's rate.
 
 ### `plan_category_limits`
 
@@ -158,9 +158,9 @@ Optional monthly limit per category.
 | `plan_id` | fk → `spending_plans.id` | ON DELETE CASCADE |
 | `category_id` | fk → `categories.id` | ON DELETE CASCADE |
 | `amount` | bigint, > 0 | minor units, in `currency` |
-| `currency` | enum('ARS','USD'), NOT NULL, default 'ARS' | the limit's own currency; the default keeps inserts from the previous release working |
+| `currency` | enum('ARS','USD'), NOT NULL, default 'ARS' | the limit's own currency |
 
-Constraints: PK `(plan_id, category_id)` (one limit per category). Migration 0018 copies legacy USD-plan limits onto the ARS plan with `currency = 'USD'` (an existing ARS limit on the category wins) and gives a user with only a USD plan an ARS plan (same month and percent, savings 0; fixed USD savings are not carried over).
+Constraints: PK `(plan_id, category_id)` (one limit per category).
 
 ### `import_items`
 

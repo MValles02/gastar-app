@@ -6,11 +6,6 @@ import { APP_TZ, DAY_MS } from '#lib/shared/runtime.js';
 /** The app's one time zone: days, months and "today" are Buenos Aires time. */
 export { APP_TZ };
 
-const PERCENT = new Intl.NumberFormat(LOCALE, { style: 'percent' });
-
-/** 0.125 -> "13 %" style percent text (whole percent, es-AR). */
-export const formatPercent = (ratio: number) => PERCENT.format(ratio);
-
 /** Percent x 100 as plain es-AR text, no "%" and no grouping: 1250 -> "12,5", 1000 -> "10". */
 export const formatPercentInput = (p: number) =>
 	(p / 100).toLocaleString(LOCALE, { maximumFractionDigits: 2, useGrouping: false });

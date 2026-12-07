@@ -16,7 +16,7 @@ Env vars required at runtime:
 | `BETTER_AUTH_SECRET`  | Strong secret, e.g. `openssl rand -base64 32`         |
 | `BETTER_AUTH_URL`     | Public https URL of the app; email links are built from it                           |
 | `ORIGIN`              | Same public https URL (adapter-node CSRF check)       |
-| `ADDRESS_HEADER`      | `CF-Connecting-IP`. MUST be set in Dokploy BEFORE (or with) deploying this release: the app refuses to start in production without it |
+| `ADDRESS_HEADER`      | `CF-Connecting-IP`. The app refuses to start in production without it |
 | `RESEND_API_KEY`      | Resend API key restricted to the sending domain. The app refuses to start in production without it |
 | `EMAIL_FROM`          | Bare sender address on a domain verified in Resend, e.g. `no-reply@yourdomain`. The app refuses to start in production without it |
 | `MP_CLIENT_ID`        | Optional. Mercado Pago application client id. The Mercado Pago link is on only when `MP_CLIENT_ID`, `MP_CLIENT_SECRET` and `MP_TOKEN_KEY` are all set. The application must list `<ORIGIN>/profile/mercado-pago/callback` as a redirect URL |

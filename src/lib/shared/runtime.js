@@ -14,10 +14,3 @@ export const PASSWORD_MIN_LENGTH = 8;
 
 /** Email domain of local demo/E2E users (never real accounts). */
 export const LOCAL_EMAIL_DOMAIN = '@gastar.local';
-
-/**
- * Descriptions match ignoring case, accents and surrounding spaces (rule vs movement).
- * @param {string} s
- */
-export const normalizeDescription = (s) =>
-	s.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');

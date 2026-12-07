@@ -96,8 +96,7 @@ Manual run: `docker exec <dev web container> node scripts/sync-dev-user.js`.
 
 1. In Dokploy, roll back the application to the previous image tag (`sha-<full sha>`).
 2. Because migrations are backward-compatible, the old image keeps working against the current schema, so no database rollback is needed.
-3. Exception: migration 0021 added the `visa_debit` import source (Gmail Visa debit alerts). Rolling back past it requires deleting the `visa_debit` rows of `import_items` first (and, if wanted, the movements they created), because the older release does not know that source.
-4. Only restore a database backup if data itself was corrupted, and treat that as a separate, deliberate operation.
+3. Only restore a database backup if data itself was corrupted, and treat that as a separate, deliberate operation.
 
 ## Promotion checks
 
@@ -107,5 +106,5 @@ Before promoting `develop` to `main`, verify on https://dev.gastar.app:
 - Accounts: create and edit an account; balances are correct.
 - Movements: create income, expense and transfer; category net and the monthly view update.
 - Mercado Pago import, if the change touches it.
-- Google sign-in, if the change touches it: sign in and sign up with Google. The production `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` stay UNSET until phase 2 (accounts without a password) is merged; only dev sets them.
+- Google sign-in, if the change touches it: sign in and sign up with Google.
 - `/health` reports the deployed commit SHA.

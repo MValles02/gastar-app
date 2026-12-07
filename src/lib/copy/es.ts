@@ -23,7 +23,6 @@ const common = {
 	fields: {
 		/** "La descripción puede tener hasta 60 caracteres." style message. */
 		tooLong: (subject: string, max: number) => `${subject} puede tener hasta ${max} caracteres.`,
-		descriptionTooLong: `La descripción puede tener hasta ${DESCRIPTION_MAX_LENGTH} caracteres.`,
 		passwordMin: `Mínimo ${PASSWORD_MIN_LENGTH} caracteres`,
 		invalidEmail: 'Email inválido.',
 		nameMissing: 'Falta el nombre.',
@@ -155,7 +154,7 @@ const movements = {
 		type: 'Elegí un tipo de movimiento.',
 		date: 'Ingresá una fecha válida.',
 		descEmpty: 'Ingresá una descripción.',
-		descLong: common.fields.descriptionTooLong,
+		descLong: `La descripción puede tener hasta ${DESCRIPTION_MAX_LENGTH} caracteres.`,
 		amount: `Ingresá un monto mayor a cero ${common.amount.example}.`,
 		account: 'Elegí una cuenta.',
 		archivedAccount: 'Esa cuenta está archivada. Elegí otra.',
@@ -209,7 +208,6 @@ const categories = {
 	title: 'Categorías',
 	picker: 'Categoría',
 	new: 'Nueva categoría',
-	backToProfile: 'Volver al perfil',
 	/** Field label and accessible name of the list's search ("Buscar" is the visible default). */
 	search: 'Buscar categoría',
 	all: 'Todas',
@@ -339,7 +337,6 @@ const plan = {
 			outcome: (day: number) => `Pagado · día ${day}`,
 			pending: (day: number) => `Pendiente · día ${day}`
 		},
-		backToPlan: 'Volver al plan',
 		fixedIncome: 'Ingreso fijo',
 		fixedOutcome: 'Pago fijo',
 		/** The form's type switch. */
@@ -820,5 +817,3 @@ export const es = {
 	lifecycle,
 	emails
 } as const;
-
-export type Copy = typeof es;
