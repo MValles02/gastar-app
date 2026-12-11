@@ -42,6 +42,7 @@ The image is built with `docker build -t gastar-app .` and listens on `PORT` (de
 | `PORT`                        | Port to listen on (default `3000`)                                                                                                                                                                                                                                          |
 | `GOOGLE_CLIENT_ID`            | Optional. "Continuar con Google" is on only when both `GOOGLE_*` are set; setting just one fails start in production. The client must list `https://<host>/api/auth/callback/google` as a redirect URI                                                                     |
 | `GOOGLE_CLIENT_SECRET`        | Optional. Google OAuth client secret                                                                                                                                                                                                                                        |
+| `SIGNUP_OPEN`                 | Optional. `1` opens public sign-up (email and Google). Unset, nobody can create an account from the app: `/signup` says sign-up is closed and a Google sign-in with no account is refused. Production leaves it unset; `.env.example` and the E2E web server set it |
 | `MP_CLIENT_ID`                | Optional. Mercado Pago application client id. The Mercado Pago link is on only when `MP_CLIENT_ID`, `MP_CLIENT_SECRET` and `MP_TOKEN_KEY` are all set. The application must list `<ORIGIN>/profile/mercado-pago/callback` as a redirect URL                              |
 | `MP_CLIENT_SECRET`            | Optional. Mercado Pago application client secret                                                                                                                                                                                                                            |
 | `MP_TOKEN_KEY`                | Optional. Base64 of 32 bytes that encrypts users' Mercado Pago tokens: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Another length fails start in production. Losing or changing it forces every user to link again                    |
@@ -65,14 +66,14 @@ Notes:
 
 ### Email (Resend)
 
-Sign-up verification and password reset links are sent through Resend:
+Sign-up verification (when sign-up is open) and password reset links are sent through Resend:
 
 1. Verify the sending domain in Resend and add its DNS records (SPF/MX, DKIM, optional DMARC).
 2. Create an API key restricted to that domain and set `RESEND_API_KEY` and `EMAIL_FROM`.
 
 ### Creating users
 
-Users sign up from the app. To create a pre-verified user from inside the running container (e.g. the Dokploy container terminal):
+Sign-up is closed unless `SIGNUP_OPEN=1`, so the owner creates each user. To create a pre-verified user from inside the running container (e.g. the Dokploy container terminal):
 
 ```sh
 node scripts/create-user.js <email> "<name>"
@@ -152,7 +153,7 @@ Manual run: `docker exec <dev web container> node scripts/sync-dev-user.js`.
 
 Before promoting `develop` to `main`, verify on https://dev.gastar.app:
 
-- Sign-up with email verification, login and password reset.
+- Login and password reset; sign-up with email verification only if dev has `SIGNUP_OPEN=1` (closed sign-up shows the "no estamos abriendo cuentas" notice).
 - Accounts: create and edit an account; balances are correct.
 - Movements: create income, expense and transfer; category net and the monthly view update.
 - Mercado Pago import, if the change touches it.
@@ -176,6 +177,6 @@ pnpm dev                                 # http://localhost:5173
 - **Seed** (`scripts/seed.js`): requires `SEED_PASSWORD` and a localhost `DATABASE_URL`; safe to re-run (it resets only the seeded users). Demo login: `demo@gastar.local` (override with `SEED_EMAIL`) and your `SEED_PASSWORD`. It also creates the users the E2E specs log in as (`scripts/lib/seed-identities.js`). To seed a non-local database without creating users: `SEED_ALLOW_REMOTE=1` skips the localhost check (`NODE_ENV=production` is still refused), and `SEED_EXISTING_USER=<email>` seeds that existing user's app data only.
 - **Email outbox**: without `RESEND_API_KEY`, emails are kept in memory and `GET /dev/outbox?to=<email>` returns the latest one (verification and reset links).
 - **Dev endpoints**: everything under `/dev/` answers 404 unless the server runs in dev mode or an E2E build (`src/hooks.server.ts`). Besides the outbox, `POST /dev/mp-reset` wipes the signed-in user's import data and Mercado Pago link, and `POST /dev/gmail-refresh` refreshes their Gmail token.
-- **E2E fakes**: `pnpm test:e2e` starts fake Mercado Pago, Google and Gmail servers (`e2e/fake-*.js`, ports in `e2e/fakes.js`) and points the app at them. It reuses a running `pnpm dev`, else builds with `VITE_E2E=1` (raises rate limits, enables `/dev/`) and serves `node build`. It needs the migrated and seeded DB. Set `E2E_PORT` and the `FAKE_*_PORT` variables per worktree to run several checkouts at once.
+- **E2E fakes**: `pnpm test:e2e` starts fake Mercado Pago, Google and Gmail servers (`e2e/fake-*.js`, ports in `e2e/fakes.js`) and points the app at them. It reuses a running `pnpm dev`, else builds with `VITE_E2E=1` (raises rate limits, enables `/dev/`) and serves `node build`. It needs the migrated and seeded DB, and the specs sign up their own users, so a reused `pnpm dev` needs `SIGNUP_OPEN=1` (set in `.env.example`). Set `E2E_PORT` and the `FAKE_*_PORT` variables per worktree to run several checkouts at once.
 - **Dev data sync**: `pnpm db:sync-dev-user` runs the [Dev data sync](#dev-data-sync) locally (needs `PROD_READONLY_DATABASE_URL` and `DEV_SYNC_EMAIL`).
 - **Create a user**: `pnpm user:create <email> "<name>"`.

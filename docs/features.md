@@ -25,8 +25,9 @@ Where a rule lives in code, the file is named so it can be checked. When this pa
 <img src="screenshots/03-forgot-password.png" width="240" alt="Recuperar contraseña">
 </p>
 
-- **Ingresar** (`/login`) and **Crear cuenta** (`/signup`) are tabs of one entry screen. Sign-up is public: name, email and a password of at least 8 characters.
-- **Email verification** is required before a password sign-in. After sign-up the screen asks the user to check their email and offers a rate-limited resend. The link lasts 24 hours; an expired one (`/verify-email`) offers a new link.
+- **Ingresar** (`/login`) and **Crear cuenta** (`/signup`) are tabs of one entry screen.
+- **Sign-up is closed unless the server has `SIGNUP_OPEN=1`** (`signupOpen` in `src/lib/server/auth.ts`). Closed, Crear cuenta shows only "Por ahora no estamos abriendo cuentas nuevas. Si ya tenés una, ingresá.", the sign-up endpoints refuse, and a Google sign-in for an email with no account returns to Ingresar with that same message. Existing users still sign in with a password or Google; new users are created with `pnpm user:create` ([deployment.md](deployment.md#creating-users)). Open (as in local development and the screenshot), sign-up asks for a name, email and a password of at least 8 characters, and Google sign-in can create the account.
+- **Email verification** is required before a password sign-in. After an open sign-up the screen asks the user to check their email and offers a rate-limited resend. The link lasts 24 hours; an expired one (`/verify-email`) offers a new link.
 - **Password reset** (`/forgot-password`, `/reset-password`) is by emailed link, valid for 1 hour. The confirmation never says whether the address has an account.
 - **Google sign-in** ("Continuar con Google") shows only when the server has `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Only a Google-verified email is accepted. It joins an existing account of the same email only when that account is verified too. Only the name and email are kept.
 - Emails go through Resend; in local development they land in an in-memory outbox (see [deployment.md](deployment.md#local-development)).

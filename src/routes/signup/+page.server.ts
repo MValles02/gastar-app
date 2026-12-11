@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
 import { isValidPasswordLength, userNameError } from '#lib/fields.ts';
-import { auth, googleEnabled } from '#lib/server/auth.ts';
+import { auth, googleEnabled, signupOpen } from '#lib/server/auth.ts';
 import {
 	googleAction,
 	ignoreApiError,
@@ -13,10 +13,11 @@ import { str } from '#lib/server/forms.ts';
 import { isBlocked, record } from '#lib/server/rate-limit.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = () => ({ googleEnabled });
+export const load: PageServerLoad = () => ({ googleEnabled, signupOpen });
 
 export const actions: Actions = {
 	signup: async ({ request, getClientAddress }) => {
+		if (!signupOpen) return fail(403, { formError: es.auth.signup.closed });
 		const ip = getClientAddress();
 		const data = await request.formData();
 		const name = str(data, 'name').trim();
