@@ -5,7 +5,7 @@
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 	import { groupedAmount } from '#lib/amount-input.ts';
 	import { es } from '#lib/copy/es.ts';
-	import { appear } from '#lib/motion.ts';
+	import FieldError from '#lib/components/base/FieldError.svelte';
 
 	/**
 	 * Labelled text input as a card row: the muted label at the left and the value right-aligned (sits
@@ -79,7 +79,7 @@
 
 {#snippet message()}
 	{#if error}
-		<p class="msg error" id={errorId} role="alert" in:appear>{error}</p>
+		<FieldError message={error} id={errorId} inset />
 	{:else if hint}
 		<p class="msg" id={errorId}>{hint}</p>
 	{/if}
@@ -154,10 +154,6 @@
 		margin: 0;
 		color: var(--text-muted);
 		font-size: var(--font-size-sm);
-	}
-
-	.msg.error {
-		color: var(--negative);
 	}
 
 	.row {

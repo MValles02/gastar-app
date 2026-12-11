@@ -43,12 +43,11 @@
 			sheet="account"
 			can={data.actions}
 			messages={{
-				archive: es.accounts.archive,
+				archive: es.lifecycle.archive,
 				archiveTitle: es.accounts.archiveTitle,
-				archiveBody: es.accounts.archiveBody,
-				unarchive: es.accounts.unarchive,
-				deleteTitle: es.accounts.deleteTitle,
-				deleteBody: es.accounts.deleteBody
+				archiveBody: es.lifecycle.archiveBody,
+				unarchive: es.lifecycle.unarchive,
+				deleteTitle: es.accounts.deleteTitle
 			}}
 			note={a.archived ? es.accounts.archivedNote : null}
 			movementsHref={resolve(`movements?account=${a.id}&all=1`)}

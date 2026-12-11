@@ -141,7 +141,7 @@ test('Eliminar confirms: Cancelar keeps the movement, Eliminar removes it for go
 	const desc = await arrange(page, baseURL!);
 	const drawer = await openDrawer(page, desc);
 	const url = page.url();
-	const remove = { name: es.lifecycle.delete, exact: true };
+	const remove = { name: es.ui.delete, exact: true };
 
 	await drawer.getByRole('button', remove).click();
 	const confirm = page.getByRole('alertdialog');
@@ -175,7 +175,7 @@ test('a cross-currency Hacia needs a Cotización and saves converted at it', asy
 	await saveDrawer(page, drawer);
 	await rowOf(page, desc).click();
 	await expect(drawer.getByRole('button', { name: /^Hacia/ })).toContainText('Otra cuenta');
-	await expect(drawer.getByRole('button', { name: 'Cotización: 1.000' })).toBeVisible();
+	await expect(drawer.getByRole('textbox', { name: 'Cotización' })).toHaveValue('1.000');
 });
 
 /** Archives an account or category of this test through its own action. */

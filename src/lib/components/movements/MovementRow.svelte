@@ -30,14 +30,10 @@
 		item?: boolean;
 	} = $props();
 
-	const subtitle = $derived(
-		[
-			m.type === 'transfer' ? null : m.categoryName,
-			m.type === 'transfer' ? `${m.accountName} → ${m.destinationAccountName}` : m.accountName,
-			date
-		]
-			.filter(Boolean)
-			.join(' · ')
+	const where = $derived(
+		m.type === 'transfer'
+			? `${m.accountName} → ${m.destinationAccountName}`
+			: [m.categoryName, m.accountName].filter(Boolean).join(' · ')
 	);
 	const highlighted = $derived(highlight.id === m.id);
 
@@ -51,6 +47,11 @@
 		currency={m.currency}
 		tone={m.type === 'income' ? 'income' : m.type === 'outcome' ? 'expense' : 'transfer'}
 	/>
+{/snippet}
+
+<!-- The day never truncates: only the category and account give way on a narrow phone. -->
+{#snippet subtitle()}
+	<span class="where">{where}</span>{#if date}<span class="day">&nbsp;· {date}</span>{/if}
 {/snippet}
 
 <!-- "Categoría · Cuenta · día" on the left, the amount alone on the right. -->
@@ -89,6 +90,20 @@
 		opacity: 0;
 		pointer-events: none;
 		transition: opacity 1.2s var(--ease-out);
+	}
+
+	:global(.meta:has(> .where)) {
+		display: flex;
+	}
+
+	.where {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.day {
+		flex: none;
 	}
 
 	:global(.highlighted)::before {

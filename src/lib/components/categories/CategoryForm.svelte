@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import FieldError from '#lib/components/base/FieldError.svelte';
 	import type { CategoryIconKey, SwatchKey } from '#lib/appearance.ts';
 
 	export type CreatedCategory = {
@@ -87,7 +88,7 @@
 			describedby={firstError ? 'category-error' : undefined}
 		/>
 	</Group>
-	{#if firstError}<p class="error" id="category-error" role="alert">{firstError}</p>{/if}
+	<FieldError message={firstError} id="category-error" />
 
 	<div class="kind">
 		<span id="category-kind-label" class="label">{es.categories.kind.title}</span>
@@ -112,10 +113,5 @@
 		font-size: 0.8125rem;
 		font-weight: 500;
 		color: var(--text-muted);
-	}
-
-	.error {
-		color: var(--negative);
-		font-size: var(--font-size-sm);
 	}
 </style>

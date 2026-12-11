@@ -36,7 +36,7 @@
 
 <Header
 	title={es.accounts.title}
-	back={{ previous: true }}
+	back={resolve('profile')}
 	action={data.hasAnyAccount ? add : undefined}
 />
 

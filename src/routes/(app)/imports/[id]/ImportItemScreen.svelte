@@ -4,7 +4,8 @@
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ALREADY_REVIEWED } from '#lib/imports.ts';
-	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import DangerRow from '#lib/components/DangerRow.svelte';
+	import Group from '#lib/components/base/Group.svelte';
 	import FormScreen from '#lib/components/forms/FormScreen.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import { importDoneOf, type ImportDone } from '#lib/toast-flags.ts';
@@ -29,20 +30,25 @@
 	}
 </script>
 
-{#snippet discard()}
-	<ConfirmDialog
-		triggerIcon="trash"
-		triggerLabel={t.review.discard}
-		title={t.review.discardTitle}
-		confirmLabel={t.review.discard}
-		action="{resolve(`imports/${data.item.id}`)}?/reject"
-		closeOnFailure
-		ondone={discarded}
-	>
-		{t.review.discardBody}
-	</ConfirmDialog>
-{/snippet}
-
-<FormScreen title={t.review.title} {onclose} drawerProps={{ start: discard }}>
+<FormScreen title={t.review.title} {onclose}>
 	<ImportItemForm {data} ondone={done} />
+	<div class="discard">
+		<Group>
+			<DangerRow
+				title={t.review.discard}
+				confirmTitle={t.review.discardTitle}
+				action="{resolve(`imports/${data.item.id}`)}?/reject"
+				closeOnFailure
+				ondone={discarded}
+			>
+				{t.review.discardBody}
+			</DangerRow>
+		</Group>
+	</div>
 </FormScreen>
+
+<style>
+	.discard {
+		margin-top: var(--space-4);
+	}
+</style>

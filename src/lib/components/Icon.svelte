@@ -36,6 +36,7 @@
 		| 'arrow-down'
 		| 'loader'
 		| 'link'
+		| 'unlink'
 		| 'pause'
 		| 'play'
 		| 'archive'
@@ -102,6 +103,7 @@
 	import Key from '@lucide/svelte/icons/key';
 	import Lock from '@lucide/svelte/icons/lock';
 	import Link from '@lucide/svelte/icons/link';
+	import Unlink from '@lucide/svelte/icons/unlink';
 	import List from '@lucide/svelte/icons/list';
 	import Mail from '@lucide/svelte/icons/mail';
 	import PiggyBank from '@lucide/svelte/icons/piggy-bank';
@@ -153,6 +155,7 @@
 		'arrow-down': ArrowDown,
 		loader: LoaderCircle,
 		link: Link,
+		unlink: Unlink,
 		pause: Pause,
 		play: Play,
 		archive: Archive,

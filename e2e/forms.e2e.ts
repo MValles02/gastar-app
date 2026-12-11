@@ -52,7 +52,7 @@ test('an account with movements opens as a sheet without Eliminar and a crafted 
 	await row.click();
 	const sheet = page.getByRole('dialog');
 	await expect(sheet.getByRole('button', { name: es.lifecycle.archive })).toBeVisible();
-	await expect(sheet.getByRole('button', { name: es.lifecycle.delete })).toHaveCount(0);
+	await expect(sheet.getByRole('button', { name: es.ui.delete })).toHaveCount(0);
 	await expect(page).toHaveURL(/\/accounts$/);
 	const res = await page.request.post(`${href}?/delete`, {
 		form: {},
@@ -68,8 +68,8 @@ test('an account without movements can be archived or deleted', async ({ page, b
 
 	await gotoHydrated(page, url);
 	await expect(page.getByRole('button', { name: es.lifecycle.archive })).toBeVisible();
-	await page.getByRole('button', { name: es.lifecycle.delete }).click();
-	await page.getByRole('alertdialog').getByRole('button', { name: es.lifecycle.delete }).click();
+	await page.getByRole('button', { name: es.ui.delete }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: es.ui.delete }).click();
 	await expect(page).toHaveURL(/\/accounts$/);
 	await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(0);
 	createdAccounts.pop();

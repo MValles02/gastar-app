@@ -10,7 +10,8 @@ import {
 	pick,
 	upload,
 	withDb,
-	waitForHydration
+	waitForHydration,
+	saveInPlace
 } from './helpers';
 
 test.describe.configure({ mode: 'serial' });
@@ -54,9 +55,8 @@ test('a statement lands its lines on the chosen pesos and dollar accounts', asyn
 	await expect(page).toHaveURL(/\/profile\/galicia$/);
 	await waitForHydration(page);
 	await pick(page, 'Pesos', 'Caja pesos');
-	await expect(page.getByRole('button', { name: /Pesos/ })).toContainText('Caja pesos');
 	await pick(page, 'Dólares', 'Caja dólares');
-	await expect(page.getByRole('button', { name: /Dólares/ })).toContainText('Caja dólares');
+	await saveInPlace(page);
 
 	await upload(page, visaStatement());
 	await expect(page).toHaveURL(/\/imports/);

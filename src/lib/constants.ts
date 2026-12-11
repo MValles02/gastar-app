@@ -23,9 +23,6 @@ export const VERIFY_EMAIL_TOKEN_TTL_S = 86400;
 /** Seconds before the verification email can be sent again. */
 export const RESEND_COOLDOWN_SECONDS = 60;
 
-/** Larger alert counts show as "9+". */
-export const MAX_BADGE_COUNT = 9;
-
 /** Mirror `--dur-fast`, `--dur-base`, `--dur-slow` and the reduced-motion `--dur-reduced` in app.css. */
 export const DUR_FAST = 120;
 export const DUR_BASE = 200;

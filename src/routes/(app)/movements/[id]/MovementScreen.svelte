@@ -34,7 +34,7 @@
 			{path}
 			sheet="movement"
 			can={{ canArchive: false, canUnarchive: false, canDelete: true }}
-			messages={{ deleteTitle: es.movements.delete.title, deleteBody: es.movements.delete.body }}
+			messages={{ deleteTitle: es.movements.delete.title }}
 		/>
 	</div>
 </FormScreen>

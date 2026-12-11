@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { appear } from '#lib/motion.ts';
+	import FieldError from '#lib/components/base/FieldError.svelte';
 	import { groupedAmount } from '#lib/amount-input.ts';
 	import { es } from '#lib/copy/es.ts';
 	import { CURRENCY_SYMBOL, DEFAULT_CURRENCY, type Currency } from '#lib/money.ts';
@@ -55,7 +55,7 @@
 			aria-describedby={error ? `${id}-error` : undefined}
 		/>
 	</label>
-	{#if error}<p class="error" id="{id}-error" role="alert" in:appear>{error}</p>{/if}
+	<FieldError message={error} id="{id}-error" center />
 </div>
 
 <style>
@@ -127,11 +127,5 @@
 	.amount .amount-input::placeholder {
 		color: var(--text-muted);
 		opacity: 1;
-	}
-
-	.error {
-		text-align: center;
-		color: var(--negative);
-		font-size: var(--font-size-sm);
 	}
 </style>

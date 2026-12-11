@@ -1,42 +1,69 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
+	import type { GlyphSpec } from '#lib/components/base/Glyph.svelte';
+	import Group from '#lib/components/base/Group.svelte';
+	import Row from '#lib/components/base/Row.svelte';
+	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import * as Item from '#lib/components/ui/item/index.js';
 
-	/** Single-choice rows in one bordered card inside a picker drawer; the picked row shows a check. */
+	/**
+	 * The option rows of every picker sheet: cards of `Row`s, one per `group` (labelled; runs of
+	 * equal labels), then a "Nueva …" row when `create` is set. A picked row shows a check at its far
+	 * right (the column is kept on every row, so values line up). Several can be picked when the
+	 * caller's `on` says so (MultiPicker).
+	 */
 	let {
 		items,
 		key,
 		title,
 		on,
 		onpick,
+		glyph,
 		description,
 		disabled,
 		meta,
 		value,
-		media,
 		end,
-		arrowKeys = false,
-		ref = $bindable(null)
+		chevron,
+		group,
+		create,
+		arrowKeys = false
 	}: {
 		items: T[];
 		key: (item: T) => string;
 		title: (item: T) => string;
 		on: (item: T) => boolean;
 		onpick: (item: T) => void;
+		glyph?: (item: T) => GlyphSpec;
 		description?: (item: T) => string | undefined;
 		/** Rows that can't be picked (shown dimmed). */
 		disabled?: (item: T) => boolean;
-		/** Muted text at the row's end, after the check. */
+		/** Muted text at the row's end. */
 		meta?: (item: T) => string | undefined;
 		value?: (item: T) => string;
-		media?: Snippet<[T]>;
-		/** Last thing in the row. */
+		/** The row's value, before the check (an account's balance). */
 		end?: Snippet<[T]>;
+		/** Rows that open more choices instead of picking (`›`, no check). */
+		chevron?: (item: T) => boolean;
+		/** The label of the section an item is listed under. */
+		group?: (item: T) => string;
+		/** A last "Nueva …" row (create in place). */
+		create?: { label: string; onclick: () => void };
 		/** Arrow/Home/End move focus between the rows (wraps at the ends). */
 		arrowKeys?: boolean;
-		ref?: HTMLElement | null;
 	} = $props();
+
+	let ref: HTMLElement | null = $state(null);
+
+	const sections = $derived(
+		items.reduce<{ label: string; items: T[] }[]>((all, item) => {
+			const label = group?.(item) ?? '';
+			const last = all.at(-1);
+			if (last && last.label === label) last.items.push(item);
+			else all.push({ label, items: [item] });
+			return all;
+		}, [])
+	);
 
 	/** The row buttons, in `items` order: the one hook both arrow keys and `focusPicked` use. */
 	const rowButtons = () => [...(ref?.querySelectorAll<HTMLElement>('[data-option-row]') ?? [])];
@@ -65,79 +92,87 @@
 </script>
 
 <div class="options" bind:this={ref}>
-	{#each items as item (key(item))}
-		{@const picked = on(item)}
-		{@const desc = description?.(item)}
-		{@const metaText = meta?.(item)}
-		<Item.Root>
-			{#snippet child({ props })}
-				<button
-					{...props}
-					type="button"
-					class="opt {props.class}"
-					class:on={picked}
-					data-option-row
-					data-value={value?.(item)}
-					aria-pressed={picked}
-					disabled={disabled?.(item)}
-					onclick={() => onpick(item)}
-					onkeydown={arrowKeys ? navigate : undefined}
-				>
-					{#if media}<Item.Media>{@render media(item)}</Item.Media>{/if}
-					<Item.Content>
-						<Item.Title>{title(item)}</Item.Title>
-						{#if desc}<Item.Description>{desc}</Item.Description>{/if}
-					</Item.Content>
-					{#if picked}
-						<Item.Actions class="check"><Icon name="check" size="md" /></Item.Actions>
-					{/if}
-					{#if metaText}<Item.Actions class="meta tabular-nums">{metaText}</Item.Actions>{/if}
-					{#if end}{@render end(item)}{/if}
-				</button>
-			{/snippet}
-		</Item.Root>
+	{#each sections as section, i (i)}
+		<section>
+			{#if section.label}<SectionLabel text={section.label} as="h3" />{/if}
+			<Group>
+				{#each section.items as item (key(item))}
+					{@const picked = on(item)}
+					{@const more = chevron?.(item) ?? false}
+					{@const metaText = meta?.(item)}
+					<Row
+						title={title(item)}
+						subtitle={description?.(item)}
+						glyph={glyph?.(item)}
+						onclick={() => onpick(item)}
+						chevron={more}
+						disabled={disabled?.(item)}
+						aria-pressed={more ? undefined : picked}
+						data-option-row
+						data-value={value?.(item)}
+						onkeydown={arrowKeys ? navigate : undefined}
+					>
+						{#snippet trailing()}
+							<span class="end">
+								{#if metaText}<span class="meta">{metaText}</span>{/if}
+								{@render end?.(item)}
+								{#if !more}<span class="check" class:on={picked}>
+										<Icon name="check" size="md" />
+									</span>{/if}
+							</span>
+						{/snippet}
+					</Row>
+				{/each}
+			</Group>
+		</section>
 	{/each}
+	{#if create}
+		<Group>
+			<Row
+				class="create"
+				title={create.label}
+				glyph={{ icon: 'plus' }}
+				chevron={false}
+				onclick={create.onclick}
+			/>
+		</Group>
+	{/if}
 </div>
 
 <style>
 	.options {
 		display: flex;
 		flex-direction: column;
-		overflow: hidden;
-		background: var(--surface);
-		border: 1px solid var(--card-edge);
-		border-radius: var(--radius-card);
+		gap: var(--space-4);
 	}
 
-	.opt {
-		min-height: 58px;
+	.end {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
 		gap: var(--space-3);
-		padding: var(--space-2) var(--space-4);
-		border: 0;
-		border-radius: 0;
-		font-size: var(--font-size-base);
 	}
 
-	.opt:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
-
-	.opt :global([data-slot='item-title']) {
-		font-size: var(--font-size-base);
+	.meta {
+		color: var(--text-muted);
+		font-size: var(--font-size-sm);
 		font-weight: 400;
 	}
 
-	.opt.on :global([data-slot='item-title']) {
-		font-weight: 600;
-	}
-
-	.opt :global(.check) {
+	.check {
+		display: flex;
 		color: var(--primary);
+		visibility: hidden;
 	}
 
-	.opt :global(.meta) {
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
+	.check.on {
+		visibility: visible;
+	}
+
+	/* The dashed plus glyph: an empty slot, not an option. */
+	.options :global(.create .glyph) {
+		background: transparent;
+		outline: 1px dashed var(--border-strong);
+		outline-offset: -1px;
 	}
 </style>

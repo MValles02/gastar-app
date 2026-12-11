@@ -1,9 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { HTMLButtonAttributes } from 'svelte/elements';
+	import FieldError from '#lib/components/base/FieldError.svelte';
 	import Glyph, { type GlyphSpec } from '#lib/components/base/Glyph.svelte';
 	import Status from '#lib/components/base/Status.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { appear } from '#lib/motion.ts';
 	import type { StatusTone } from '#lib/plan.ts';
 
 	/**
@@ -14,6 +15,7 @@
 	 * status alone on line 2 and the subtitle on line 3. `item={false}`: no own `<li>` (the row sits
 	 * inside a caller's `<li>`); `class` then lands on the row itself. A row with `href` or `onclick`
 	 * shows `›` on its own; `readonly` (muted value, no `›`) opts out. One trailing value per row.
+	 * Other attributes (`data-*`, `aria-pressed`, `disabled`, `onkeydown`) land on the link or button.
 	 */
 	let {
 		title,
@@ -43,8 +45,9 @@
 		error,
 		errorId,
 		item = true,
-		class: className = ''
-	}: {
+		class: className = '',
+		...rest
+	}: Omit<HTMLButtonAttributes, 'title' | 'onclick' | 'class' | 'children'> & {
 		title: string;
 		subtitle?: string | Snippet;
 		status?: { tone: StatusTone; label: string };
@@ -87,7 +90,8 @@
 	const aria = $derived({
 		'aria-labelledby': labelledby,
 		'aria-describedby': describedby,
-		'aria-invalid': invalid ? ('true' as const) : undefined
+		'aria-invalid': invalid ? ('true' as const) : undefined,
+		...(rest as Record<string, unknown>)
 	});
 </script>
 
@@ -173,7 +177,7 @@
 	{:else}
 		<div class={['row', !item && className]}>{@render body()}</div>
 	{/if}
-	{#if error}<p class="error" id={errorId} role="alert" in:appear>{error}</p>{/if}
+	<FieldError message={error} id={errorId} inset />
 {/snippet}
 
 {#if item}
@@ -220,6 +224,11 @@
 		background: var(--muted);
 	}
 
+	.row:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+
 	.row:focus-visible {
 		outline: 2px solid var(--ring);
 		outline-offset: -2px;
@@ -263,7 +272,7 @@
 
 	.trailing {
 		flex: none;
-		max-width: 60%;
+		max-width: 75%;
 		text-align: end;
 		font-weight: 500;
 		font-variant-numeric: tabular-nums;
@@ -276,12 +285,6 @@
 
 	.trailing.dimmed :global(.amount) {
 		color: var(--text-muted);
-	}
-
-	/* InlineText rows keep the Row height. */
-	.trailing :global(.trigger),
-	.trailing :global(.edit) {
-		min-height: 0;
 	}
 
 	.dimmed {
@@ -356,14 +359,5 @@
 	.stretch:focus-visible::after {
 		outline: 2px solid var(--ring);
 		outline-offset: -2px;
-	}
-
-	.error {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--space-2);
-		padding: 0 var(--space-row-x) var(--space-3);
-		color: var(--negative);
-		font-size: var(--font-size-sm);
 	}
 </style>

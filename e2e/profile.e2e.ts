@@ -8,7 +8,6 @@ import {
 	pathOf,
 	signUpVerified,
 	submitLogin,
-	undo,
 	gotoHydrated
 } from './helpers';
 
@@ -40,35 +39,24 @@ test.describe('account changes', () => {
 		await expect(page).toHaveURL(/\/$/);
 	};
 
-	test('name autosaves in place, keeps the old one on an error and Deshacer restores it', async ({
-		page
-	}) => {
+	test('name saves trimmed from its drawer', async ({ page }) => {
 		await signIn(page);
 
+		const row = page.getByRole('button', { name: /^Nombre/ });
 		const stored = async (name: string) => {
 			await gotoHydrated(page, '/profile');
-			await expect(page.getByRole('button', { name: `Nombre: ${name}` })).toBeVisible();
+			await expect(row).toContainText(name);
 		};
 		const edit = async (value: string) => {
-			await page.getByRole('button', { name: /^Nombre: / }).click();
+			await row.click();
 			await page.getByRole('textbox', { name: 'Nombre' }).fill(value);
-			await page.getByRole('textbox', { name: 'Nombre' }).press('Enter');
+			await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 		};
 
-		await stored('Nombre Viejo');
-		await edit('   ');
-		await expect(
-			page.getByRole('alert').filter({ hasText: es.common.fields.nameMissing })
-		).toBeVisible();
 		await stored('Nombre Viejo');
 
 		await edit('  Nombre Nuevo  ');
-		await expect(page.getByText('Cambio guardado.')).toBeVisible();
-		await undo(page);
-		await stored('Nombre Viejo');
-
-		await edit('Nombre Nuevo');
-		await expect(page.getByText('Cambio guardado.')).toBeVisible();
+		await expect(page.getByRole('dialog')).toHaveCount(0);
 		await stored('Nombre Nuevo');
 	});
 

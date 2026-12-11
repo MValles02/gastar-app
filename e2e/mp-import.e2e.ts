@@ -19,7 +19,8 @@ import {
 	withDb,
 	gotoHydrated,
 	save,
-	waitForHydration
+	waitForHydration,
+	saveInPlace
 } from './helpers';
 import { appDay, arDaysAgo, DAY_MS, FAKE_MP } from './fakes.js';
 
@@ -79,7 +80,7 @@ async function link(p: Page, accountName: string) {
 	await expect(p).toHaveURL(/\/profile\/mercado-pago\?linked=1$/);
 	await waitForHydration(p);
 	await pick(p, 'Entra en', accountName);
-	await expect(p.getByRole('button', { name: /Entra en/ })).toContainText(accountName);
+	await saveInPlace(p);
 }
 
 const accountRow = async () => {
@@ -536,11 +537,11 @@ async function editDescription(href: string, description: string) {
 const creates = async () => (await (await fake('/__fake/report-creates')).json()) as object[];
 const reportBegins = async () => (await (await fake('/__fake/report-begins')).json()) as string[];
 
-/** Sets "Importar desde" to `ymd` in Vinculaciones; the picker saves on its own. */
+/** Sets "Importar desde" to `ymd` in Vinculaciones and saves it. */
 async function importFrom(ymd: string) {
 	await gotoHydrated(page, LINKS_PATH);
 	await pickDate(page, 'Importar desde', ymd);
-	await expect(page.getByText('Cambio guardado.')).toBeVisible();
+	await saveInPlace(page);
 }
 
 const lastRunAt = () =>

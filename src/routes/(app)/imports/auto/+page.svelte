@@ -27,7 +27,7 @@
 	<title>{es.ui.docTitle(t.title)}</title>
 </svelte:head>
 
-<Header title={t.title} back={{ href: resolve('imports'), label: t.back }} />
+<Header title={t.title} back={resolve('imports')} />
 
 <div class="page">
 	{#if noJsMessage && !ready.current}<p role="status">{noJsMessage}</p>{/if}

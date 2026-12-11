@@ -5,7 +5,7 @@
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { followRedirect } from '#lib/nav-stack.svelte.ts';
 	import { es } from '#lib/copy/es.ts';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import Button from '#lib/components/base/Button.svelte';
 	import FormActions from '#lib/components/FormActions.svelte';
 	import { focusFirstError, formScreen } from './form-enhance.ts';
 

@@ -15,7 +15,8 @@ import {
 	signUpVerified,
 	todayInAppTz,
 	upload,
-	gotoHydrated
+	gotoHydrated,
+	saveInPlace
 } from './helpers';
 
 // Fixed payments link to imported charges: by description (amount follows the charge) and by an explicit,
@@ -69,9 +70,8 @@ test.beforeAll(async ({ browser, baseURL }) => {
 
 	await gotoHydrated(page, '/profile/galicia');
 	await pick(page, 'Pesos', 'Caja pesos');
-	await expect(page.getByRole('button', { name: /Pesos/ })).toContainText('Caja pesos');
 	await pick(page, 'Dólares', 'Caja dólares');
-	await expect(page.getByRole('button', { name: /Dólares/ })).toContainText('Caja dólares');
+	await saveInPlace(page);
 });
 
 test.afterAll(async () => {
@@ -161,7 +161,7 @@ test("a remembered explicit link links next month's item with another descriptio
 	);
 	await openItem(page, 'MOVISTAR DA');
 	await pick(page, 'Categoría', 'Fijos');
-	await pick(page, es.imports.review.fixedOutcome, 'Teléfono');
+	await pick(page, es.ui.fixed.outcome, 'Teléfono');
 	await page.getByRole('switch', { name: es.imports.review.remember('') }).check();
 	await page.getByRole('button', { name: 'Aprobar', exact: true }).click();
 	await expect(page.getByText('Movimiento aprobado.')).toBeVisible();

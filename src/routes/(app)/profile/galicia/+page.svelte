@@ -1,66 +1,34 @@
 <script lang="ts">
 	import Group from '#lib/components/base/Group.svelte';
 	import { resolve } from '$app/paths';
-	import { openShallow } from '#lib/open-shallow.ts';
 	import { enhance } from '$app/forms';
-	import { refreshAll } from '$app/navigation';
-	import { toast } from 'svelte-sonner';
-	import { autosave, submitAction } from '#lib/autosave.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import FieldError from '#lib/components/base/FieldError.svelte';
+	import FormShell from '#lib/components/forms/FormShell.svelte';
+	import { savedInPlace } from '#lib/components/forms/form-enhance.ts';
+	import AccountLinkPicker from '#lib/components/links/AccountLinkPicker.svelte';
 	import SourceLogo from '#lib/components/links/SourceLogo.svelte';
-	import OptionPicker from '#lib/components/pickers/OptionPicker.svelte';
 	import Header from '#lib/components/base/Header.svelte';
 	import Button from '#lib/components/base/Button.svelte';
 	import { es } from '#lib/copy/es.ts';
-	import { CURRENCY_NAME, type Currency } from '#lib/money.ts';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
-	// A save sets the value at once; a reload (Deshacer) brings the stored one back in.
-	let ids = $derived({ ARS: data.arsAccountId ?? '', USD: data.usdAccountId ?? '' });
-	let errors = $state<Partial<Record<Currency, string>>>({});
+	// svelte-ignore state_referenced_locally
+	let ars = $state(data.arsAccountId ?? '');
+	// svelte-ignore state_referenced_locally
+	let usd = $state(data.usdAccountId ?? '');
+	const errors = $derived(form && 'errors' in form ? form.errors : {});
 	let uploading = $state(false);
 	let fileName = $state('');
-
-	const ERROR = {
-		ARS: es.imports.accountIn(CURRENCY_NAME.ARS),
-		USD: es.imports.accountIn(CURRENCY_NAME.USD)
-	};
-
-	async function save(currency: Currency, next: string) {
-		const previous = ids[currency];
-		if (!next || next === previous) return;
-		errors[currency] = undefined;
-		const apply = (res: { accountId: string }) => (ids = { ...ids, [currency]: res.accountId });
-		// The first pick has nothing to go back to: no Deshacer.
-		if (!previous) {
-			const r = await submitAction('?/account', { currency, accountId: next });
-			if (r.type === 'success') {
-				apply({ accountId: next });
-				toast.success(es.profile.accountSaved);
-				await refreshAll();
-			} else errors[currency] = ERROR[currency];
-			return;
-		}
-		errors[currency] =
-			(await autosave<{ accountId: string }>({
-				path: '?/account',
-				fields: { currency, accountId: next },
-				previous: { currency, accountId: previous },
-				apply
-			})) ?? undefined;
-	}
 </script>
 
 <svelte:head>
 	<title>{es.ui.docTitle(es.profile.sources.galicia)}</title>
 </svelte:head>
 
-<Header
-	title={es.profile.sources.galicia}
-	back={{ href: resolve('profile/vinculaciones'), label: es.profile.links.backToLinks }}
-/>
+<Header title={es.profile.sources.galicia} back={resolve('profile/vinculaciones')} />
 
 <div class="page">
 	<div class="intro">
@@ -69,66 +37,32 @@
 		<p class="muted">{es.profile.galicia.tagline}</p>
 	</div>
 
-	<Group>
-		<li role="listitem">
-			<form method="POST" action="?/account">
-				<input type="hidden" name="currency" value="ARS" />
-				<OptionPicker
-					name="accountId"
-					icon="cash"
-					legend={es.accounts.currency.ARS}
-					title={es.profile.galicia.arsTitle}
-					items={data.arsAccounts}
-					bind:value={() => ids.ARS, (v) => void save('ARS', v)}
-					placeholder={es.profile.pick}
-					error={errors.ARS}
-					errorId="ars-error"
-				>
-					{#snippet empty()}
-						<p class="hint">
-							{es.profile.needArs}
-							<a
-								href={resolve('accounts/new')}
-								onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-							>
-								{es.accounts.create}
-							</a>
-						</p>
-					{/snippet}
-				</OptionPicker>
-				<noscript><Button type="submit" variant="outline">{es.ui.save}</Button></noscript>
-			</form>
-		</li>
-		<li role="listitem">
-			<form method="POST" action="?/account">
-				<input type="hidden" name="currency" value="USD" />
-				<OptionPicker
-					name="accountId"
-					icon="dollar"
-					legend={es.accounts.currency.USD}
-					title={es.profile.galicia.usdTitle}
-					items={data.usdAccounts}
-					bind:value={() => ids.USD, (v) => void save('USD', v)}
-					placeholder={es.profile.optional}
-					error={errors.USD}
-					errorId="usd-error"
-				>
-					{#snippet empty()}
-						<p class="hint">
-							{es.profile.noUsd}
-							<a
-								href={resolve('accounts/new')}
-								onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-							>
-								{es.accounts.create}
-							</a>
-						</p>
-					{/snippet}
-				</OptionPicker>
-				<noscript><Button type="submit" variant="outline">{es.ui.save}</Button></noscript>
-			</form>
-		</li>
-	</Group>
+	<FormShell
+		action="?/account"
+		{errors}
+		cancel={false}
+		canSave={ars !== (data.arsAccountId ?? '') || usd !== (data.usdAccountId ?? '')}
+		onsaved={savedInPlace}
+	>
+		<Group outlineErrors>
+			<AccountLinkPicker
+				name="arsAccountId"
+				currency="ARS"
+				title={es.profile.galicia.arsTitle}
+				items={data.arsAccounts}
+				bind:value={ars}
+				error={errors?.arsAccountId}
+			/>
+			<AccountLinkPicker
+				name="usdAccountId"
+				currency="USD"
+				title={es.profile.galicia.usdTitle}
+				items={data.usdAccounts}
+				bind:value={usd}
+				error={errors?.usdAccountId}
+			/>
+		</Group>
+	</FormShell>
 
 	<form
 		class="upload"
@@ -155,8 +89,8 @@
 				onchange={(e) => (fileName = e.currentTarget.files?.[0]?.name ?? '')}
 			/>
 		</label>
-		{#if form?.upload}<p id="upload-error" class="error" role="alert">{form.upload}</p>{/if}
-		<Button type="submit" class="w-full" disabled={!ids.ARS || uploading}>
+		<FieldError id="upload-error" message={form && 'upload' in form ? form.upload : null} />
+		<Button type="submit" class="w-full" disabled={!data.arsAccountId || uploading}>
 			{uploading ? es.profile.galicia.uploading : es.profile.galicia.upload}
 		</Button>
 	</form>
@@ -184,20 +118,9 @@
 		font-weight: 600;
 	}
 
-	.muted,
-	.hint,
-	.error {
-		margin: 0;
-	}
-
 	.muted {
+		margin: 0;
 		color: var(--text-muted);
-	}
-
-	.hint {
-		padding: var(--space-row-y) var(--space-row-x);
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
 	}
 
 	.upload {
@@ -243,11 +166,5 @@
 	.file:focus-within {
 		outline: 2px solid var(--primary);
 		outline-offset: 2px;
-	}
-
-	.error {
-		padding-inline: var(--space-4);
-		color: var(--negative);
-		font-size: var(--font-size-sm);
 	}
 </style>

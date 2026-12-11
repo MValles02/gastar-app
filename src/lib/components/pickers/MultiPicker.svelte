@@ -1,14 +1,13 @@
 <script lang="ts">
-	import { toneOf, type SwatchKey } from '#lib/appearance.ts';
-	import Glyph from '#lib/components/base/Glyph.svelte';
-	import Icon, { type IconName } from '#lib/components/Icon.svelte';
-	import * as Item from '#lib/components/ui/item/index.js';
+	import { toneOf } from '#lib/appearance.ts';
 	import { ARCHIVED_LABEL } from '#lib/movement.ts';
+	import OptionList from './OptionList.svelte';
+	import type { PickerItem } from './OptionPicker.svelte';
 	import Picker from './Picker.svelte';
 
 	/**
-	 * A row that opens a stacked list of toggle rows (several can be selected). Empty selection reads
-	 * "Todas". Toggling keeps the list open; the check sits left of the row's right-hand meta.
+	 * A row that opens the picker list with several choices: toggling keeps it open. Empty
+	 * selection reads "Todas".
 	 */
 	let {
 		legend,
@@ -21,14 +20,7 @@
 		title: string;
 		/** Summary noun for two or more selected ("cuentas" gives "2 cuentas"). */
 		plural: string;
-		items: {
-			id: string;
-			name: string;
-			icon: IconName;
-			color: SwatchKey | null;
-			meta?: string;
-			archived?: boolean;
-		}[];
+		items: PickerItem[];
 		value: string[];
 	} = $props();
 
@@ -41,59 +33,27 @@
 				? (items.find((i) => i.id === value[0])?.name ?? '1')
 				: `${value.length} ${plural}`
 	);
-
-	const toggle = (id: string) => {
-		value = value.includes(id) ? value.filter((v) => v !== id) : [...value, id];
-	};
 </script>
 
-<div class="field">
-	<Picker
-		{labelId}
-		label={legend}
-		{title}
-		value={summary}
-		placeholder={value.length === 0}
-		scrollMargin={false}
-		valueClass="truncate"
-	>
-		<div class="options">
-			{#each items as item (item.id)}
-				{@const on = value.includes(item.id)}
-				<Item.Root>
-					{#snippet child({ props })}
-						<button
-							{...props}
-							type="button"
-							class="opt text-left {props.class}"
-							data-value={item.id}
-							aria-pressed={on}
-							onclick={() => toggle(item.id)}
-						>
-							<Item.Media><Glyph icon={item.icon} tone={toneOf(item.color)} /></Item.Media>
-							<Item.Content>
-								<Item.Title>{item.name}</Item.Title>
-								{#if item.archived}<Item.Description>{ARCHIVED_LABEL}</Item.Description>{/if}
-							</Item.Content>
-							{#if on || item.meta}
-								<Item.Actions class="text-muted-foreground text-sm">
-									{#if on}<span class="flex text-foreground">
-											<Icon name="check" size="md" />
-										</span>{/if}
-									{item.meta ?? ''}
-								</Item.Actions>
-							{/if}
-						</button>
-					{/snippet}
-				</Item.Root>
-			{/each}
-		</div>
-	</Picker>
-</div>
-
-<style>
-	.options {
-		display: flex;
-		flex-direction: column;
-	}
-</style>
+<Picker
+	{labelId}
+	label={legend}
+	{title}
+	value={summary}
+	placeholder={value.length === 0}
+	scrollMargin={false}
+	valueClass="truncate"
+>
+	<OptionList
+		{items}
+		key={(item) => item.id}
+		title={(item) => item.name}
+		glyph={(item) => ({ icon: item.icon, tone: toneOf(item.color) })}
+		description={(item) => (item.archived ? ARCHIVED_LABEL : undefined)}
+		meta={(item) => item.meta}
+		value={(item) => item.id}
+		on={(item) => value.includes(item.id)}
+		onpick={(item) =>
+			(value = value.includes(item.id) ? value.filter((v) => v !== item.id) : [...value, item.id])}
+	/>
+</Picker>

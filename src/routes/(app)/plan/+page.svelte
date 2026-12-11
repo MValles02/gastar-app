@@ -11,7 +11,7 @@
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import Status from '#lib/components/base/Status.svelte';
 	import Tile from '#lib/components/base/Tile.svelte';
-	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import DangerRow from '#lib/components/DangerRow.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { stripFlags } from '#lib/nav-stack.svelte.ts';
@@ -48,7 +48,7 @@
 	<title>{es.ui.docTitle(es.plan.title)}</title>
 </svelte:head>
 
-<Header variant="tab" title={es.plan.title} />
+<Header title={es.plan.title} />
 
 <div class="page">
 	{#if !mounted.current && data.planSaved}<p role="status">{es.plan.saved}</p>{/if}
@@ -192,15 +192,16 @@
 		{/if}
 
 		{#if data.plan.summary}
-			<ConfirmDialog
-				triggerLabel={es.plan.delete.action}
-				triggerVariant="destructive"
-				title={es.plan.delete.title}
-				confirmLabel={es.plan.delete.confirm}
-				action="?/delete"
-			>
-				{es.plan.delete.body}
-			</ConfirmDialog>
+			<Group>
+				<DangerRow
+					title={es.plan.delete.action}
+					confirmTitle={es.plan.delete.title}
+					confirmLabel={es.ui.delete}
+					action="?/delete"
+				>
+					{es.ui.cannotUndo}
+				</DangerRow>
+			</Group>
 		{/if}
 	{/if}
 </div>

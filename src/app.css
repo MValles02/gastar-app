@@ -7,7 +7,7 @@
 
 /*
  * Tailwind is used by shadcn components; no full preflight. Element rules live in @layer base
- * (button/input/select/label skip [data-slot] elements); global class rules stay unlayered.
+ * (input/select/label skip [data-slot] elements, buttons only get a reset); global class rules stay unlayered.
  * source(none) disables auto-detection; the @source lines scan src/lib and src/routes only.
  * Hand-written classes must not reuse Tailwind utility names (e.g. ring, block, sticky), or
  * utility CSS gets generated for them.
@@ -180,39 +180,14 @@
 		color: inherit;
 	}
 
+	/* A bare reset: every styled button is base/Button, CircleButton or a Row. */
 	button:not([data-slot]) {
-		font-family: inherit;
-		font-size: var(--font-size-base);
-		font-weight: 500;
-		border-radius: var(--radius);
-		border: 1px solid transparent;
-		padding: var(--space-2) var(--space-4);
-		min-height: var(--tap-target);
-		background: var(--primary);
-		color: var(--on-primary);
+		font: inherit;
+		color: inherit;
+		background: none;
+		border: 0;
+		padding: 0;
 		cursor: pointer;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: var(--space-2);
-		transition:
-			opacity var(--dur-fast) var(--ease-out),
-			background-color var(--dur-fast) var(--ease-out);
-	}
-
-	@media (hover: hover) {
-		button:not([data-slot]):hover {
-			opacity: 0.9;
-		}
-	}
-
-	button:not([data-slot]):active:not(:disabled) {
-		opacity: 0.8;
-	}
-
-	button:not([data-slot]):disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
 	}
 
 	input:not([type='radio'], [type='checkbox'], [data-slot]),

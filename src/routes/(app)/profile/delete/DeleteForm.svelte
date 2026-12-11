@@ -30,7 +30,6 @@
 {#snippet intro()}
 	<div class="intro">
 		<Glyph icon="trash" tone="expense" size="hero" />
-		<p class="title" aria-hidden="true">{es.profile.delete.title}</p>
 		<p class="body">{es.profile.delete.body}</p>
 		{#if !hasPassword}<p class="body">{es.profile.delete.account(email)}</p>{/if}
 	</div>
@@ -82,11 +81,6 @@
 		align-items: center;
 		gap: var(--space-2);
 		text-align: center;
-	}
-
-	.title {
-		font-size: var(--font-size-xl);
-		font-weight: 600;
 	}
 
 	.body {

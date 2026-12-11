@@ -5,7 +5,7 @@
 	/**
 	 * Round icon control (--size-control) with an accessible `label`, as a link (`href`) or a button.
 	 * `badge` is a count pill at the top right and `dot` a small `--link` dot there (both hidden from
-	 * assistive technology: put it in `label`). `size="sm"` is 1.75rem with a 44px hit area. `primary` is filled; `danger` has a `--negative` icon.
+	 * assistive technology: put it in `label`). `size="sm"` is 1.75rem with a 44px hit area. `primary` is filled.
 	 * A `disabled` one always renders a disabled `<button>`.
 	 */
 	let {
@@ -26,7 +26,7 @@
 		label: string;
 		href?: string;
 		type?: 'button' | 'submit';
-		tone?: 'surface' | 'ghost' | 'on-primary' | 'primary' | 'danger';
+		tone?: 'surface' | 'ghost' | 'primary';
 		size?: 'md' | 'sm';
 		badge?: string | number;
 		dot?: boolean;
@@ -120,20 +120,10 @@
 		background: transparent;
 	}
 
-	.circle[data-tone='on-primary'] {
-		border-color: color-mix(in srgb, var(--on-primary) 35%, transparent);
-		background: color-mix(in srgb, var(--on-primary) 8%, transparent);
-		color: var(--on-primary);
-	}
-
 	.circle[data-tone='primary'] {
 		border-color: var(--primary);
 		background: var(--primary);
 		color: var(--on-primary);
-	}
-
-	.circle[data-tone='danger'] {
-		color: var(--negative);
 	}
 
 	.circle:disabled {
@@ -144,11 +134,6 @@
 	.circle:focus-visible {
 		outline: 2px solid var(--primary);
 		outline-offset: 2px;
-	}
-
-	.circle[aria-current='page'] {
-		/* Neutral, so the current-page ring never reads as the primary focus ring. */
-		box-shadow: 0 0 0 2px var(--border-strong);
 	}
 
 	.badge {
@@ -192,11 +177,6 @@
 	.circle[data-alert='warn'] .dot,
 	.circle[data-alert='warn'] .badge {
 		background: var(--warning);
-	}
-
-	.circle[data-tone='on-primary']:not([data-alert]) .badge {
-		background: var(--on-primary);
-		color: var(--primary);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

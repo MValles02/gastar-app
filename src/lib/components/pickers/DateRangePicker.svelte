@@ -1,13 +1,11 @@
 <script lang="ts">
 	import { endOfMonth, startOfMonth, today } from '@internationalized/date';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Item from '#lib/components/ui/item/index.js';
+	import Button from '#lib/components/base/Button.svelte';
 	import { RangeCalendar } from '#lib/components/ui/range-calendar/index.js';
 	import { thisMonth, toCalendarDate } from '#lib/dates.ts';
 	import { APP_TZ, shortDay } from '#lib/locale.ts';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { es } from '#lib/copy/es.ts';
-	import Icon from '#lib/components/Icon.svelte';
 	import OptionList from './OptionList.svelte';
 	import Picker, { type Pick } from './Picker.svelte';
 
@@ -80,12 +78,6 @@
 		});
 </script>
 
-{#snippet chevron(p: { range: unknown })}
-	{#if !p.range}
-		<Item.Actions><Icon name="chevron-right" size="sm" /></Item.Actions>
-	{/if}
-{/snippet}
-
 {#snippet body(pick: Pick)}
 	{#if custom}
 		<RangeCalendar
@@ -106,7 +98,7 @@
 				const [s, e] = p.range();
 				apply(pick, s.toString(), e.toString());
 			}}
-			end={chevron}
+			chevron={(p) => !p.range}
 		/>
 	{/if}
 	{#if from || to}

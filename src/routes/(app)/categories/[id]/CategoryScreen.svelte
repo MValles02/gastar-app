@@ -70,10 +70,9 @@
 			messages={{
 				archive: es.lifecycle.archive,
 				archiveTitle: es.lifecycle.category.archiveTitle,
-				archiveBody: es.lifecycle.category.archiveBody,
+				archiveBody: es.lifecycle.archiveBody,
 				unarchive: es.lifecycle.unarchive,
-				deleteTitle: es.lifecycle.category.deleteTitle,
-				deleteBody: es.lifecycle.category.deleteBody
+				deleteTitle: es.lifecycle.category.deleteTitle
 			}}
 			movementsHref={resolve(`movements?category=${c.id}&all=1`)}
 		/>

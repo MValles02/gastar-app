@@ -57,8 +57,7 @@
 			sheet="limit"
 			can={{ canArchive: false, canUnarchive: false, canDelete: true }}
 			messages={{
-				deleteTitle: es.plan.limits.delete.title,
-				deleteBody: es.plan.limits.delete.body
+				deleteTitle: es.plan.limits.delete.title
 			}}
 			actions={{ delete: withWizard(`${path}?/delete`, data.wizard) }}
 		/>

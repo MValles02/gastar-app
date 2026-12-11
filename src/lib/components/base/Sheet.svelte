@@ -6,7 +6,6 @@
 	import { es } from '#lib/copy/es.ts';
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import CircleButton from '#lib/components/base/CircleButton.svelte';
-	import Header from '#lib/components/base/Header.svelte';
 
 	// A sheet rendered inside another one (its content, or a component in it) stacks over it.
 	const IN_SHEET = Symbol.for('sheet');
@@ -24,7 +23,6 @@
 		variant = 'auto',
 		bare = false,
 		initialFocus,
-		start,
 		footer,
 		children
 	}: {
@@ -41,8 +39,6 @@
 		bare?: boolean;
 		/** CSS selector of the element inside the sheet to focus when it opens (default: the dialog's own choice). */
 		initialFocus?: string;
-		/** A control at the header's left, opposite the X (e.g. a delete circle). */
-		start?: Snippet;
 		/** Pinned below the scrolling body (the filter sheets' Limpiar / Ver N buttons). */
 		footer?: Snippet;
 		children: Snippet;
@@ -105,18 +101,6 @@
 	});
 </script>
 
-{#snippet heading(text: string)}
-	<Drawer.Title class="sheet-title">{text}</Drawer.Title>
-{/snippet}
-
-{#snippet close()}
-	<Drawer.Close>
-		{#snippet child({ props })}
-			<CircleButton {...props} icon="close" tone="ghost" label={es.ui.close} />
-		{/snippet}
-	</Drawer.Close>
-{/snippet}
-
 {#snippet content()}
 	<!-- A tap on a toast (Deshacer) is not an outside tap: it must not close the sheet. -->
 	<Drawer.Content
@@ -134,7 +118,14 @@
 			if ((e.target as Element | null)?.closest?.('[data-sonner-toast]')) e.preventDefault();
 		}}
 	>
-		<Header variant="sheet" {title} {heading} {start} end={close} />
+		<header class="sheet-head">
+			<Drawer.Title class="sheet-title">{title}</Drawer.Title>
+			<Drawer.Close>
+				{#snippet child({ props })}
+					<CircleButton {...props} icon="close" tone="ghost" label={es.ui.close} />
+				{/snippet}
+			</Drawer.Close>
+		</header>
 		{#if bare}
 			{@render children()}
 		{:else}
@@ -183,14 +174,22 @@
 		max-height: none;
 	}
 
-	:global(.sheet .sheet-title) {
+	/* The title centred between the X and an equal empty column; a long one wraps (no ellipsis). */
+	.sheet-head {
+		display: grid;
+		grid-template-columns: var(--size-control) minmax(0, 1fr) var(--size-control);
+		align-items: center;
+		padding: var(--space-3) var(--space-4);
+	}
+
+	.sheet-head > :global(.sheet-title) {
+		grid-column: 2;
 		font-size: var(--font-size-lg);
 		font-weight: 600;
 		line-height: 1.25;
 		text-align: center;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere;
+		text-wrap: balance;
 	}
 
 	.body {

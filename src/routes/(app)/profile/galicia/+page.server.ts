@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
-import { CURRENCY_NAME, isCurrency } from '#lib/money.ts';
+import { CURRENCY_NAME } from '#lib/money.ts';
 import { str } from '#lib/server/forms.ts';
 import { chooseGaliciaAccount } from '#lib/server/imports/cards.ts';
 import { currencyAccountOptions } from '#lib/server/imports/connections.ts';
@@ -29,20 +29,22 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	/** Autosaved pick of the pesos or dollar account: answers with the stored value (Deshacer posts the previous one). */
-	account: async ({ locals, request }) => {
+	/** Guardar of the pesos and dollar accounts (an empty one is left as it is); back to this page. */
+	account: async ({ locals, request, url }) => {
+		const userId = requireUser(locals).id;
 		const fd = await request.formData();
-		const currency = fd.get('currency');
-		if (!isCurrency(currency))
-			return formFail(400, { errors: { accountId: es.common.fields.pickAccount } });
-		const accountId = str(fd, 'accountId');
-		// Credit alerts that waited for the Banco Galicia accounts become items now.
-		if (!(await chooseGaliciaAccount(requireUser(locals).id, currency, accountId))) {
-			return formFail(400, {
-				errors: { accountId: es.imports.accountIn(CURRENCY_NAME[currency]) }
-			});
+		const errors: { arsAccountId?: string; usdAccountId?: string } = {};
+		for (const [currency, field] of [
+			['ARS', 'arsAccountId'],
+			['USD', 'usdAccountId']
+		] as const) {
+			const accountId = str(fd, field);
+			// Credit alerts that waited for the Banco Galicia accounts become items now.
+			if (accountId && !(await chooseGaliciaAccount(userId, currency, accountId)))
+				errors[field] = es.imports.accountIn(CURRENCY_NAME[currency]);
 		}
-		return { currency, accountId };
+		if (errors.arsAccountId || errors.usdAccountId) return formFail(400, { errors });
+		redirect(303, url.pathname);
 	},
 
 	/** Parses the statement in memory (never stored), stores its items, then auto-approves. */
