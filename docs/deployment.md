@@ -102,7 +102,7 @@ Manual run: `docker exec <dev web container> node scripts/sync-dev-user.js`.
 
 Before promoting `develop` to `main`, verify on https://dev.gastar.app:
 
-- Sign-up with email verification, login and password reset.
+- Login and password reset; sign-up with email verification only if dev has `SIGNUP_OPEN=1` (closed sign-up shows the "no estamos abriendo cuentas" notice).
 - Accounts: create and edit an account; balances are correct.
 - Movements: create income, expense and transfer; category net and the monthly view update.
 - Mercado Pago import, if the change touches it.

@@ -24,6 +24,9 @@ const MINUTE = 60;
 /** "Continuar con Google" is on only when both credentials are set (env-check.ts rejects just one). */
 export const googleEnabled = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 
+/** Public sign-up (email and Google) is closed unless SIGNUP_OPEN=1; users are created with scripts/create-user.js. */
+export const signupOpen = env.SIGNUP_OPEN === '1';
+
 /**
  * Profile of a Google sign-in, read from the ID token (the plugin has already verified its signature,
  * issuer, audience and nonce). null (sign-in ends on /login?error=unable_to_get_user_info) unless
@@ -52,6 +55,7 @@ export const auth = betterAuth({
 	database: drizzleAdapter(db, { provider: 'pg', schema }),
 	emailAndPassword: {
 		enabled: true,
+		disableSignUp: !signupOpen,
 		requireEmailVerification: true,
 		minPasswordLength: PASSWORD_MIN_LENGTH,
 		maxPasswordLength: PASSWORD_MAX_LENGTH,
@@ -121,6 +125,8 @@ export const auth = betterAuth({
 								requireIdTokenVerification: true,
 								scopes: ['openid', 'email', 'profile'],
 								pkce: true,
+								// Closed sign-up: a Google sign-in with no user ends on /login?error=signup_disabled.
+								disableSignUp: !signupOpen,
 								getUserInfo: googleProfile
 							}
 						]
