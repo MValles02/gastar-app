@@ -82,9 +82,12 @@ export function cannotRegister(r: RuleState): string | null {
 	return null;
 }
 
-/** Whole percent of a limit spent, rounded down (0 without a limit). */
-export const limitPercent = (spent: number, limit: number) =>
-	limit > 0 ? Math.floor((spent * 100) / limit) : 0;
+/**
+ * The whole percent every screen shows for a limit or the plan: `part` of `whole`, rounded down so 99.6 %
+ * never reads as 100 % (100 when there is no `whole` but some `part`, as in `paceOf`).
+ */
+export const wholePercent = (part: number, whole: number) =>
+	whole > 0 ? Math.floor((part * 100) / whole) : part > 0 ? 100 : 0;
 
 /** Whole units (ARS has no decimals), rounded down, in cents. `p` is percent x 100 (1000 = 10 %). */
 export function savingsFromPercent(income: number, p: number): number {

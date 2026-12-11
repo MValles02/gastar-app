@@ -7,7 +7,7 @@
 	import { es } from '#lib/copy/es.ts';
 	import { formatMoney, type Currency } from '#lib/money.ts';
 	import { openShallow } from '#lib/open-shallow.ts';
-	import { limitPercent } from '#lib/plan.ts';
+	import { wholePercent } from '#lib/plan.ts';
 	import { withWizard } from '#lib/plan-wizard.ts';
 
 	type Limit = {
@@ -30,7 +30,7 @@
 	 */
 	let { l, wizard }: { l: Limit; wizard?: number } = $props();
 
-	const pct = $derived(limitPercent(l.spent, l.amount));
+	const pct = $derived(wholePercent(l.spent, l.amount));
 	const tone = $derived(l.over ? 'expense' : l.fast ? 'warning' : toneOf(l.color));
 </script>
 

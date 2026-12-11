@@ -108,7 +108,7 @@ test('archiving an account hides it from the new-movement picker and Desarchivar
 	await expect(page.getByText(es.accounts.archivedNote)).toBeVisible();
 	await expect(page).toHaveURL(/\/accounts$/);
 	expect(await offered()).toBe(0);
-	// Archived accounts stay listed but leave the group total, by exactly their balance. One page snapshot,
+	// Archived accounts stay listed and still count in the group total (Inicio's Saldo total). One page snapshot,
 	// so other workers moving this user's balances cannot skew the comparison.
 	await page.goto('/accounts?archived=1');
 	const group = page.locator('section[aria-labelledby="group-ARS"]');
@@ -126,9 +126,8 @@ test('archiving an account hides it from the new-movement picker and Desarchivar
 	const mine = rows.filter({ hasText: name });
 	await expect(mine).toHaveCount(1);
 	expect(await cents(mine.locator('.amount'))).toBe(123400);
-	const active = rows.filter({ hasNotText: es.accounts.archived }).locator('.amount');
 	let sum = 0;
-	for (const amount of await active.all()) sum += await cents(amount);
+	for (const amount of await rows.locator('.amount').all()) sum += await cents(amount);
 	expect(await cents(group.locator('.group-total'))).toBe(sum);
 	await gotoHydrated(page, url);
 	await page.getByRole('button', { name: es.lifecycle.unarchive }).click();

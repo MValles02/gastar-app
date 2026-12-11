@@ -16,7 +16,10 @@ export async function accountDetail(userId: string, id: string) {
 	return { account: { ...rest, archived: archivedAt !== null }, balance };
 }
 
-/** The list's drawer facets and the per-currency groups of the rows that pass the filters. */
+/**
+ * The list's drawer facets and the per-currency groups of the rows that pass the filters. A group's total
+ * is the currency's Saldo total (Inicio): every account in it, archived included, whatever is shown.
+ */
 export function accountList<
 	A extends {
 		id: string;
@@ -37,12 +40,12 @@ export function accountList<
 		archived: a.archivedAt !== null,
 		match: matchesQuery(a.name, filters.q)
 	}));
-	const accounts = all.filter((_, i) => listRowShown(facets[i], filters));
-	const accountsWithBalance = withBalances(accounts, sums, ins);
+	const withBalance = withBalances(all, sums, ins);
+	const shown = withBalance.filter((_, i) => listRowShown(facets[i], filters));
 	const groups = CURRENCY_OPTIONS.flatMap(({ value: cur, label }) => {
-		const items = accountsWithBalance.filter((a) => a.currency === cur);
+		const items = shown.filter((a) => a.currency === cur);
 		if (items.length === 0) return [];
-		const total = items.filter((a) => a.archivedAt === null).reduce((s, a) => s + a.balance, 0);
+		const total = withBalance.filter((a) => a.currency === cur).reduce((s, a) => s + a.balance, 0);
 		return [{ currency: cur, label, total, accounts: items }];
 	});
 	return { facets, groups };

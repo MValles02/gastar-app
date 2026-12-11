@@ -391,20 +391,20 @@ test.describe('as another user', () => {
 		};
 		try {
 			const open = await figures(page);
-			expect(open['Pagos fijos']).toBeGreaterThanOrEqual(50_000);
+			expect(open['Por pagar']).toBeGreaterThanOrEqual(50_000);
 
 			await pay('50,00');
 			const exact = await figures(page);
 			expect(exact['Disponible']).toBe(open['Disponible']);
 			expect(exact['Gastado']).toBe(open['Gastado'] + 50_000);
-			expect(exact['Pagos fijos']).toBe(open['Pagos fijos'] - 50_000);
+			expect(exact['Por pagar']).toBe(open['Por pagar'] - 50_000);
 
 			await remove();
 			await pay('70,00');
 			const over = await figures(page);
 			expect(over['Disponible']).toBe(open['Disponible'] - 20_000);
 			expect(over['Gastado']).toBe(open['Gastado'] + 70_000);
-			expect(over['Pagos fijos']).toBe(open['Pagos fijos'] - 50_000);
+			expect(over['Por pagar']).toBe(open['Por pagar'] - 50_000);
 		} finally {
 			await remove();
 			// A higher charge moved the rule's amount: put it back.

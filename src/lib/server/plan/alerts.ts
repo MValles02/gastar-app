@@ -5,6 +5,7 @@ import {
 	type SwatchKey
 } from '#lib/appearance.ts';
 import { es } from '#lib/copy/es.ts';
+import { wholePercent } from '#lib/plan.ts';
 import type { Currency } from '#lib/money.ts';
 import { accountSummary } from '../accounts/queries';
 import { memoPerRequest } from '../request-memo';
@@ -21,7 +22,7 @@ export type AlertItem = {
 	reference:
 		| { type: 'limit'; amount: number; currency: Currency }
 		| { type: 'planAvailable' | 'planIncome' | 'planFast' };
-	/** The share of the cap the alert is about (a fraction, 1.43 = 143%). */
+	/** Whole percent of the cap the alert is about (143 = 143 %), from `wholePercent`. */
 	figure: { percent: number };
 	/** App path the row opens. */
 	href: string;
@@ -70,7 +71,7 @@ function planAlert(plan: PlanSummary): AlertItem | null {
 			...base,
 			tone: 'over',
 			reference: { type: income ? 'planIncome' : 'planAvailable' },
-			figure: { percent: cap > 0 ? (cap - plan.available) / cap : 1 }
+			figure: { percent: wholePercent(cap - plan.available, cap) }
 		};
 	}
 	if (plan.status === 'warn')
@@ -78,7 +79,7 @@ function planAlert(plan: PlanSummary): AlertItem | null {
 			...base,
 			tone: 'warn',
 			reference: { type: 'planFast' },
-			figure: { percent: plan.spentShare }
+			figure: { percent: wholePercent(plan.variableSpent, plan.available + plan.variableSpent) }
 		};
 	return null;
 }
@@ -92,7 +93,7 @@ function limitAlerts(plan: PlanSummary): AlertItem[] {
 			name: l.name,
 			tone: l.over ? 'over' : 'warn',
 			reference: { type: 'limit', amount: l.amount, currency: l.currency },
-			figure: { percent: l.share },
+			figure: { percent: wholePercent(l.spent, l.amount) },
 			href: `/plan?limit=${l.categoryId}`,
 			icon: toCategoryIconKey(l.icon),
 			color: toSwatchKey(l.color)
