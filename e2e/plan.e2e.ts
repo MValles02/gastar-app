@@ -12,10 +12,11 @@ import {
 	OTHER_EMAIL,
 	pick,
 	postDelete,
-	rule
+	rule,
+	save
 } from './helpers';
 
-test('a rule detail autosaves its amount with Deshacer, deactivates, activates and deletes', async ({
+test('a rule drawer saves its amount with Guardar, deactivates, activates and deletes', async ({
 	page,
 	baseURL
 }) => {
@@ -36,19 +37,12 @@ test('a rule detail autosaves its amount with Deshacer, deactivates, activates a
 		expect(href).toMatch(/^\/plan\/recurring\/[0-9a-f-]{36}$/);
 		await gotoHydrated(page, href!);
 
-		const amount = page.getByRole('button', { name: /^Monto:/ });
-		await amount.click();
-		await page.getByRole('textbox', { name: 'Monto' }).fill('1200');
-		await page.getByRole('textbox', { name: 'Monto' }).press('Enter');
-		await expect(amount).toContainText('1.200');
-		await gotoHydrated(page, href!);
-		await expect(page.getByRole('button', { name: /^Monto:/ })).toContainText('1.200');
-		await page.getByRole('button', { name: 'Monto:' }).click();
-		await page.getByRole('textbox', { name: 'Monto' }).fill('900');
-		await page.getByRole('textbox', { name: 'Monto' }).press('Enter');
-		await expect(amount).toContainText('900');
-		await page.getByRole('button', { name: 'Deshacer' }).click();
-		await expect(amount).toContainText('1.200');
+		const dialog = page.getByRole('dialog');
+		await expect(dialog.locator('input[name="amount"]')).toHaveValue('900');
+		await dialog.locator('input[name="amount"]').fill('1200');
+		await save(dialog).click();
+		await expect(dialog).toBeHidden();
+		await expect(rule(page, description)).toContainText('1.200');
 
 		// A POST that tries to flip the type: the server ignores it.
 		const detail = href!;
@@ -115,7 +109,8 @@ test('a payment edited to an account in another currency no longer marks the rul
 		const [href] = await findMovements(page, description.toUpperCase(), 'ARS');
 		await gotoHydrated(page, new URL(href).pathname);
 		await pick(page, 'Cuenta', 'Otra cuenta');
-		await expect(page.getByText('Cambio guardado.')).toBeVisible();
+		await save(page.getByRole('dialog')).click();
+		await expect(page.getByRole('dialog')).toBeHidden();
 
 		await page.goto('/plan');
 		await expect(rule(page, description)).toBeVisible();

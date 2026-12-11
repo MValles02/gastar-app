@@ -18,6 +18,7 @@ import {
 	userIdOf,
 	withDb,
 	gotoHydrated,
+	save,
 	waitForHydration
 } from './helpers';
 import { appDay, arDaysAgo, DAY_MS, FAKE_MP } from './fakes.js';
@@ -293,17 +294,13 @@ test('approving a payment keeps its exact cents, time of day and moves the balan
 
 	const [href] = await findMovements(page, AMIGA_DESC);
 	expect(href).toMatch(MOVEMENT_DETAIL_RE);
-	await page.goto(href);
-	await expect(page.getByRole('button', { name: 'Monto: 1.234,56' })).toBeVisible();
+	await gotoHydrated(page, href);
+	await expect(page.getByRole('dialog').locator('input[name="amount"]')).toHaveValue('1.234,56');
 	// Saving another field re-validates the whole movement: the stored cents must not be rejected.
-	await page.getByRole('button', { name: `Descripción: ${AMIGA_DESC}` }).click();
-	await page.getByRole('textbox', { name: 'Descripción' }).fill(`${AMIGA_DESC} editado`);
-	await page.keyboard.press('Enter');
-	await expect(page.getByText('Cambio guardado.')).toBeVisible();
-	await expect(page.getByText(es.common.amount.arsWhole)).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Monto: 1.234,56' })).toBeVisible();
-	await page.getByRole('button', { name: 'Deshacer' }).click();
-	await expect(page.getByRole('button', { name: `Descripción: ${AMIGA_DESC}` })).toBeVisible();
+	await editDescription(href, `${AMIGA_DESC} editado`);
+	await gotoHydrated(page, href);
+	await expect(page.getByRole('dialog').locator('input[name="amount"]')).toHaveValue('1.234,56');
+	await editDescription(href, AMIGA_DESC);
 
 	// Whole-peso display: the delta of the rounded balances is within a peso of the exact one.
 	expect(Math.abs((await balanceOf('Mercado Pago')) - before - 1234.56)).toBeLessThanOrEqual(1);
@@ -468,11 +465,7 @@ test('Deshacer of a quick approve fails and keeps everything when the movement w
 	const { movementId } = await amigaItem();
 	// Edit the new movement through the UI (the toast is gone once we leave the inbox).
 	const href = (await findMovements(page, AMIGA_DESC)).find((h) => h.endsWith(movementId!))!;
-	await gotoHydrated(page, href);
-	await page.getByRole('button', { name: `Descripción: ${AMIGA_DESC}` }).click();
-	await page.getByRole('textbox', { name: 'Descripción' }).fill(`${AMIGA_DESC} editado`);
-	await page.keyboard.press('Enter');
-	await expect(page.getByText('Cambio guardado.')).toBeVisible();
+	await editDescription(href, `${AMIGA_DESC} editado`);
 
 	const undo = () =>
 		amigaItemId().then((id) =>
@@ -485,16 +478,13 @@ test('Deshacer of a quick approve fails and keeps everything when the movement w
 	// The edit remains and nothing was undone.
 	// A reload of the parent drops the drawer: reopen it from its URL.
 	await gotoHydrated(page, href);
-	await expect(
-		page.getByRole('button', { name: `Descripción: ${AMIGA_DESC} editado` })
-	).toBeVisible();
+	await expect(page.getByRole('dialog').locator('input[name="description"]')).toHaveValue(
+		`${AMIGA_DESC} editado`
+	);
 	expect(await amigaItem()).toMatchObject({ status: 'approved', movementId, n: before.n });
 
 	// Put the description back, clear the edit stamp, and undo, ending where we began.
-	await page.getByRole('button', { name: `Descripción: ${AMIGA_DESC} editado` }).click();
-	await page.getByRole('textbox', { name: 'Descripción' }).fill(AMIGA_DESC);
-	await page.keyboard.press('Enter');
-	await expect(page.getByText('Cambio guardado.')).toBeVisible();
+	await editDescription(href, AMIGA_DESC);
 	await withDb((sql) => sql`update movements set updated_at = created_at where id = ${movementId}`);
 	expect(await (await undo()).text()).toContain('"success"');
 	expect(await amigaItem()).toEqual(before);
@@ -520,9 +510,8 @@ test('bulk approve creates the suggested movements with exact amounts', async ()
 		const hrefs = await findMovements(page, desc);
 		expect(hrefs).toHaveLength(count);
 		for (const href of hrefs) {
-			await page.goto(href);
-			const label = await page.getByRole('button', { name: /^Monto: / }).getAttribute('aria-label');
-			amounts.push(label!.replace('Monto: ', ''));
+			await gotoHydrated(page, href);
+			amounts.push(await page.getByRole('dialog').locator('input[name="amount"]').inputValue());
 		}
 	}
 	expect(amounts.sort()).toEqual(['1.234,56', '7,89', '800,50'].sort());
@@ -533,6 +522,16 @@ test('bulk approve creates the suggested movements with exact amounts', async ()
 	await page.goto('/imports');
 	await expect(page.getByRole('button', { name: /sugerido/ })).toHaveCount(0);
 });
+
+/** Opens movement `href`'s drawer, sets its description and saves it with Guardar. */
+async function editDescription(href: string, description: string) {
+	await gotoHydrated(page, href);
+	const drawer = page.getByRole('dialog');
+	await drawer.locator('input[name="description"]').fill(description);
+	await save(drawer).click();
+	await expect(drawer).toBeHidden();
+	await expect(page.getByText(es.common.amount.arsWhole)).toHaveCount(0);
+}
 
 const creates = async () => (await (await fake('/__fake/report-creates')).json()) as object[];
 const reportBegins = async () => (await (await fake('/__fake/report-begins')).json()) as string[];

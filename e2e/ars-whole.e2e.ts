@@ -49,7 +49,7 @@ test('USD keeps its cents', async ({ page }) => {
 	await save(page).click();
 	await expect(page.getByText('Movimiento guardado.')).toBeVisible();
 	const drawer = await openDetail(page, desc, 'USD');
-	await expect(drawer.getByRole('button', { name: 'Monto: 12,34' })).toContainText('US$12,34');
+	await expect(drawer.locator('input[name="amount"]')).toHaveValue('12,34');
 });
 
 test('an ARS whole amount shows without decimals in the list, the detail and the balance', async ({
@@ -75,9 +75,7 @@ test('an ARS whole amount shows without decimals in the list, the detail and the
 	const row = page.locator('a', { hasText: desc });
 	await expect(row).toContainText('-$1.500');
 	await row.click();
-	await expect(page.getByRole('dialog').getByRole('button', { name: 'Monto: 1.500' })).toHaveText(
-		/^\s*\$1\.500\s*$/
-	);
+	await expect(page.getByRole('dialog').locator('input[name="amount"]')).toHaveValue('1.500');
 
 	await page.goto('/accounts');
 	await expect(page.locator('[role="listitem"]', { hasText: account })).toContainText('$8.500');

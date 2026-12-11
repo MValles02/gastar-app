@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
-import { idByName, login, OTHER_EMAIL, postDelete, undo, gotoHydrated } from './helpers';
+import { idByName, login, OTHER_EMAIL, postDelete, save, gotoHydrated } from './helpers';
 
 // Created accounts (detail URLs) are removed in afterEach. Runs as otro so the demo user's totals stay untouched.
 const createdAccounts: string[] = [];
@@ -22,7 +22,7 @@ async function createAccountVia(page: Page, baseURL: string, name: string, balan
 	return url;
 }
 
-test('an account name autosaves, survives a reload and Deshacer restores it', async ({
+test('an account edit saves with Guardar, closes the drawer and survives a reload', async ({
 	page,
 	baseURL
 }) => {
@@ -30,24 +30,15 @@ test('an account name autosaves, survives a reload and Deshacer restores it', as
 	const name = `Forms ${Date.now()}`;
 	const url = await createAccountVia(page, baseURL!, name);
 	await gotoHydrated(page, url);
-
-	const nameButton = (n: string) =>
-		page.getByRole('dialog').getByRole('button', { name: `Nombre: ${n}` });
-	await page.getByRole('button', { name: `Nombre: ${name}` }).click();
-	await page.getByLabel('Nombre').fill(`${name} 2`);
-	await page.keyboard.press('Enter');
-	await expect(page.getByText('Cambio guardado.')).toBeVisible();
-	// A reload of the parent drops the drawer: reopen it from its URL.
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByLabel('Nombre')).toHaveValue(name);
+	await dialog.getByLabel('Nombre').fill(`${name} 2`);
+	await save(dialog).click();
+	await expect(dialog).toBeHidden();
+	await expect(page.getByText('Guardado.', { exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: new RegExp(`${name} 2`) })).toBeVisible();
 	await gotoHydrated(page, url);
-	await expect(nameButton(`${name} 2`)).toBeVisible();
-	await page.getByRole('button', { name: `Nombre: ${name} 2` }).click();
-	await page.getByLabel('Nombre').fill(name);
-	await page.keyboard.press('Enter');
-	await expect(page.getByText('Cambio guardado.')).toBeVisible();
-	await undo(page);
-	await expect(nameButton(`${name} 2`)).toBeVisible();
-	await gotoHydrated(page, url);
-	await expect(nameButton(`${name} 2`)).toBeVisible();
+	await expect(dialog.getByLabel('Nombre')).toHaveValue(`${name} 2`);
 });
 
 test('an account with movements opens as a sheet without Eliminar and a crafted delete is rejected', async ({

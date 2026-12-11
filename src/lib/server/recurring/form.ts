@@ -127,7 +127,7 @@ export function parseRecurringForm(fd: FormData): RecurringFormResult {
 export async function readRecurringForm(
 	userId: string,
 	fd: FormData,
-	current?: { accountId: string; categoryId: string; archivedOk?: string[] }
+	current?: { accountId: string; categoryId: string }
 ) {
 	const parsed = parseRecurringForm(fd);
 	if (!parsed.ok)
@@ -137,15 +137,15 @@ export async function readRecurringForm(
 		getCategory(userId, parsed.data.categoryId)
 	]);
 	const errors: Record<string, string> = {};
-	// An edit may keep the rule's own account/category even if archived since; an undo may restore archived ones.
-	const keeps = (id: string, own?: string) => id === own || !!current?.archivedOk?.includes(id);
+	// An edit may keep the rule's own account/category even if archived since.
+	const keeps = (id: string, own?: string) => id === own;
 	if (!account || refError(account, { kept: keeps(account.id, current?.accountId) }))
 		errors.accountId = 'Elegí una cuenta activa.';
 	else {
 		const whole = amountFor(account.currency)(parsed.data.amount);
 		if (whole) errors.amount = whole;
 	}
-	// A kept category (the rule's own, or undo-restored) is also exempt from the kind check.
+	// The rule's own category is also exempt from the kind check.
 	const keptCategory = !!category && keeps(category.id, current?.categoryId);
 	const categoryError =
 		category &&

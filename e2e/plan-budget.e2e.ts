@@ -18,7 +18,8 @@ import {
 	SEED_EMAIL,
 	signUpVerified,
 	todayInAppTz,
-	gotoHydrated
+	gotoHydrated,
+	save
 } from './helpers';
 
 const NOT_OFFERED = 'Elegí una categoría.';
@@ -283,11 +284,9 @@ test('a limit amount edited in its drawer persists', async ({ page, baseURL }) =
 			.getByRole('link', { name: /Supermercado/ })
 			.click();
 		const drawer = page.getByRole('dialog', { name: 'Límite de Supermercado' });
-		await drawer.getByRole('button', { name: /^Monto del límite/ }).click();
-		await drawer.getByLabel('Monto del límite').fill('310.000');
-		await drawer.getByLabel('Monto del límite').press('Enter');
-		await expect(drawer.getByRole('button', { name: 'Monto del límite: 310.000' })).toBeVisible();
-		await page.goto('/plan');
+		await drawer.locator('input[name="amount"]').fill('310.000');
+		await save(drawer).click();
+		await expect(drawer).toBeHidden();
 		await expect(superMeter(page)).toHaveAttribute('aria-valuetext', /de \$\s?310\.000$/);
 	} finally {
 		await restoreDemoPlan(page, baseURL!);

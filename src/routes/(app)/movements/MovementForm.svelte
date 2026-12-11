@@ -15,7 +15,6 @@
 	import type { CreatedCategory } from '#lib/components/categories/CategoryForm.svelte';
 	import FormScreen from '#lib/components/forms/FormScreen.svelte';
 	import FormShell from '#lib/components/forms/FormShell.svelte';
-	import { formScreen } from '#lib/components/forms/form-enhance.ts';
 	import CrossCurrencyRows from '#lib/components/movements/CrossCurrencyRows.svelte';
 	import DatePicker from '#lib/components/pickers/DatePicker.svelte';
 	import OptionPicker from '#lib/components/pickers/OptionPicker.svelte';
@@ -42,23 +41,36 @@
 		| 'exchangeRate'
 		| 'categoryId'
 		| 'occurredAt';
-	type Errors = Partial<Record<Fields, string>>;
+	type Errors = Partial<Record<Fields | 'recurringId', string>>;
 	type AccountItem = Picker & { currency: Currency; balance?: number };
 
+	/**
+	 * The movement form, in a drawer: create (posts to /movements/new) or, with `edit`, a stored
+	 * movement's (posts to `action`, with its fixed-payment link). Guardar waits for amount and
+	 * description, checks every row on press and reports the result instead of navigating.
+	 */
 	let {
 		initial,
-		errors = {},
 		accounts,
 		categories,
+		action = resolve('movements/new'),
+		edit = false,
+		rules = [],
+		recurringId: initialRule = '',
 		returnTo,
 		repeatable = false,
 		repeatChecked = false,
 		onsaved
 	}: {
 		initial: Record<Fields, string>;
-		errors?: Errors;
 		accounts: AccountItem[];
 		categories: (Picker & { kind: string | null; uses?: number })[];
+		action?: string;
+		edit?: boolean;
+		/** Edit: the fixed payments of the stored type and currency the movement can link to. */
+		rules?: Picker[];
+		/** Edit: the fixed payment it is linked to ('' for none). */
+		recurringId?: string;
 		/** Where saving returns to (validated by the action); none keeps the user on the form. */
 		returnTo?: string | null;
 		/** Offer "Repetir todos los meses" (new incomes and outcomes only). */
@@ -68,11 +80,6 @@
 		/** Drawer: the save succeeded; ids come from the action's redirect flags. */
 		onsaved?: (saved: { id: string; ruleId: string | null }) => void;
 	} = $props();
-
-	// In a FormScreen drawer: stacked pickers, per-row validation, actions pinned below, posts to
-	// /movements/new and reports the result instead of navigating.
-	const screen = formScreen();
-	const drawer = $derived(screen.variant === 'drawer');
 
 	const typeOptions = [
 		{ value: 'outcome', label: es.movements.types.outcome },
@@ -94,31 +101,8 @@
 	let amount = $state(untrack(() => initial.amount));
 	let description = $state(untrack(() => initial.description));
 	let rate = $state(untrack(() => initial.exchangeRate));
+	let recurringId = $state(untrack(() => initialRule));
 	const savedCategoryId = untrack(() => initial.categoryId);
-
-	// Errors found in the drawer (before posting, or in the action's answer); the page shows the
-	// server-rendered `errors` instead.
-	let fieldErrors = $state<Errors>({});
-	const shown = $derived({ ...errors, ...fieldErrors });
-	// A row's error goes away as soon as that row gets a different value.
-	const values = $derived<Record<Fields, string>>({
-		type,
-		amount,
-		description,
-		accountId,
-		destinationAccountId: destinationId,
-		exchangeRate: rate,
-		categoryId,
-		occurredAt
-	});
-	let seen = untrack(() => ({ ...values }));
-	$effect(() => {
-		const now = { ...values };
-		untrack(() => {
-			for (const k of Object.keys(now) as Fields[]) if (now[k] !== seen[k]) delete fieldErrors[k];
-			seen = now;
-		});
-	});
 
 	// Categories and accounts created from the drawer, listed after the server's ones. Nothing is
 	// refreshed while this form is open, so everything typed here stays.
@@ -162,18 +146,41 @@
 
 	const isTransfer = $derived(type === 'transfer');
 
-	$effect(() => {
-		if (destinationId && destinationId === accountId) destinationId = '';
-	});
+	/** The origin picks `id`; a destination that is now the same account is cleared. */
+	function pickOrigin(id: string) {
+		accountId = id;
+		if (destinationId === id) destinationId = '';
+	}
 
-	// A category already saved on this movement or rule stays pickable.
+	// A category already saved on this movement stays pickable.
 	const pickableCategories = $derived(
 		isTransfer ? allCategories : categoriesFor(allCategories, type, savedCategoryId)
 	);
+	// A category the type rules out is not posted (picking the type back brings it back).
+	const category = $derived(pickableCategories.some((c) => c.id === categoryId) ? categoryId : '');
 
-	$effect(() => {
-		if (categoryId && !pickableCategories.some((c) => c.id === categoryId)) categoryId = '';
+	const values = $derived<Record<Fields, string>>({
+		type,
+		amount,
+		description,
+		accountId,
+		destinationAccountId: destinationId,
+		exchangeRate: rate,
+		categoryId: category,
+		occurredAt
 	});
+	// Errors found before posting or in the action's answer, with the values they were found on: a
+	// row's error shows until that row gets a different value.
+	let failed = $state<{ errors: Errors; on: Record<Fields, string> }>({
+		errors: {},
+		on: untrack(() => initial)
+	});
+	const fail = (errors: Errors) => (failed = { errors, on: { ...values } });
+	const shown = $derived<Errors>(
+		Object.fromEntries(
+			Object.entries(failed.errors).filter(([k]) => values[k as Fields] === failed.on[k as Fields])
+		)
+	);
 
 	// The account rows show the currency written out under the name.
 	const accountItems = $derived(
@@ -185,6 +192,16 @@
 	const needs = $derived(
 		movementNeeds(type, { origin: originCurrency, destination: destCurrency })
 	);
+
+	// Edit: the fixed payments on offer are the stored type's and currency's.
+	const initialCurrency = untrack(() => accounts.find((a) => a.id === initial.accountId)?.currency);
+	const canLink = $derived(
+		edit && type !== 'transfer' && type === initial.type && originCurrency === initialCurrency
+	);
+	const ruleItems = $derived([
+		{ id: '', name: es.movements.none, icon: 'categories' as const, color: null },
+		...rules
+	]);
 
 	const converted = $derived(
 		needs.rate && originCurrency && destCurrency
@@ -202,9 +219,9 @@
 		if (needs.destination) {
 			if (!destinationId) e.destinationAccountId = es.movements.errors.destination;
 			if (needs.rate && !isValidRate(parseAmount(rate))) e.exchangeRate = es.movements.errors.rate;
-		} else if (needs.category && !categoryId) e.categoryId = es.movements.errors.category;
+		} else if (needs.category && !category) e.categoryId = es.movements.errors.category;
 		if (Object.keys(e).length === 0) return true;
-		fieldErrors = e;
+		fail(e);
 		return false;
 	}
 
@@ -228,15 +245,14 @@
 {/snippet}
 
 <FormShell
-	action={drawer ? resolve('movements/new') : ''}
-	{errors}
-	validate={drawer ? validate : undefined}
-	onfailure={(data: { errors?: Errors }) => (fieldErrors = data.errors ?? {})}
-	onsaved={drawer ? saved : undefined}
+	{action}
+	{validate}
+	onfailure={(data: { errors?: Errors }) => fail(data.errors ?? {})}
+	onsaved={onsaved && saved}
 	errorToast={es.movements.toasts.saveFailed}
 	cancel={false}
 	{canSave}
-	scroll="drawer"
+	scroll={edit ? false : 'drawer'}
 >
 	<div class="fields">
 		{#if returnTo}<input type="hidden" name="returnTo" value={returnTo} />{/if}
@@ -251,11 +267,11 @@
 			bind:value={amount}
 			currency={originCurrency}
 			error={shown.amount}
-			autofocus
+			autofocus={!edit}
 			tone={AMOUNT_TONE[type as keyof typeof AMOUNT_TONE]}
 		/>
 
-		<Group outlineErrors={drawer}>
+		<Group outlineErrors>
 			<li class:bad={shown.description}>
 				<Field
 					icon="pencil"
@@ -274,7 +290,7 @@
 					<CategoryPicker
 						items={pickableCategories}
 						kind={type}
-						bind:value={categoryId}
+						bind:value={() => category, (v) => (categoryId = v)}
 						error={shown.categoryId}
 						errorId="category-error"
 						oncreate={() => (createOpen = true)}
@@ -289,7 +305,7 @@
 					legend={isTransfer ? es.movements.from : es.ui.account}
 					title={isTransfer ? es.movements.from : es.ui.account}
 					items={accountItems}
-					bind:value={accountId}
+					bind:value={() => accountId, pickOrigin}
 					placeholder={es.movements.choose}
 					error={shown.accountId}
 					errorId="account-error"
@@ -359,6 +375,24 @@
 					errorId="date-error"
 				/>
 			</li>
+
+			{#if canLink}
+				<li class:bad={shown.recurringId}>
+					<OptionPicker
+						name="recurringId"
+						icon="repeat"
+						legend={es.movements.pagoFijo[type === 'income' ? 'income' : 'outcome']}
+						title={es.movements.pagoFijo[type === 'income' ? 'income' : 'outcome']}
+						items={ruleItems}
+						bind:value={recurringId}
+						placeholder={es.movements.none}
+						error={shown.recurringId}
+						errorId="rule-error"
+					>
+						{#snippet empty()}<p class="hint">{es.movements.noOptions}</p>{/snippet}
+					</OptionPicker>
+				</li>
+			{/if}
 
 			{#if repeatable && !isTransfer}
 				<li>

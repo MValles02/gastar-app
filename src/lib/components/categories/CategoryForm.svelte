@@ -18,7 +18,6 @@
 	import { createdId } from '#lib/toast-flags.ts';
 	import { CATEGORY_ICONS, toCategoryIconKey } from '#lib/appearance.ts';
 	import FormShell from '#lib/components/forms/FormShell.svelte';
-	import { formScreen } from '#lib/components/forms/form-enhance.ts';
 	import GlyphNameHead from '#lib/components/GlyphNameHead.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Segmented from '#lib/components/base/Segmented.svelte';
@@ -27,35 +26,36 @@
 	type Errors = Partial<Record<keyof Values, string>>;
 
 	/**
-	 * The new-category form. In a drawer (the enclosing FormScreen's context), Guardar waits for a
-	 * name, posts to /categories/new and hands the created category to `oncreated` instead of
-	 * navigating. Otherwise it is the /categories/new page.
+	 * The category form, in a drawer: create (posts to /categories/new) or edit (`action` is the
+	 * category's `?/update`). Guardar waits for a name; a create hands the new category to `oncreated`
+	 * instead of navigating.
 	 */
 	let {
 		initial = {},
-		errors = {},
-		oncreated,
-		onclose
+		action = resolve('categories/new'),
+		disabledKinds = [],
+		oncreated
 	}: {
 		initial?: Values;
-		errors?: Errors;
-		/** Drawer: the category was created. */
+		action?: string;
+		/** Kinds the category's movements rule out ('' for both never is). */
+		disabledKinds?: readonly string[];
+		/** The category was created. */
 		oncreated?: (category: CreatedCategory) => void;
-		/** Drawer: Cancelar. */
-		onclose?: () => void;
 	} = $props();
 
-	const drawer = formScreen().variant === 'drawer';
-	const kindOptions = [...KIND_OPTIONS, { value: '', label: es.categories.kind.both }];
+	const kindOptions = [...KIND_OPTIONS, { value: '', label: es.categories.kind.both }].map((o) => ({
+		...o,
+		disabled: disabledKinds.includes(o.value)
+	}));
 
 	let name = $state(untrack(() => initial.name ?? ''));
 	let color = $state(untrack(() => (initial.color ?? 'green') as SwatchKey));
 	let icon = $state(untrack(() => toCategoryIconKey(initial.icon ?? null) ?? 'tag'));
 	let kind = $state(untrack(() => initial.kind ?? ''));
 
-	// Errors from the drawer's post; the page shows the server-rendered `errors` instead.
-	let fieldErrors = $state<Errors>({});
-	const shown = $derived({ ...errors, ...fieldErrors });
+	// Errors from the drawer's post.
+	let shown = $state<Errors>({});
 	const firstError = $derived(Object.values(shown).find(Boolean));
 
 	function created(location: string) {
@@ -70,14 +70,11 @@
 </script>
 
 <FormShell
-	action={drawer ? resolve('categories/new') : ''}
-	{errors}
-	onsubmit={() => (fieldErrors = {})}
-	onfailure={(data: { errors?: Errors }) => (fieldErrors = data.errors ?? {})}
-	onsaved={drawer ? created : undefined}
-	{onclose}
-	errorToast={es.categories.createFailed}
-	cancelHref="/categories"
+	{action}
+	onsubmit={() => (shown = {})}
+	onfailure={(data: { errors?: Errors }) => (shown = data.errors ?? {})}
+	onsaved={oncreated && created}
+	cancel={false}
 	canSave={!!name.trim()}
 >
 	<Group outlineErrors>

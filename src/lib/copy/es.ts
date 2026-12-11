@@ -126,17 +126,14 @@ const movements = {
 	pager: { newer: 'Más recientes', older: 'Más antiguos' },
 	count: ['movimiento', 'movimientos'] as const,
 	delete: {
-		action: 'Eliminar',
 		title: '¿Eliminar este movimiento?',
-		body: 'Esta acción no se puede deshacer.',
-		failed: 'No se pudo eliminar el movimiento.'
+		body: 'Esta acción no se puede deshacer.'
 	},
 	toasts: {
 		saved: 'Guardado.',
 		/** The no-JavaScript status line after saving a new movement. */
 		savedStatus: 'Movimiento guardado.',
-		saveFailed: 'No se pudo guardar el movimiento.',
-		accountFailed: 'No se guardó el cambio de cuenta.'
+		saveFailed: 'No se pudo guardar el movimiento.'
 	},
 	description: 'Descripción',
 	date: 'Fecha',
@@ -217,7 +214,6 @@ const categories = {
 	bothCurrencies: 'Ambas',
 	noun: ['categoría', 'categorías'] as const,
 	create: 'Crear categoría',
-	createFailed: 'No se pudo crear la categoría.',
 	empty: 'Todavía no tenés categorías. Creá la primera para clasificar tus movimientos.',
 	noMatch: 'No hay categorías que coincidan con la búsqueda.',
 	/** The detail's hero. */
@@ -226,12 +222,7 @@ const categories = {
 	groups: { outcome: 'Gastos', income: 'Ingresos', both: 'Ambos' },
 	kind: {
 		title: 'Se usa para',
-		both: 'Ambos',
-		hint: {
-			outcome: 'Solo aparece al registrar gastos.',
-			income: 'Solo aparece al registrar ingresos.',
-			both: 'Aparece al registrar gastos e ingresos.'
-		}
+		both: 'Ambos'
 	},
 	errors: {
 		notFound: 'Categoría no encontrada.',
@@ -308,15 +299,12 @@ const plan = {
 	},
 	limits: {
 		title: 'Límites',
-		/** The detail's amount row. */
-		limit: 'Límite',
 		new: 'Nuevo límite',
 		meterLabel: (name: string) => `Límite de ${name}`,
 		meterValue: (spent: string, limit: string) => `${spent} de ${limit}`,
 		empty: 'Sin límites.',
 		/** The detail's "de {limit}" line; the amount arrives formatted. */
 		of: (limit: FormattedAmount) => `de ${limit}`,
-		amountLabel: 'Monto del límite',
 		/** The Usar promedio row's label; its amount is the trailing value. */
 		average: 'Usar promedio',
 		pickCategory: 'Elegí la categoría',
@@ -324,8 +312,7 @@ const plan = {
 		allUsed: 'Todas tus categorías de gasto ya tienen un límite.',
 		delete: {
 			title: '¿Eliminar este límite?',
-			body: 'Esta acción no se puede deshacer.',
-			failed: 'No se pudo eliminar el límite.'
+			body: 'Esta acción no se puede deshacer.'
 		}
 	},
 	recurring: {
@@ -353,7 +340,6 @@ const plan = {
 		pickCategory: 'Elegí la categoría',
 		noAccounts: 'Todavía no tenés cuentas.',
 		noCategories: 'Todavía no tenés categorías.',
-		noOptions: 'Todavía no hay opciones.',
 		previous: (amount: FormattedAmount) => `Antes ${amount}`,
 		lastInstallment: 'Última cuota',
 		deactivated: 'Desactivado'

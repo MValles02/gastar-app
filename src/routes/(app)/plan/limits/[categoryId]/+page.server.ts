@@ -14,8 +14,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => ({
 });
 
 export const actions: Actions = {
-	/** Changes the limit's amount; returns it in cents (what the autosave's Deshacer restores). */
-	update: async ({ locals, request, params }) => {
+	/** Saves the limit form's amount (its category and currency stay). */
+	update: async ({ locals, request, params, url }) => {
 		const userId = requireUser(locals).id;
 		const plan = await requirePlan(userId);
 		const limit = await requireLimit(userId, plan.id, params.categoryId);
@@ -28,7 +28,7 @@ export const actions: Actions = {
 			{ values: { amount }, rejectedOn: 'amount' }
 		);
 		if (saved.failure) return saved.failure;
-		return { amount: saved.cents };
+		redirect(303, planReturn(url.searchParams.get('wizard')));
 	},
 	delete: async ({ locals, url, params }) => {
 		const userId = requireUser(locals).id;

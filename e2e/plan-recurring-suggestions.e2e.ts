@@ -133,8 +133,16 @@ test('outcomes that do not repeat 3 months, or are linked or archived are not su
 	await page.goto('/plan');
 	const ruleId = await linkId(rule(page, 'Regla vinc sug e2e').getByRole('link'));
 	const linked = await addOutcomes(page, baseURL!, { description: 'Vinculado sug e2e' });
-	for (const id of linked) {
-		const res = await post(page, baseURL!, `/movements/${id}?/link`, { recurringId: ruleId });
+	for (const [i, id] of linked.entries()) {
+		const res = await post(page, baseURL!, `/movements/${id}?/update`, {
+			type: 'outcome',
+			amount: '12345',
+			description: 'Vinculado sug e2e',
+			accountId: ids.account,
+			categoryId: ids.food,
+			occurredAt: monthDay([2, 3, 4][i]),
+			recurringId: ruleId
+		});
 		expect(res.ok()).toBe(true);
 	}
 	await addOutcomes(page, baseURL!, { description: 'Archivada sug e2e', account: ids.archived });

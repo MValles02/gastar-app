@@ -1,12 +1,14 @@
-// A movement's detail and edit in one drawer over the list: tap a field to change it, every change
-// saves on its own with a Deshacer toast; Eliminar always confirms. Runs as `otro` (the demo user's
-// totals are read by other specs): each test creates its own ARS accounts "<desc> A"/"<desc> B" and
-// categories "<desc> C1"/"<desc> C2", plus a movement dated in the past, and removes them afterwards.
-import { expect, test, type Page } from '@playwright/test';
+// A movement's drawer over the list: the movement form, prefilled; Guardar saves every change at
+// once, closes the drawer and toasts "Guardado."; Eliminar always confirms. Runs as `otro` (the demo
+// user's totals are read by other specs): each test creates its own ARS accounts "<desc> A"/"<desc> B"
+// and categories "<desc> C1"/"<desc> C2", plus a movement dated in the past, and removes them afterwards.
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import {
 	createVia,
 	deleteMovements,
+	fillRate,
+	gotoHydrated,
 	linkId,
 	login,
 	OTHER_EMAIL,
@@ -15,9 +17,7 @@ import {
 	pickMovementDate,
 	post,
 	postDelete,
-	undo,
-	gotoHydrated,
-	waitForHydration
+	save
 } from './helpers';
 
 test.use({ viewport: PHONE });
@@ -105,63 +105,33 @@ async function openDrawer(page: Page, description: string) {
 	return drawer;
 }
 
-const saved = (page: Page) => page.getByText('Cambio guardado.');
+/** Guardar: the drawer closes over the refreshed list and toasts. */
+async function saveDrawer(page: Page, drawer: Locator) {
+	await save(drawer).click();
+	await expect(drawer).toHaveCount(0);
+	await expect(page.getByText('Guardado.', { exact: true })).toBeVisible();
+}
 
-test('description, amount, account, category and date each autosave and Deshacer restores them', async ({
+test('Guardar saves description, amount, account, category and date at once', async ({
 	page,
 	baseURL
 }) => {
 	const desc = await arrange(page, baseURL!);
 	const drawer = await openDrawer(page, desc);
-
-	// Description.
-	await drawer.getByRole('button', { name: `Descripción: ${desc}` }).click();
-	await drawer.getByRole('textbox', { name: 'Descripción' }).fill(`${desc} nuevo`);
-	await page.keyboard.press('Enter');
-	await expect(saved(page)).toBeVisible();
-	await expect(drawer.getByRole('button', { name: `Descripción: ${desc} nuevo` })).toBeVisible();
-	await expect(rowOf(page, `${desc} nuevo`)).toBeVisible();
-	await undo(page);
-	await expect(drawer.getByRole('button', { name: `Descripción: ${desc}` })).toBeVisible();
-	await expect(rowOf(page, `${desc} nuevo`)).toHaveCount(0);
-
-	// Amount.
-	await drawer.getByRole('button', { name: 'Monto: 1.000' }).click();
-	await drawer.getByRole('textbox', { name: 'Monto' }).fill('2500');
-	await page.keyboard.press('Enter');
-	await expect(saved(page)).toBeVisible();
-	await expect(drawer.getByRole('button', { name: 'Monto: 2.500' })).toContainText('$2.500');
-	await expect(rowOf(page, desc)).toContainText('$2.500');
-	await undo(page);
-	await expect(drawer.getByRole('button', { name: 'Monto: 1.000' })).toBeVisible();
-	await expect(rowOf(page, desc)).toContainText('$1.000');
-
-	// Account.
+	await expect(drawer.locator('input[name="description"]')).toHaveValue(desc);
+	await drawer.locator('input[name="description"]').fill(`${desc} nuevo`);
+	await drawer.locator('input[name="amount"]').fill('2500');
 	await pick(page, 'Cuenta', `${desc} B`);
-	await expect(saved(page)).toBeVisible();
-	await expect(drawer.getByRole('button', { name: /^Cuenta/ })).toContainText(`${desc} B`);
-	await expect(rowOf(page, desc)).toContainText(`${desc} B`);
-	await undo(page);
-	await expect(drawer.getByRole('button', { name: /^Cuenta/ })).toContainText(`${desc} A`);
-	await expect(rowOf(page, desc)).toContainText(`${desc} A`);
-
-	// Category (the list row shows its icon only: the saved value is checked on reopening).
 	await pick(page, 'Categoría', `${desc} C2`);
-	await expect(saved(page)).toBeVisible();
-	await expect(drawer.getByRole('button', { name: /^Categoría/ })).toContainText(`${desc} C2`);
-	await undo(page);
-	await expect(drawer.getByRole('button', { name: /^Categoría/ })).toContainText(`${desc} C1`);
-
-	// Date.
 	await pickMovementDate(page, '2023-03-28');
-	await expect(saved(page)).toBeVisible();
-	await expect(page.getByRole('dialog').getByRole('button', { name: /^Fecha/ })).toContainText(
-		'mar 28 mar 2023'
-	);
-	await undo(page);
-	await expect(page.getByRole('dialog').getByRole('button', { name: /^Fecha/ })).toContainText(
-		'lun 27 mar 2023'
-	);
+	await saveDrawer(page, drawer);
+
+	const row = rowOf(page, `${desc} nuevo`);
+	await expect(row).toContainText('$2.500');
+	await expect(row).toContainText(`${desc} B`);
+	await row.click();
+	await expect(drawer.getByRole('button', { name: /^Categoría/ })).toContainText(`${desc} C2`);
+	await expect(drawer.getByRole('button', { name: /^Fecha/ })).toContainText('mar 28 mar 2023');
 });
 
 test('Eliminar confirms: Cancelar keeps the movement, Eliminar removes it for good', async ({
@@ -171,19 +141,17 @@ test('Eliminar confirms: Cancelar keeps the movement, Eliminar removes it for go
 	const desc = await arrange(page, baseURL!);
 	const drawer = await openDrawer(page, desc);
 	const url = page.url();
+	const remove = { name: es.lifecycle.delete, exact: true };
 
-	await drawer.getByRole('button', { name: es.movements.delete.action }).click();
+	await drawer.getByRole('button', remove).click();
 	const confirm = page.getByRole('alertdialog');
 	await confirm.getByRole('button', { name: es.ui.cancel }).click();
 	await expect(confirm).toBeHidden();
 	await expect(drawer).toBeVisible();
 	await expect(rowOf(page, desc)).toHaveCount(1);
 
-	await drawer.getByRole('button', { name: es.movements.delete.action }).click();
-	await page
-		.getByRole('alertdialog')
-		.getByRole('button', { name: es.movements.delete.action })
-		.click();
+	await drawer.getByRole('button', remove).click();
+	await page.getByRole('alertdialog').getByRole('button', remove).click();
 	await expect(drawer).toHaveCount(0);
 	expect(page.url()).toBe(url);
 	await expect(rowOf(page, desc)).toHaveCount(0);
@@ -191,45 +159,23 @@ test('Eliminar confirms: Cancelar keeps the movement, Eliminar removes it for go
 	await expect(page.getByRole('button', { name: 'Deshacer' })).toHaveCount(0);
 });
 
-test('Deshacer restores a transfer account change that dropped the rate', async ({
+test('a cross-currency Hacia needs a Cotización and saves converted at it', async ({
 	page,
 	baseURL
 }) => {
-	const desc = await arrange(page, baseURL!, {
-		type: 'transfer',
-		account: 'A',
-		destination: 'USD',
-		rate: '1000'
-	});
-	const drawer = await openDrawer(page, desc);
-	await pick(page, 'Hacia', `${desc} B`);
-	await expect(saved(page)).toBeVisible();
-	await expect(drawer.getByRole('button', { name: /^Hacia/ })).toContainText(`${desc} B`);
-	await expect(drawer.getByRole('button', { name: /^Cotización/ })).toHaveCount(0);
-	await undo(page);
-	await expect(page.getByText(es.imports.errors.undoFailed)).toHaveCount(0);
-	await expect(drawer.getByRole('button', { name: /^Hacia/ })).toContainText('Otra cuenta');
-	await expect(drawer.getByRole('button', { name: 'Cotización: 1.000' })).toBeVisible();
-});
-
-test('a cross-currency Hacia asks for a Cotización and converts at it', async ({
-	page,
-	baseURL
-}) => {
-	const desc = await arrange(page, baseURL!, {
-		type: 'transfer',
-		account: 'A',
-		destination: 'B'
-	});
+	const desc = await arrange(page, baseURL!, { type: 'transfer', account: 'A', destination: 'B' });
 	const drawer = await openDrawer(page, desc);
 	await pick(page, 'Hacia', 'Otra cuenta');
-	const rate = drawer.getByRole('textbox', { name: 'Cotización' });
-	await rate.fill('1000');
-	await page.keyboard.press('Enter');
-	await expect(saved(page)).toBeVisible();
+	await save(drawer).click();
+	await expect(drawer.getByText(es.movements.errors.rate)).toBeVisible();
+	await fillRate(page, '1000');
 	await expect(drawer.getByRole('listitem').filter({ hasText: 'En destino' })).toContainText(
 		'US$1,00'
 	);
+	await saveDrawer(page, drawer);
+	await rowOf(page, desc).click();
+	await expect(drawer.getByRole('button', { name: /^Hacia/ })).toContainText('Otra cuenta');
+	await expect(drawer.getByRole('button', { name: 'Cotización: 1.000' })).toBeVisible();
 });
 
 /** Archives an account or category of this test through its own action. */
@@ -237,7 +183,7 @@ async function archive(page: Page, baseURL: string, path: string) {
 	expect((await post(page, baseURL, `${path}?/archive`, {})).ok()).toBe(true);
 }
 
-test('Deshacer restores an archived category or account the movement had; a normal update to one is rejected', async ({
+test('a movement keeps its own archived category and account on save; picking another archived one is rejected', async ({
 	page,
 	baseURL
 }) => {
@@ -245,49 +191,30 @@ test('Deshacer restores an archived category or account the movement had; a norm
 	await archive(page, baseURL!, `/categories/${fixture.c1}`);
 	await archive(page, baseURL!, `/accounts/${fixture.A}`);
 	const drawer = await openDrawer(page, desc);
+	await drawer.locator('input[name="amount"]').fill('1500');
+	await saveDrawer(page, drawer);
+	await expect(rowOf(page, desc)).toContainText('$1.500');
 
-	await pick(page, 'Categoría', `${desc} C2`);
-	await expect(saved(page)).toBeVisible();
-	await expect(drawer.getByRole('button', { name: /^Categoría/ })).toContainText(`${desc} C2`);
-	await undo(page);
-	await expect(page.getByText(es.imports.errors.undoFailed)).toHaveCount(0);
-	await expect(drawer.getByRole('button', { name: /^Categoría/ })).toContainText(`${desc} C1`);
-
-	await page.reload();
-	await waitForHydration(page);
-	await rowOf(page, desc).click();
-	await expect(page.getByRole('dialog').getByRole('button', { name: /^Categoría/ })).toContainText(
-		`${desc} C1`
-	);
-
-	await pick(page, 'Cuenta', `${desc} B`);
-	await expect(saved(page)).toBeVisible();
-	await expect(drawer.getByRole('button', { name: /^Cuenta/ })).toContainText(`${desc} B`);
-	await undo(page);
-	await expect(page.getByText(es.imports.errors.undoFailed)).toHaveCount(0);
-	await expect(drawer.getByRole('button', { name: /^Cuenta/ })).toContainText(`${desc} A`);
-
-	await page.reload();
-	await waitForHydration(page);
-	await rowOf(page, desc).click();
-	await expect(page.getByRole('dialog').getByRole('button', { name: /^Cuenta/ })).toContainText(
-		`${desc} A`
-	);
-
-	// A normal update to an archived category or account is still rejected.
 	await archive(page, baseURL!, `/categories/${fixture.c2}`);
 	await archive(page, baseURL!, `/accounts/${fixture.B}`);
 	const href = await rowOf(page, desc).getAttribute('href');
 	const update = async (form: Record<string, string>) => {
 		const res = await page.request.post(`${href}?/update`, {
-			form,
+			form: {
+				type: 'outcome',
+				amount: '1500',
+				description: desc,
+				accountId: fixture.A,
+				categoryId: fixture.c1,
+				occurredAt: '2023-03-27',
+				...form
+			},
 			headers: { origin: baseURL!, 'x-sveltekit-action': 'true' }
 		});
 		const body = await res.json();
 		expect(body.type).toBe('failure');
 		return body.data as string;
 	};
-
 	expect(await update({ categoryId: fixture.c2 })).toContain(es.movements.errors.archivedCategory);
 	expect(await update({ accountId: fixture.B })).toContain(es.movements.errors.archivedAccount);
 });

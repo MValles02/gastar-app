@@ -2,7 +2,7 @@ import { NAME_MAX_LENGTH } from '#lib/constants.ts';
 import { es } from '#lib/copy/es.ts';
 import { CATEGORY_ICONS, SWATCHES, toCategoryIconKey, toSwatchKey } from '#lib/appearance.ts';
 import { CATEGORY_KINDS, type CategoryKind } from '#lib/movement.ts';
-import { editFormData, readFields, requiredText } from '../forms';
+import { readFields, requiredText } from '../forms';
 
 export const FIELDS = ['name', 'color', 'icon', 'kind'] as const;
 
@@ -33,9 +33,6 @@ export const toFormValues = (c: {
 	color: toSwatchKey(c.color) ?? 'green',
 	kind: c.kind ?? ''
 });
-
-export const editedForm = (row: Parameters<typeof toFormValues>[0], posted: FormData) =>
-	editFormData(toFormValues(row), posted, FIELDS);
 
 export function parseCategoryForm(fd: FormData): CategoryFormResult {
 	const values = readFields(fd, FIELDS);
