@@ -12,11 +12,12 @@
 		type SavingsOption,
 		type SavingsUnit
 	} from '#lib/plan.ts';
+	import FieldError from '#lib/components/base/FieldError.svelte';
+	import Group from '#lib/components/base/Group.svelte';
 	import Segmented from '#lib/components/base/Segmented.svelte';
 	import Field from '#lib/components/base/Field.svelte';
-	import Icon from '#lib/components/Icon.svelte';
+	import OptionList from '#lib/components/pickers/OptionList.svelte';
 	import { es } from '#lib/copy/es.ts';
-
 	/**
 	 * The Ahorro choice as a list (the wizard's step 3): Nada, 10 %, 20 %, Otro (a percentage or a fixed
 	 * amount), each row showing what it saves. Nothing saves here; the choice posts with the surrounding
@@ -67,47 +68,47 @@
 
 <div class="list">
 	<input type="hidden" name={SAVINGS_FIELDS.option} value={option} />
-	<div class="opts">
-		{#each rows as row (row.key)}
-			{@const on = row.key === option}
-			{@const saved = savingsOf(row.key)}
-			<button type="button" class="opt" aria-pressed={on} onclick={() => (option = row.key)}>
-				<span class="text">
-					<span class="name" class:on>{row.label}</span>
-					{#if saved !== null}<span class="meta">{meta(saved)}</span>{/if}
-				</span>
-				{#if on}<Icon name="check" size="md" />{/if}
-			</button>
-		{/each}
-	</div>
+	<OptionList
+		items={rows}
+		key={(row) => row.key}
+		title={(row) => row.label}
+		meta={(row) => {
+			const saved = savingsOf(row.key);
+			return saved === null ? undefined : meta(saved);
+		}}
+		on={(row) => row.key === option}
+		onpick={(row) => (option = row.key)}
+	/>
 
 	{#if option === 'other'}
-		<div class="other form">
-			<Field
-				id="savings-value"
-				name={SAVINGS_FIELDS.value}
-				label={es.plan.savings.title}
-				bind:value
-				placeholder="0"
-				inputmode="decimal"
-				amount
-				{error}
-				errorId="savings-error"
-			>
-				{#snippet end()}
-					<span id="savings-unit-label" class="visually-hidden">{es.plan.savings.unit}</span>
-					<Segmented
-						name={SAVINGS_FIELDS.unit}
-						options={units}
-						bind:value={unit}
-						labelledby="savings-unit-label"
-						fit
-					/>
-				{/snippet}
-			</Field>
-		</div>
-	{:else if error}
-		<p class="error" role="alert">{error}</p>
+		<Group>
+			<li>
+				<Field
+					id="savings-value"
+					name={SAVINGS_FIELDS.value}
+					label={es.plan.savings.title}
+					bind:value
+					placeholder="0"
+					inputmode="decimal"
+					amount
+					{error}
+					errorId="savings-error"
+				>
+					{#snippet end()}
+						<span id="savings-unit-label" class="visually-hidden">{es.plan.savings.unit}</span>
+						<Segmented
+							name={SAVINGS_FIELDS.unit}
+							options={units}
+							bind:value={unit}
+							labelledby="savings-unit-label"
+							fit
+						/>
+					{/snippet}
+				</Field>
+			</li>
+		</Group>
+	{:else}
+		<FieldError message={error} />
 	{/if}
 </div>
 
@@ -115,64 +116,6 @@
 	.list {
 		display: flex;
 		flex-direction: column;
-	}
-
-	.opt {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-		min-height: 3.5rem;
-		padding: var(--space-2) var(--space-4);
-		border: 0;
-		border-radius: var(--radius);
-		background: transparent;
-		color: var(--text);
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-
-	.opt:focus-visible {
-		outline: 2px solid var(--primary);
-		outline-offset: -2px;
-	}
-
-	@media (hover: hover) {
-		.opt:hover {
-			background: var(--muted);
-		}
-	}
-
-	.text {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-	}
-
-	.name {
-		font-weight: 500;
-	}
-
-	.meta {
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-	}
-
-	.other {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-		padding: var(--space-2) 0 0;
-	}
-
-	.other.form {
-		padding: 0;
-	}
-
-	.error {
-		color: var(--negative);
-		font-size: var(--font-size-sm);
-		padding: 0 var(--space-4);
+		gap: var(--space-4);
 	}
 </style>

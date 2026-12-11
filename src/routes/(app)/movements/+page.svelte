@@ -89,7 +89,7 @@
 	<title>{es.ui.docTitle(es.movements.title)}</title>
 </svelte:head>
 
-<Header variant="tab" title={es.movements.title} />
+<Header title={es.movements.title} />
 
 {#snippet fields(submit: () => void)}
 	<span id="type-label" class="visually-hidden">{es.ui.type}</span>
@@ -108,9 +108,8 @@
 			items={data.accounts}
 			bind:value={account}
 			placeholder={es.movements.all}
-		>
-			{#snippet empty()}{/snippet}
-		</OptionPicker>
+			empty={es.ui.noOptions}
+		/>
 		<OptionPicker
 			name="category"
 			legend={es.ui.category}
@@ -118,9 +117,8 @@
 			items={data.categories}
 			bind:value={category}
 			placeholder={es.movements.all}
-		>
-			{#snippet empty()}{/snippet}
-		</OptionPicker>
+			empty={es.ui.noOptions}
+		/>
 		<DateRangePicker bind:from bind:to />
 	</div>
 {/snippet}
@@ -292,12 +290,7 @@
 		gap: var(--space-3);
 	}
 
-	.pager :global(.btn) {
-		min-height: 3rem;
-		gap: var(--space-1);
-	}
-
-	.pager :global(.btn:only-child) {
+	.pager > :global(:only-child) {
 		grid-column: 1 / 3;
 	}
 </style>

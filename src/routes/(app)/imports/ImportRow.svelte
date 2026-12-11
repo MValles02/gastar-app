@@ -3,14 +3,13 @@
 	import { toast } from 'svelte-sonner';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import { submitAction } from '#lib/autosave.ts';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import CircleButton from '#lib/components/base/CircleButton.svelte';
 	import type { GlyphSpec } from '#lib/components/base/Glyph.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import { formatMoney, type Currency } from '#lib/money.ts';
 	import { openShallow } from '#lib/open-shallow.ts';
-	import { undoToast } from '#lib/undo-toast.ts';
+	import { submitAction, undoToast } from '#lib/undo-toast.ts';
 
 	/**
 	 * One pending imported item. The whole row opens its review; a suggested row also has a quick

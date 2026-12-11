@@ -1,3 +1,4 @@
+import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
 import { CURRENCY_NAME } from '#lib/money.ts';
@@ -23,15 +24,15 @@ export const load = whenLinkEnabled(MP_LINK, (async ({ locals, url }) => {
 export const actions = linkActions(MP_LINK, {
 	connect: connectAction(MP_LINK),
 
-	/** Autosaved: answers with the stored value (an undo posts the previous one the same way). */
-	account: async ({ locals, request }) => {
+	/** Guardar of the receiving account; back to this page. */
+	account: async ({ locals, request, url }) => {
 		const accountId = str(await request.formData(), 'accountId');
 		if (!(await setReceivingAccount(requireUser(locals).id, accountId))) {
 			return formFail(400, {
 				errors: { accountId: es.imports.accountIn(CURRENCY_NAME[MP_CURRENCY]) }
 			});
 		}
-		return { accountId };
+		redirect(303, url.pathname);
 	},
 
 	disconnect: disconnectAction(MP_LINK)

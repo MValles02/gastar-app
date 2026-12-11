@@ -1,24 +1,23 @@
 <script lang="ts">
-	import { untrack, type ComponentProps } from 'svelte';
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import AccountForm, { type CreatedAccount } from '#lib/components/accounts/AccountForm.svelte';
 	import AmountInput from '#lib/components/AmountInput.svelte';
-	import type { CreatedCategory } from '#lib/components/categories/CategoryForm.svelte';
 	import DayOfMonthPicker from '#lib/components/pickers/DayOfMonthPicker.svelte';
-	import FormScreen from '#lib/components/forms/FormScreen.svelte';
+	import CreateInPlace from '#lib/components/forms/CreateInPlace.svelte';
 	import FormShell from '#lib/components/forms/FormShell.svelte';
-	import NewCategoryScreen from '../../categories/new/NewCategoryScreen.svelte';
 	import Field from '#lib/components/base/Field.svelte';
+	import FieldError from '#lib/components/base/FieldError.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
 	import { DESCRIPTION_MAX_LENGTH } from '#lib/constants.ts';
 	import { es } from '#lib/copy/es.ts';
-	import OptionPicker from '#lib/components/pickers/OptionPicker.svelte';
+	import OptionPicker, {
+		type PickerItem as Picker
+	} from '#lib/components/pickers/OptionPicker.svelte';
 	import Segmented from '#lib/components/base/Segmented.svelte';
 	import { isPositiveAmount, toCurrency } from '#lib/money.ts';
-	import { categoriesFor } from '#lib/movement.ts';
+	import { categoryOptions } from '#lib/movement.ts';
 
-	type Picker = ComponentProps<typeof OptionPicker>['items'][number];
 	type Fields = 'type' | 'description' | 'amount' | 'accountId' | 'categoryId' | 'dayOfMonth';
 	type Errors = Partial<Record<Fields, string>>;
 
@@ -66,39 +65,13 @@
 	// refreshed while this form is open, so everything typed here stays.
 	let createdCategories = $state<(Picker & { kind: string | null })[]>([]);
 	let createdAccounts = $state<Picker[]>([]);
-	let categoryOpen = $state(false);
-	let accountOpen = $state(false);
 	const allAccounts = $derived([...accounts, ...createdAccounts]);
-
-	function categoryCreated(c: CreatedCategory) {
-		createdCategories.push({
-			id: c.id,
-			name: c.name,
-			icon: c.icon,
-			color: c.color,
-			kind: c.kind,
-			archived: false
-		});
-		categoryId = c.id;
-	}
-
-	function accountCreated(id: string, a: CreatedAccount) {
-		createdAccounts.push({
-			id,
-			name: a.name,
-			icon: a.icon,
-			color: a.color,
-			meta: a.currency,
-			archived: false
-		});
-		accountId = id;
-		accountOpen = false;
-	}
+	let create: CreateInPlace;
 
 	// The rule's own saved category stays pickable.
 	const savedCategoryId = untrack(() => initial.categoryId);
 	const pickableCategories = $derived(
-		categoriesFor([...categories, ...createdCategories], type, savedCategoryId)
+		categoryOptions([...categories, ...createdCategories], type, savedCategoryId)
 	);
 	// A category the type rules out is not posted (picking the type back brings it back).
 	const category = $derived(pickableCategories.some((c) => c.id === categoryId) ? categoryId : '');
@@ -126,7 +99,7 @@
 				labelledby="rtype-label"
 				disabled={edit}
 			/>
-			{#if shown.type}<p class="error" role="alert">{shown.type}</p>{/if}
+			<FieldError message={shown.type} />
 		</div>
 
 		<AmountInput
@@ -156,46 +129,44 @@
 					name="categoryId"
 					icon="tag"
 					legend={es.ui.category}
-					title={es.plan.recurring.pickCategory}
+					title={es.ui.pickCategory}
 					items={pickableCategories}
 					bind:value={() => category, (v) => (categoryId = v)}
 					placeholder={es.movements.choose}
+					empty={es.ui.noCategories}
+					search
+					create={{
+						label: es.categories.new,
+						onclick: () =>
+							create.category((c) => {
+								createdCategories.push(c);
+								categoryId = c.id;
+							})
+					}}
 					error={shown.categoryId}
 					errorId="rcategory-error"
-				>
-					{#snippet empty()}
-						<p class="hint">{es.plan.recurring.noCategories}</p>
-						<Row
-							item={false}
-							title={es.categories.new}
-							glyph={{ icon: 'plus' }}
-							onclick={() => (categoryOpen = true)}
-						/>
-					{/snippet}
-				</OptionPicker>
+				/>
 			</li>
 			<li class:bad={shown.accountId}>
 				<OptionPicker
 					name="accountId"
 					icon="wallet"
 					legend={es.ui.account}
-					title={es.plan.recurring.pickAccount}
 					items={allAccounts}
 					bind:value={accountId}
 					placeholder={es.movements.choose}
+					empty={es.plan.recurring.noAccounts}
+					create={{
+						label: es.accounts.new,
+						onclick: () =>
+							create.account((a) => {
+								createdAccounts.push({ ...a, meta: a.currency });
+								accountId = a.id;
+							})
+					}}
 					error={shown.accountId}
 					errorId="raccount-error"
-				>
-					{#snippet empty()}
-						<p class="hint">{es.plan.recurring.noAccounts}</p>
-						<Row
-							item={false}
-							title={es.accounts.new}
-							glyph={{ icon: 'plus' }}
-							onclick={() => (accountOpen = true)}
-						/>
-					{/snippet}
-				</OptionPicker>
+				/>
 			</li>
 			<li class:bad={shown.dayOfMonth}>
 				<DayOfMonthPicker bind:value={day} error={shown.dayOfMonth} />
@@ -213,18 +184,7 @@
 	</div>
 </FormShell>
 
-<NewCategoryScreen
-	bind:open={categoryOpen}
-	defaultKind={type === 'income' ? 'income' : 'outcome'}
-	oncreated={categoryCreated}
-/>
-
-<FormScreen title={es.accounts.new} bind:open={accountOpen} onclose={() => (accountOpen = false)}>
-	<!-- Rendered only while open, so every opening starts blank. -->
-	{#if accountOpen}
-		<AccountForm initial={{}} onsaved={accountCreated} />
-	{/if}
-</FormScreen>
+<CreateInPlace kind={type} bind:this={create} />
 
 <style>
 	.fields {
@@ -237,16 +197,5 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-1);
-	}
-
-	.hint {
-		padding: var(--space-3) var(--space-4);
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-	}
-
-	.error {
-		color: var(--negative);
-		font-size: var(--font-size-sm);
 	}
 </style>

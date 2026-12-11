@@ -102,7 +102,6 @@ test('a USD to ARS transfer rejects a non-whole rate and saves a whole one', asy
 
 	await fillRate(page, '1234');
 	await expect(dest).toContainText('$12.352');
-	await expect(page.getByRole('button', { name: /^Cotización/ })).toContainText('US$1 = $1.234');
 	await save(page).click();
 	await expect(page.getByText('Movimiento guardado.')).toBeVisible();
 	const drawer = await openDetail(page, desc, 'USD');

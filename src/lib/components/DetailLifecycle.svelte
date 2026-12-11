@@ -3,10 +3,12 @@
 	import { goto, refreshAll } from '$app/navigation';
 	import { isModifiedClick, openShallow } from '#lib/open-shallow.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import DangerRow from '#lib/components/DangerRow.svelte';
+	import FieldError from '#lib/components/base/FieldError.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
 	import { closeAfterDelete, formScreen } from '#lib/components/forms/form-enhance.ts';
-	import Icon, { type IconName } from '#lib/components/Icon.svelte';
+	import type { IconName } from '#lib/components/Icon.svelte';
 	import { es } from '#lib/copy/es.ts';
 
 	/**
@@ -43,7 +45,8 @@
 			archiveBody?: string;
 			unarchive?: string;
 			deleteTitle: string;
-			deleteBody: string;
+			/** Default: "Esta acción no se puede deshacer." */
+			deleteBody?: string;
 		};
 		actions?: { archive?: string; unarchive?: string; delete?: string };
 		/** Page: the failed action's message (`form.formError`). */
@@ -62,7 +65,6 @@
 
 	let failed = $state('');
 	let archiveOpen = $state(false);
-	let deleteOpen = $state(false);
 	const error = $derived(failed || formError);
 
 	/** Drawer: an archive change's answer. Success reloads the list behind, then this drawer's data. */
@@ -89,9 +91,7 @@
 	}
 </script>
 
-{#if error}
-	<p class="error" role="alert"><Icon name="alert" size="sm" />{error}</p>
-{/if}
+<FieldError message={error} />
 
 {#if note}<p class="note">{note}</p>{/if}
 
@@ -131,12 +131,15 @@
 			</li>
 		{/if}
 		{#if can.canDelete}
-			<Row
-				danger
-				glyph={{ icon: 'trash' }}
-				title={es.lifecycle.delete}
-				onclick={() => (deleteOpen = true)}
-			/>
+			<DangerRow
+				title={es.ui.delete}
+				confirmTitle={messages.deleteTitle}
+				action={actions?.delete ?? `${path}?/delete`}
+				closeOnFailure={drawer}
+				ondone={drawer ? deleted : undefined}
+			>
+				{messages.deleteBody ?? es.ui.cannotUndo}
+			</DangerRow>
 		{/if}
 	</Group>
 {/if}
@@ -154,18 +157,6 @@
 		{messages.archiveBody}
 	</ConfirmDialog>
 {/if}
-{#if can.canDelete}
-	<ConfirmDialog
-		bind:open={deleteOpen}
-		title={messages.deleteTitle}
-		confirmLabel={es.lifecycle.delete}
-		action={actions?.delete ?? `${path}?/delete`}
-		closeOnFailure={drawer}
-		ondone={drawer ? deleted : undefined}
-	>
-		{messages.deleteBody}
-	</ConfirmDialog>
-{/if}
 
 <style>
 	.note {
@@ -173,14 +164,5 @@
 		color: var(--text-muted);
 		font-size: var(--font-size-sm);
 		text-align: center;
-	}
-
-	.error {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--space-2);
-		padding: 0 var(--space-4) var(--space-3);
-		color: var(--negative);
-		font-size: var(--font-size-sm);
 	}
 </style>

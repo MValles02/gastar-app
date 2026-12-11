@@ -32,11 +32,11 @@
 	<title>{es.ui.docTitle(es.reports.title)}</title>
 </svelte:head>
 
-<Header variant="tab" title={es.reports.title} />
+<Header title={es.reports.title} />
 
 <div class="page">
 	<div class="controls">
-		<CurrencyTabs value={data.currency} variant="text" />
+		<CurrencyTabs value={data.currency} />
 		{#if data.hasCurrency}
 			<MonthNav
 				label={data.nav.label}

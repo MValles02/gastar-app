@@ -28,7 +28,7 @@
 	<title>{es.home.docTitle}</title>
 </svelte:head>
 
-<Header variant="home" title={es.home.greeting(data.header.firstName)} />
+<Header title={es.home.greeting(data.header.firstName)} eyebrow={data.header.date} />
 
 <div class="dashboard">
 	{#if !data.hasAnyAccount}
@@ -58,7 +58,7 @@
 					id="available-heading"
 					text={es.home.available}
 				/>{/if}
-			<CurrencyTabs value={data.currency} variant="text" />
+			<CurrencyTabs value={data.currency} />
 		</div>
 
 		{#if !data.hasCurrencyAccount}

@@ -134,7 +134,7 @@
 	</span>
 {/snippet}
 
-<Header title={t.title} back={{ href: resolve(''), label: t.back }} action={sync} />
+<Header title={t.title} back={resolve('')} action={sync} />
 
 <div class="page">
 	{#if data.done && !ready.current}<p role="status">{DONE_MESSAGES[data.done]}</p>{/if}

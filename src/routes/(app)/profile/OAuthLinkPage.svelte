@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
-	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import DangerRow from '#lib/components/DangerRow.svelte';
+	import FieldError from '#lib/components/base/FieldError.svelte';
+	import Group from '#lib/components/base/Group.svelte';
 	import Header from '#lib/components/base/Header.svelte';
 	import Button from '#lib/components/base/Button.svelte';
 	import SourceLogo from '#lib/components/links/SourceLogo.svelte';
@@ -43,13 +45,10 @@
 	<title>{es.ui.docTitle(name)}</title>
 </svelte:head>
 
-<Header
-	title={name}
-	back={{ href: resolve('profile/vinculaciones'), label: es.profile.links.backToLinks }}
-/>
+<Header title={name} back={resolve('profile/vinculaciones')} />
 
 <div class="page">
-	{#if data.flash}<p class="flash" role="alert">{data.flash}</p>{/if}
+	<FieldError message={data.flash} />
 
 	<div class="intro">
 		<SourceLogo {source} size="hero" />
@@ -76,16 +75,16 @@
 			</form>
 		{/if}
 		{#if data.connection}
-			<ConfirmDialog
-				triggerLabel={es.profile.linkAction.disconnect}
-				triggerVariant="destructive"
-				triggerClass="w-full"
-				title={es.profile.linkAction.disconnectTitle(name)}
-				confirmLabel={es.profile.linkAction.disconnect}
-				action="?/disconnect"
-			>
-				{disconnectNote}
-			</ConfirmDialog>
+			<Group>
+				<DangerRow
+					icon="unlink"
+					title={es.profile.linkAction.disconnect}
+					confirmTitle={es.profile.linkAction.disconnectTitle(name)}
+					action="?/disconnect"
+				>
+					{disconnectNote}
+				</DangerRow>
+			</Group>
 		{/if}
 	</div>
 </div>
@@ -96,11 +95,6 @@
 		flex-direction: column;
 		gap: var(--space-5);
 		padding-top: var(--space-1);
-	}
-
-	.flash {
-		margin: 0;
-		color: var(--negative);
 	}
 
 	.intro {

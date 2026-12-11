@@ -115,7 +115,7 @@ The detail drawer edits name, icon and color and initial balance (the currency i
 
 `/categories`, reached from Perfil. Search and a Filtros drawer ("Mostrar archivadas", and kind Todas, Gastos or Ingresos). The list ends with a "+ Nueva categoría" row.
 
-A category has a unique name (case-insensitive), icon, color and an optional kind (Gasto or Ingreso; the category picker lists the movement's own kind first, then categories with no kind). Categories are shared by both currencies. The detail drawer shows the category's net for a month (with month arrows) and edits name, icon, color and kind with **Guardar**; a kind that some of its movements don't fit is disabled.
+A category has a unique name (case-insensitive), icon, color and an optional kind (Gasto or Ingreso; the category picker has a search box and groups categories by kind, the movement's own kind first, then categories with no kind). Categories are shared by both currencies. The detail drawer shows the category's net for a month (with month arrows) and edits name, icon, color and kind with **Guardar**; a kind that some of its movements don't fit is disabled.
 
 **Archive vs delete**: a category used by any movement can only be archived ("Deja de aparecer al registrar movimientos"); it can be unarchived later. An unused category can be deleted for good. Accounts follow the same rule. Code: `src/lib/server/lifecycle.ts`.
 
@@ -200,7 +200,7 @@ Imported transactions never touch balances until approved. They wait as **items*
 <img src="screenshots/21-import-review.png" width="240" alt="Import review">
 </p>
 
-`/imports`, opened from the Inicio capsule. Items are grouped by day. A row with a suggestion has a quick approve (with Deshacer); "Aprobar N sugeridos" approves them all. Tapping a row opens **Revisar movimiento**: type, description, category or counter account, an optional fixed payment to link, "Recordar para {comercio}", **Aprobar**, and a trash button to discard the item for good.
+`/imports`, opened from the Inicio capsule. Items are grouped by day. A row with a suggestion has a quick approve (with Deshacer); "Aprobar N sugeridos" approves them all. Tapping a row opens **Revisar movimiento**: type, description, category or counter account, an optional fixed payment to link, "Recordar para {comercio}", **Aprobar**, and a **Descartar** row below the form (with confirmation) to discard the item for good.
 
 - **Rules**: approving with "Recordar" on remembers the choice for that merchant (or counterparty, or kind of item). Later items that match are pre-filled and marked as suggested.
 - **Automatic approval**: after every sync or statement upload, items a rule recognizes are approved with the rule's values. "N aprobados solos" opens `/imports/auto`, the items approved automatically in the last 30 days, each with **Deshacer**. An undone item is never auto-approved again.
@@ -216,11 +216,11 @@ Code: `src/lib/server/imports/` (`approve.ts`, `rules.ts`, `automatic.ts`).
 <img src="screenshots/23-galicia.png" width="240" alt="Banco Galicia">
 </p>
 
-Sources are set up from Perfil → **Vinculaciones** (`/profile/vinculaciones`). It also holds **Importar desde**, the earliest date automatic imports reach (at most 12 months back).
+Sources are set up from Perfil → **Vinculaciones** (`/profile/vinculaciones`). It also holds **Importar desde**, the earliest date automatic imports reach (at most 12 months back), saved with **Guardar**.
 
-- **Mercado Pago** (only when `MP_CLIENT_ID`, `MP_CLIENT_SECRET` and `MP_TOKEN_KEY` are set; otherwise hidden and its routes 404). The user links their own account by OAuth and picks the pesos account it lands on. Payments sync every hour by default (net of fees; refunds become separate items). Withdrawals, transfers out and daily yields come from the Mercado Pago release report, requested once a day. Tokens are stored encrypted. Code: `src/lib/server/imports/mercado-pago/`.
+- **Mercado Pago** (only when `MP_CLIENT_ID`, `MP_CLIENT_SECRET` and `MP_TOKEN_KEY` are set; otherwise hidden and its routes 404). The user links their own account by OAuth and picks the pesos account it lands on (saved with **Guardar**). Payments sync every hour by default (net of fees; refunds become separate items). Withdrawals, transfers out and daily yields come from the Mercado Pago release report, requested once a day. Tokens are stored encrypted. Code: `src/lib/server/imports/mercado-pago/`.
 - **Gmail card alerts** (only when `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_TOKEN_KEY` are set). Read-only Gmail access, a separate Google client from sign-in. Every 15 minutes by default it reads Visa purchase alerts and Banco Galicia Mastercard alerts, accepting only mails Gmail authenticated for the sender (DKIM and DMARC). Only the parsed fields are stored, never the mail. Alerts of a new card wait until the user sets the card up (`/profile/gmail/cards/[card]`: credit or debit, and its accounts). A purchase in cuotas books the first cuota and creates a fixed payment for the rest. Code: `src/lib/server/imports/gmail/`, `src/lib/server/imports/card-alerts.ts`.
-- **Banco Galicia statements** (always on). `/profile/galicia` picks the pesos account (and optionally the dollar one), then **Subir resumen** uploads a Visa or Mastercard statement PDF (up to 5 MB and 20 pages). The PDF is parsed in memory and never stored. It must reconcile to the cent with its total, or nothing is imported. Each purchase becomes an item (cuotas dated at the closing date), and taxes and perceptions net into one "Impuestos y percepciones" item per currency. Uploading the same statement again never duplicates items. Statement lines and the Gmail alert of the same purchase are matched into one item (`src/lib/server/imports/galicia/matching.ts`). Code: `src/lib/server/imports/galicia/`.
+- **Banco Galicia statements** (always on). `/profile/galicia` picks the pesos account (and optionally the dollar one), saved with **Guardar**, then **Subir resumen** uploads a Visa or Mastercard statement PDF (up to 5 MB and 20 pages). The PDF is parsed in memory and never stored. It must reconcile to the cent with its total, or nothing is imported. Each purchase becomes an item (cuotas dated at the closing date), and taxes and perceptions net into one "Impuestos y percepciones" item per currency. Uploading the same statement again never duplicates items. Statement lines and the Gmail alert of the same purchase are matched into one item (`src/lib/server/imports/galicia/matching.ts`). Code: `src/lib/server/imports/galicia/`.
 
 Mercado Pago and Gmail are off locally without those env vars, so they have no screenshot.
 
@@ -235,7 +235,7 @@ Mercado Pago and Gmail are off locally without those env vars, so they have no s
 `/profile`, from the avatar on Inicio:
 
 - **Datos**: Cuentas and Categorías (with their active counts) and Vinculaciones.
-- **Cuenta**: **Nombre** (edited in place) and **Contraseña** (current and new; changing it signs out every other session). A Google-only user sees "Crear contraseña", allowed within 5 minutes of signing in; later it asks to confirm with Google first.
+- **Cuenta**: **Nombre** (edited in a drawer, saved with **Guardar**) and **Contraseña** (current and new; changing it signs out every other session). A Google-only user sees "Crear contraseña", allowed within 5 minutes of signing in; later it asks to confirm with Google first.
 - **Apariencia**: Claro, Oscuro or Sistema.
 - **Cerrar sesión**.
 - **Darme de baja**: asks for the password (or a fresh Google sign-in) and deletes the user and all their data in one transaction, immediately and for good. Code: `src/lib/server/delete-user.ts`.

@@ -1,6 +1,7 @@
 import { getContext, setContext, tick } from 'svelte';
 import { toast } from 'svelte-sonner';
 import { refreshAll } from '$app/navigation';
+import { es } from '#lib/copy/es.ts';
 
 /** After a failed submit, focus the first invalid field (inputs, or picker triggers showing an error). */
 export function focusFirstError(root: ParentNode = document) {
@@ -39,12 +40,21 @@ export const formScreen = (): FormScreenContext =>
  * before the pop, because a popstate landing first reuses the stale loads; `refreshAll` keeps the
  * shallow-route state (invalidateAll would reset it).
  */
-export function closeAfterSave(onclose: () => void, message = 'Guardado.') {
+export function closeAfterSave(onclose: () => void, message: string = es.ui.saved) {
 	return async () => {
 		await refreshAll();
 		onclose();
 		toast.success(message);
 	};
+}
+
+/**
+ * The `onsaved` of a page form that saves in place (FormShell `inPlace`; its action redirects to
+ * the page itself): refresh the loads and toast, the page stays.
+ */
+export async function savedInPlace() {
+	await refreshAll();
+	toast.success(es.ui.saved);
 }
 
 /**

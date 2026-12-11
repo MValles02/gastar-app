@@ -6,7 +6,6 @@
 	import { enhance } from '$app/forms';
 	import { followRedirect } from '#lib/nav-stack.svelte.ts';
 	import { resolve } from '$app/paths';
-	import Card from '#lib/components/base/Card.svelte';
 	import Button from '#lib/components/base/Button.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { es } from '#lib/copy/es.ts';
@@ -136,14 +135,12 @@
 			class="wizard"
 			novalidate
 		>
-			<Card pad="sm">
-				<SavingsOptions
-					currency={PLAN_CURRENCY}
-					income={data.income}
-					initial={data.savings}
-					error={form?.formError}
-				/>
-			</Card>
+			<SavingsOptions
+				currency={PLAN_CURRENCY}
+				income={data.income}
+				initial={data.savings}
+				error={form?.formError}
+			/>
 			{@render bar(es.plan.setup.next)}
 		</form>
 	{:else if data.step === 4}
@@ -172,41 +169,39 @@
 		<h1 class="question">
 			{es.plan.setup.summaryTitle(WIZARD_TITLES[data.step - 1], data.monthName ?? '')}
 		</h1>
-		<Card>
-			<dl class="figures">
+		<dl class="figures">
+			<div class="kv">
+				<dt>{es.plan.income}</dt>
+				<dd>
+					<Amount cents={s.income} currency={PLAN_CURRENCY} tone="income" />
+				</dd>
+			</div>
+			<div class="kv">
+				<dt>{es.plan.bills}</dt>
+				<dd>
+					<Amount cents={-s.bills} currency={PLAN_CURRENCY} tone="expense" />
+				</dd>
+			</div>
+			<div class="kv">
+				<dt>{es.plan.savings.title}</dt>
+				<dd><Amount cents={s.savings} currency={PLAN_CURRENCY} /></dd>
+			</div>
+			{#each s.limits as l (l.categoryId)}
 				<div class="kv">
-					<dt>{es.plan.income}</dt>
-					<dd>
-						<Amount cents={s.income} currency={PLAN_CURRENCY} tone="income" />
-					</dd>
+					<dt>{es.plan.setup.limitOf(l.name)}</dt>
+					<dd><Amount cents={l.amount} currency={l.currency} tone="expense" /></dd>
 				</div>
+			{:else}
 				<div class="kv">
-					<dt>{es.plan.bills}</dt>
-					<dd>
-						<Amount cents={-s.bills} currency={PLAN_CURRENCY} tone="expense" />
-					</dd>
+					<dt>{es.plan.limits.title}</dt>
+					<dd>{es.plan.setup.noLimits}</dd>
 				</div>
-				<div class="kv">
-					<dt>{es.plan.savings.title}</dt>
-					<dd><Amount cents={s.savings} currency={PLAN_CURRENCY} /></dd>
-				</div>
-				{#each s.limits as l (l.categoryId)}
-					<div class="kv">
-						<dt>{es.plan.setup.limitOf(l.name)}</dt>
-						<dd><Amount cents={l.amount} currency={l.currency} tone="expense" /></dd>
-					</div>
-				{:else}
-					<div class="kv">
-						<dt>{es.plan.limits.title}</dt>
-						<dd>{es.plan.setup.noLimits}</dd>
-					</div>
-				{/each}
-				<div class="kv sum">
-					<dt>{es.plan.setup.forSpending}</dt>
-					<dd><Amount cents={s.forSpending} currency={PLAN_CURRENCY} /></dd>
-				</div>
-			</dl>
-		</Card>
+			{/each}
+			<div class="kv sum">
+				<dt>{es.plan.setup.forSpending}</dt>
+				<dd><Amount cents={s.forSpending} currency={PLAN_CURRENCY} /></dd>
+			</div>
+		</dl>
 		{#if s.forSpending < 0}
 			<p class="warn">
 				<Icon name="alert" size="sm" />{es.plan.setup.overBudget}
@@ -336,7 +331,12 @@
 	}
 
 	.figures {
+		margin: 0;
 		padding: 0 1.25rem;
+		background: var(--surface);
+		border: 1px solid var(--card-edge);
+		border-radius: var(--radius-card);
+		box-shadow: var(--shadow-1);
 		font-size: var(--font-size-sm);
 	}
 

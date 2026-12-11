@@ -22,7 +22,7 @@
 	<title>{es.ui.docTitle(es.notifications.title)}</title>
 </svelte:head>
 
-<Header title={es.notifications.title} back={{ href: resolve(''), label: es.notifications.back }} />
+<Header title={es.notifications.title} back={resolve('')} />
 
 <div class="page">
 	{#if data.items.length === 0}

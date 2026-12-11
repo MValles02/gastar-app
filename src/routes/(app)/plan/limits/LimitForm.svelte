@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FieldError from '#lib/components/base/FieldError.svelte';
 	import { untrack, type ComponentProps } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { toneOf } from '#lib/appearance.ts';
@@ -71,17 +72,14 @@
 					name="categoryId"
 					icon="tag"
 					legend={es.ui.category}
-					title={es.plan.limits.pickCategory}
+					title={es.ui.pickCategory}
 					items={categories}
 					bind:value={categoryId}
 					placeholder={es.plan.limits.pick}
 					error={shown.categoryId}
 					errorId="lcategory-error"
-				>
-					{#snippet empty()}
-						<p class="hint">{es.plan.limits.allUsed}</p>
-					{/snippet}
-				</OptionPicker>
+					empty={es.plan.limits.allUsed}
+				/>
 			</li>
 		{/if}
 	</Group>
@@ -95,7 +93,7 @@
 			labelledby="lcurrency-label"
 			disabled={edit}
 		/>
-		{#if shown.currency}<p class="error" role="alert">{shown.currency}</p>{/if}
+		<FieldError message={shown.currency} />
 	</div>
 
 	<AmountInput bind:value={amount} {currency} error={shown.amount} id="lamount" tone="expense" />
@@ -136,16 +134,5 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-
-	.error {
-		color: var(--negative);
-		font-size: var(--font-size-sm);
-	}
-
-	.hint {
-		padding: var(--space-3) var(--space-4);
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
 	}
 </style>

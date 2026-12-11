@@ -16,7 +16,8 @@ import {
 	SYNC_WAIT,
 	upload,
 	withDb,
-	gotoHydrated
+	gotoHydrated,
+	saveInPlace
 } from './helpers';
 import { arDaysAgo } from './fakes.js';
 
@@ -392,7 +393,7 @@ test('moving "Importar desde" earlier backfills Gmail alerts from before the cur
 
 	await gotoHydrated(pageA, '/profile/vinculaciones');
 	await pickDate(pageA, 'Importar desde', arDaysAgo(60));
-	await expect(pageA.getByText('Cambio guardado.')).toBeVisible();
+	await saveInPlace(pageA);
 
 	await expectInInbox('ANTERIOR EJEMPLO');
 });

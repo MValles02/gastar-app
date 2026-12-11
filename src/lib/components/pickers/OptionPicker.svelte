@@ -1,33 +1,48 @@
-<script lang="ts">
-	import { appear } from '#lib/motion.ts';
-	import { tick, type Snippet } from 'svelte';
-	import { toneOf, type SwatchKey } from '#lib/appearance.ts';
-	import Glyph from '#lib/components/base/Glyph.svelte';
+<script lang="ts" module>
+	import type { SwatchKey } from '#lib/appearance.ts';
 	import type { IconName } from '#lib/components/Icon.svelte';
-	import Amount from '#lib/components/base/Amount.svelte';
-	import * as Item from '#lib/components/ui/item/index.js';
-	import { balanceTone, type Currency } from '#lib/money.ts';
-	import { archived } from '#lib/movement.ts';
-	import { hydrated } from '#lib/hydrated.svelte.ts';
-	import OptionList from './OptionList.svelte';
-	import Picker from './Picker.svelte';
+	import type { Currency } from '#lib/money.ts';
 
-	type Item = {
+	export type PickerItem = {
 		id: string;
 		name: string;
 		icon: IconName;
 		color: SwatchKey | null;
 		meta?: string;
 		archived?: boolean;
+		/** The section the item is listed under (categories by kind). */
+		group?: string;
 		/** Shown at the end of the row, with `currency` (accounts in the new-movement drawer). */
 		balance?: number;
 		currency?: Currency;
 	};
+</script>
 
+<script lang="ts">
+	import { tick } from 'svelte';
+	import { toneOf } from '#lib/appearance.ts';
+	import Amount from '#lib/components/base/Amount.svelte';
+	import FieldError from '#lib/components/base/FieldError.svelte';
+	import Glyph from '#lib/components/base/Glyph.svelte';
+	import Row from '#lib/components/base/Row.svelte';
+	import SearchField from '#lib/components/base/SearchField.svelte';
+	import { balanceTone } from '#lib/money.ts';
+	import { archived } from '#lib/movement.ts';
+	import { hydrated } from '#lib/hydrated.svelte.ts';
+	import OptionList from './OptionList.svelte';
+	import Picker from './Picker.svelte';
+
+	/**
+	 * The one single-choice picker (accounts, categories, fixed payments): a row that opens a sheet of
+	 * options. `search` adds a search field and a tall sheet; items with a `group` are listed under it.
+	 * `create` adds a last "Nueva …" row (create in place; it closes the sheet first) and shows under
+	 * the `empty` hint when there is nothing to pick. The sheet is portaled out of the form, so the
+	 * value submits through a hidden input named `name`; without JS it is a radio list.
+	 */
 	let {
 		name,
 		legend,
-		title,
+		title = legend,
 		icon,
 		items,
 		value = $bindable(),
@@ -36,36 +51,52 @@
 		error,
 		errorId,
 		excludeId,
-		onclosed,
-		extra
+		search = false,
+		create,
+		onclosed
 	}: {
 		name: string;
 		legend: string;
-		title: string;
+		title?: string;
 		/** A neutral glyph at the row's start. */
 		icon?: IconName;
-		items: Item[];
+		items: PickerItem[];
 		value: string;
 		placeholder: string;
-		empty: Snippet;
+		/** Shown instead of the row when there is nothing to pick. */
+		empty: string;
 		error?: string;
 		errorId?: string;
 		excludeId?: string;
+		search?: boolean;
+		create?: { label: string; onclick: () => void };
 		/** Runs once the list drawer has finished closing. */
 		onclosed?: () => void;
-		/** Extra last row of the list; gets a function that closes it. */
-		extra?: Snippet<[() => void]>;
 	} = $props();
 
 	const mounted = hydrated();
 	let open = $state(false);
-	let list: ReturnType<typeof OptionList<Item>> | undefined = $state();
+	let query = $state('');
+	let list: ReturnType<typeof OptionList<PickerItem>> | undefined = $state();
 	let hidden: HTMLInputElement | null = $state(null);
 	const labelId = $props.id();
 
 	const visible = $derived(items.filter((item) => item.id !== excludeId));
+	const found = $derived.by(() => {
+		const q = query.trim().toLowerCase();
+		return q ? visible.filter((item) => item.name.toLowerCase().includes(q)) : visible;
+	});
 	// An empty value is the "none" placeholder: never shows an icon, even if an item has id ''.
 	const selected = $derived(value ? visible.find((item) => item.id === value) : undefined);
+	const createRow = $derived(
+		create && {
+			label: create.label,
+			onclick: () => {
+				open = false;
+				create.onclick();
+			}
+		}
+	);
 
 	/** Opens the list (a parent can ask for it, e.g. when a field is still missing). */
 	export function openSheet() {
@@ -74,49 +105,42 @@
 	}
 
 	async function focusList() {
+		query = '';
 		await tick();
 		list?.focusPicked();
 	}
 
-	const meta = (item: Item) =>
+	const meta = (item: PickerItem) =>
 		item.meta || item.archived ? archived(item.meta ?? '', !!item.archived) : undefined;
 </script>
-
-{#snippet option(item: Item)}
-	<Glyph icon={item.icon} tone={toneOf(item.color)} />
-	<span class="name">{item.name}</span>
-	{#if item.meta || item.archived}
-		<span class="meta">{meta(item)}</span>
-	{/if}
-{/snippet}
 
 {#snippet current()}
 	{#if selected}
 		<Glyph icon={selected.icon} tone={toneOf(selected.color)} size="chip" />
-		<span class="name picked">{selected.name}</span>
+		<span class="name">{selected.name}</span>
 	{:else}
 		{placeholder}
 	{/if}
 {/snippet}
 
-{#snippet badge(item: Item)}
-	<Glyph icon={item.icon} tone={toneOf(item.color)} />
-{/snippet}
-
-{#snippet balance(item: Item)}
+{#snippet balance(item: PickerItem)}
 	{#if item.balance !== undefined && item.currency}
-		<Item.Actions class="font-semibold tabular-nums">
-			<Amount cents={item.balance} currency={item.currency} tone={balanceTone(item.balance)} />
-		</Item.Actions>
+		<Amount cents={item.balance} currency={item.currency} tone={balanceTone(item.balance)} />
 	{/if}
 {/snippet}
 
 {#if visible.length === 0}
-	{@render empty()}
+	<p class="hint">{empty}</p>
+	{#if create}<Row
+			item={false}
+			title={create.label}
+			glyph={{ icon: 'plus' }}
+			onclick={create.onclick}
+		/>{/if}
+	<FieldError message={error} id={errorId} inset />
 {:else if mounted.current}
-	<div class="field row">
+	<div class="field">
 		<Picker
-			class="trigger"
 			{labelId}
 			label={legend}
 			{title}
@@ -124,54 +148,73 @@
 			value={current}
 			placeholder={!selected}
 			strongPlaceholder
-			valueClass="flex items-center justify-end gap-3 ps-3"
+			valueClass="flex min-w-0 items-center justify-end gap-3"
 			describedBy={error ? errorId : undefined}
+			invalid={!!error}
 			changeFrom={hidden}
+			tall={search}
 			onopen={focusList}
 			{onclosed}
 			bind:open
 		>
 			{#snippet children(pick)}
+				{#if search}
+					<div class="search">
+						<SearchField
+							name="{name}-search"
+							oninput={(e) => (query = (e.currentTarget as HTMLInputElement).value)}
+						/>
+					</div>
+				{/if}
 				<OptionList
-					items={visible}
+					items={found}
 					key={(item) => item.id}
 					title={(item) => item.name}
+					glyph={(item) => ({ icon: item.icon, tone: toneOf(item.color) })}
 					description={meta}
 					value={(item) => item.id}
+					group={(item) => item.group ?? ''}
 					on={(item) => item.id === value}
 					onpick={(item) => pick(() => (value = item.id))}
-					media={badge}
 					end={balance}
+					create={createRow}
 					arrowKeys
 					bind:this={list}
 				/>
-				{#if extra}{@render extra(() => (open = false))}{/if}
 			{/snippet}
 		</Picker>
-		<!-- The Drawer is portaled out of the form, so the value submits through this input. -->
 		<input type="hidden" {name} {value} disabled={!value} bind:this={hidden} />
-		{#if error}<p class="error" id={errorId} role="alert" in:appear>{error}</p>{/if}
+		<FieldError message={error} id={errorId} inset />
 	</div>
 {:else}
-	<div class="field">
-		<fieldset>
-			<legend>{legend}</legend>
-			{#each visible as item (item.id)}
-				<label class="pre">
-					<input class="visually-hidden" type="radio" {name} value={item.id} bind:group={value} />
-					{@render option(item)}
-				</label>
-			{/each}
-		</fieldset>
-		{#if error}<p class="error" id={errorId} role="alert" in:appear>{error}</p>{/if}
-	</div>
+	<fieldset>
+		<legend>{legend}</legend>
+		{#each visible as item (item.id)}
+			<label class="pre">
+				<input class="visually-hidden" type="radio" {name} value={item.id} bind:group={value} />
+				<Glyph icon={item.icon} tone={toneOf(item.color)} />
+				<span class="name">{item.name}</span>
+				{#if meta(item)}<span class="meta">{meta(item)}</span>{/if}
+			</label>
+		{/each}
+	</fieldset>
+	<FieldError message={error} id={errorId} inset />
 {/if}
 
 <style>
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-1);
+	}
+
+	.hint {
+		padding: var(--space-row-y) var(--space-row-x);
+		color: var(--text-muted);
+		font-size: var(--font-size-sm);
+	}
+
+	.search {
+		margin-bottom: var(--space-4);
 	}
 
 	legend {
@@ -186,16 +229,7 @@
 		min-width: 0;
 	}
 
-	/* Label left, value right (the trigger is a 56px ghost button; the card draws the border). */
-	.row {
-		gap: 0;
-	}
-
-	.row .error {
-		padding: 0 var(--space-4) var(--space-3);
-	}
-
-	/* No-JS fallback: the same 56px row as the trigger, option left, radio right. */
+	/* No-JS fallback: the same row as the trigger, option left, radio right. */
 	.pre {
 		position: relative;
 		display: flex;
@@ -234,26 +268,19 @@
 	}
 
 	.name {
-		flex: 1;
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-weight: 500;
 	}
 
-	.picked {
-		flex: 0 1 auto;
+	.pre .name {
+		flex: 1;
 	}
 
 	.meta {
 		flex: none;
 		font-size: var(--font-size-sm);
 		color: var(--text-muted);
-	}
-
-	.error {
-		color: var(--negative);
-		font-size: var(--font-size-sm);
 	}
 </style>

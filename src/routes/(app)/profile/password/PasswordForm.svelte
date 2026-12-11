@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FieldError from '#lib/components/base/FieldError.svelte';
 	import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '#lib/constants.ts';
 	import { es } from '#lib/copy/es.ts';
 	import FormShell from '#lib/components/forms/FormShell.svelte';
@@ -72,7 +73,7 @@
 				/>
 			</li>
 		</Group>
-		{#if posted.formError}<p class="error" role="alert">{posted.formError}</p>{/if}
+		<FieldError message={posted.formError} />
 	</FormShell>
 {/if}
 
@@ -82,10 +83,5 @@
 		flex-direction: column;
 		gap: var(--space-4);
 		padding: var(--space-1) var(--space-4) var(--space-4);
-	}
-
-	.error {
-		color: var(--negative);
-		font-size: var(--font-size-sm);
 	}
 </style>

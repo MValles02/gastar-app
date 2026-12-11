@@ -51,7 +51,7 @@
 
 <Header
 	title={es.categories.title}
-	back={{ previous: true }}
+	back={resolve('profile')}
 	action={data.hasAnyCategory ? add : undefined}
 />
 

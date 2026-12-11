@@ -1,10 +1,9 @@
 import { toast } from 'svelte-sonner';
 import { afterNavigate } from '$app/navigation';
-import { submitAction } from '#lib/autosave.ts';
 import { DELETE_ACTION } from '#lib/form-routes.ts';
 import { stripFlags } from '#lib/nav-stack.svelte.ts';
 import { looksLikeUuid } from '#lib/toast-flags.ts';
-import { undoToast } from '#lib/undo-toast.ts';
+import { submitAction, undoToast } from '#lib/undo-toast.ts';
 
 /** Posts an existing form action the way `use:enhance` does; throws unless it answered with a redirect or success. */
 async function postAction(path: string) {

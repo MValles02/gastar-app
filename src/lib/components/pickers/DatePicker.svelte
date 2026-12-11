@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { appear } from '#lib/motion.ts';
+	import FieldError from '#lib/components/base/FieldError.svelte';
 	import { today } from '@internationalized/date';
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import { calendarFloor, toCalendarDate } from '#lib/dates.ts';
@@ -130,13 +130,13 @@
 		</Picker>
 		<!-- The Drawer is portaled out of the form, so the value submits through this input. -->
 		<input type="hidden" {name} {value} bind:this={hidden} />
-		{#if error}<p class="error" id={errorId} role="alert" in:appear>{error}</p>{/if}
+		<FieldError message={error} id={errorId} inset />
 	</div>
 {:else}
 	<div class="field native">
 		<label for="{labelId}-native">{label}</label>
 		<input id="{labelId}-native" type="date" {name} {min} {max} bind:value />
-		{#if error}<p class="error" id={errorId} role="alert" in:appear>{error}</p>{/if}
+		<FieldError message={error} id={errorId} />
 	</div>
 {/if}
 
@@ -154,15 +154,5 @@
 	label {
 		font-size: var(--font-size-base);
 		color: var(--text);
-	}
-
-	.error {
-		padding: 0 var(--space-4) var(--space-3);
-		color: var(--negative);
-		font-size: var(--font-size-sm);
-	}
-
-	.native .error {
-		padding: 0;
 	}
 </style>

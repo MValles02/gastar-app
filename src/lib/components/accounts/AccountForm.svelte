@@ -13,6 +13,7 @@
 </script>
 
 <script lang="ts">
+	import FieldError from '#lib/components/base/FieldError.svelte';
 	import { createdId } from '#lib/toast-flags.ts';
 	import { CURRENCIES, CURRENCY_SYMBOL, DEFAULT_CURRENCY, toCurrency } from '#lib/money.ts';
 	import { untrack } from 'svelte';
@@ -85,7 +86,7 @@
 			disabled={edit}
 		/>
 	</div>
-	{#if shown.currency}<p class="error" role="alert">{shown.currency}</p>{/if}
+	<FieldError message={shown.currency} />
 
 	<Group outlineErrors>
 		<GlyphNameHead
@@ -112,9 +113,9 @@
 			/>
 		</li>
 	</Group>
-	{#if shown.name}<p class="error" id="name-error" role="alert">{shown.name}</p>{/if}
-	{#if shown.icon}<p class="error" role="alert">{shown.icon}</p>{/if}
-	{#if shown.color}<p class="error" role="alert">{shown.color}</p>{/if}
+	<FieldError message={shown.name} id="name-error" />
+	<FieldError message={shown.icon} />
+	<FieldError message={shown.color} />
 </FormShell>
 
 <style>
@@ -122,10 +123,5 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-1);
-	}
-
-	.error {
-		color: var(--negative);
-		font-size: var(--font-size-sm);
 	}
 </style>

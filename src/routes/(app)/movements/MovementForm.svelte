@@ -1,23 +1,21 @@
 <script lang="ts">
 	import { DESCRIPTION_MAX_LENGTH } from '#lib/constants.ts';
 	import { MIN_DAY } from '#lib/dates.ts';
-	import { appear } from '#lib/motion.ts';
 	import type { Currency } from '#lib/money.ts';
 	import { es } from '#lib/copy/es.ts';
-	import { categoriesFor, movementNeeds } from '#lib/movement.ts';
+	import { categoryOptions, movementNeeds } from '#lib/movement.ts';
 	import { savedMovement } from '#lib/toast-flags.ts';
-	import { untrack, type ComponentProps } from 'svelte';
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import AccountForm, { type CreatedAccount } from '#lib/components/accounts/AccountForm.svelte';
 	import AmountInput from '#lib/components/AmountInput.svelte';
-	import NewCategoryScreen from '../categories/new/NewCategoryScreen.svelte';
-	import CategoryPicker from '#lib/components/categories/CategoryPicker.svelte';
-	import type { CreatedCategory } from '#lib/components/categories/CategoryForm.svelte';
-	import FormScreen from '#lib/components/forms/FormScreen.svelte';
+	import CreateInPlace from '#lib/components/forms/CreateInPlace.svelte';
 	import FormShell from '#lib/components/forms/FormShell.svelte';
 	import CrossCurrencyRows from '#lib/components/movements/CrossCurrencyRows.svelte';
 	import DatePicker from '#lib/components/pickers/DatePicker.svelte';
-	import OptionPicker from '#lib/components/pickers/OptionPicker.svelte';
+	import OptionPicker, {
+		type PickerItem as Picker
+	} from '#lib/components/pickers/OptionPicker.svelte';
+	import FieldError from '#lib/components/base/FieldError.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
 	import Toggle from '#lib/components/base/Toggle.svelte';
@@ -31,7 +29,6 @@
 		parseAmount
 	} from '#lib/money.ts';
 
-	type Picker = ComponentProps<typeof OptionPicker>['items'][number];
 	type Fields =
 		| 'type'
 		| 'amount'
@@ -108,41 +105,26 @@
 	// refreshed while this form is open, so everything typed here stays.
 	let created = $state<(Picker & { kind: string | null; uses?: number })[]>([]);
 	const allCategories = $derived([...categories, ...created]);
-	let createOpen = $state(false);
-	function categoryCreated(c: CreatedCategory) {
-		created.push({
-			id: c.id,
-			name: c.name,
-			icon: c.icon,
-			color: c.color,
-			kind: c.kind,
-			archived: false
-		});
-		categoryId = c.id;
-	}
-
 	let createdAccounts = $state<AccountItem[]>([]);
 	const allAccounts = $derived([...accounts, ...createdAccounts]);
-	let accountOpen = $state(false);
-	// Which account row the new account fills.
-	let accountFor: 'origin' | 'destination' = 'origin';
-	function openAccount(target: 'origin' | 'destination') {
-		accountFor = target;
-		accountOpen = true;
-	}
-	function accountCreated(id: string, a: CreatedAccount) {
-		createdAccounts.push({
-			id,
-			name: a.name,
-			icon: a.icon,
-			color: a.color,
-			currency: a.currency,
-			archived: false
-		});
-		if (accountFor === 'destination') destinationId = id;
-		else accountId = id;
-		accountOpen = false;
-	}
+	let create: CreateInPlace;
+	const newCategory = {
+		label: es.categories.new,
+		onclick: () =>
+			create.category((c) => {
+				created.push(c);
+				categoryId = c.id;
+			})
+	};
+	/** "Nueva cuenta" from the origin or the destination row: the new account fills that row. */
+	const newAccount = (set: (id: string) => void) => ({
+		label: es.accounts.new,
+		onclick: () =>
+			create.account((a) => {
+				createdAccounts.push(a);
+				set(a.id);
+			})
+	});
 
 	const isTransfer = $derived(type === 'transfer');
 
@@ -154,7 +136,7 @@
 
 	// A category already saved on this movement stays pickable.
 	const pickableCategories = $derived(
-		isTransfer ? allCategories : categoriesFor(allCategories, type, savedCategoryId)
+		isTransfer ? allCategories : categoryOptions(allCategories, type, savedCategoryId)
 	);
 	// A category the type rules out is not posted (picking the type back brings it back).
 	const category = $derived(pickableCategories.some((c) => c.id === categoryId) ? categoryId : '');
@@ -232,18 +214,6 @@
 	}
 </script>
 
-{#snippet addAccount(target: 'origin' | 'destination', close?: () => void)}
-	<Row
-		item={false}
-		title={es.accounts.new}
-		glyph={{ icon: 'plus' }}
-		onclick={() => {
-			close?.();
-			openAccount(target);
-		}}
-	/>
-{/snippet}
-
 <FormShell
 	{action}
 	{validate}
@@ -260,7 +230,7 @@
 		<div class="field">
 			<span id="type-label" class="visually-hidden">{es.ui.type}</span>
 			<Segmented name="type" options={typeOptions} bind:value={type} labelledby="type-label" />
-			{#if shown.type}<p class="error" role="alert" in:appear>{shown.type}</p>{/if}
+			<FieldError message={shown.type} />
 		</div>
 
 		<AmountInput
@@ -287,13 +257,19 @@
 			</li>
 			{#if !isTransfer}
 				<li class:bad={shown.categoryId}>
-					<CategoryPicker
+					<OptionPicker
+						name="categoryId"
+						icon="tag"
+						legend={es.ui.category}
+						title={es.ui.pickCategory}
 						items={pickableCategories}
-						kind={type}
 						bind:value={() => category, (v) => (categoryId = v)}
+						placeholder={es.movements.choose}
+						empty={es.ui.noCategories}
+						search
+						create={newCategory}
 						error={shown.categoryId}
 						errorId="category-error"
-						oncreate={() => (createOpen = true)}
 					/>
 				</li>
 			{/if}
@@ -303,21 +279,14 @@
 					name="accountId"
 					icon="wallet"
 					legend={isTransfer ? es.movements.from : es.ui.account}
-					title={isTransfer ? es.movements.from : es.ui.account}
 					items={accountItems}
 					bind:value={() => accountId, pickOrigin}
 					placeholder={es.movements.choose}
+					empty={es.accounts.noAccounts}
+					create={newAccount(pickOrigin)}
 					error={shown.accountId}
 					errorId="account-error"
-				>
-					{#snippet empty()}
-						<p class="hint">{es.accounts.noAccounts}</p>
-						{@render addAccount('origin')}
-					{/snippet}
-					{#snippet extra(close)}
-						<div class="extra"><Group>{@render addAccount('origin', close)}</Group></div>
-					{/snippet}
-				</OptionPicker>
+				/>
 			</li>
 
 			{#if isTransfer}
@@ -326,41 +295,25 @@
 						name="destinationAccountId"
 						icon="wallet"
 						legend={es.movements.to}
-						title={es.movements.to}
 						items={accountItems}
 						bind:value={destinationId}
 						excludeId={accountId}
 						placeholder={es.movements.choose}
+						empty={es.movements.needOtherAccount}
+						create={newAccount((id) => (destinationId = id))}
 						error={shown.destinationAccountId}
 						errorId="destination-error"
-					>
-						{#snippet empty()}
-							<p class="hint">{es.movements.needOtherAccount}</p>
-							{@render addAccount('destination')}
-						{/snippet}
-						{#snippet extra(close)}
-							<div class="extra"><Group>{@render addAccount('destination', close)}</Group></div>
-						{/snippet}
-					</OptionPicker>
+					/>
 				</li>
 
 				{#if needs.rate}
 					<CrossCurrencyRows
-						{rate}
-						rateCents={parseAmount(rate)}
-						onsave={async (next) => {
-							rate = next;
-							return null;
-						}}
-						required
+						bind:rate
 						error={shown.exchangeRate}
-						errorId="rate-error"
 						converted={converted !== null && destCurrency
 							? { cents: converted, currency: destCurrency }
 							: null}
-					>
-						{#snippet hidden()}<input type="hidden" name="exchangeRate" value={rate} />{/snippet}
-					</CrossCurrencyRows>
+					/>
 				{/if}
 			{/if}
 
@@ -381,16 +334,14 @@
 					<OptionPicker
 						name="recurringId"
 						icon="repeat"
-						legend={es.movements.pagoFijo[type === 'income' ? 'income' : 'outcome']}
-						title={es.movements.pagoFijo[type === 'income' ? 'income' : 'outcome']}
+						legend={es.ui.fixed[type === 'income' ? 'income' : 'outcome']}
 						items={ruleItems}
 						bind:value={recurringId}
 						placeholder={es.movements.none}
+						empty={es.ui.noOptions}
 						error={shown.recurringId}
 						errorId="rule-error"
-					>
-						{#snippet empty()}<p class="hint">{es.movements.noOptions}</p>{/snippet}
-					</OptionPicker>
+					/>
 				</li>
 			{/if}
 
@@ -412,18 +363,7 @@
 	</div>
 </FormShell>
 
-<NewCategoryScreen
-	bind:open={createOpen}
-	defaultKind={type === 'income' ? 'income' : 'outcome'}
-	oncreated={categoryCreated}
-/>
-
-<FormScreen title={es.accounts.new} bind:open={accountOpen} onclose={() => (accountOpen = false)}>
-	<!-- Rendered only while open, so every opening starts blank. -->
-	{#if accountOpen}
-		<AccountForm initial={{}} onsaved={accountCreated} />
-	{/if}
-</FormScreen>
+<CreateInPlace kind={type} bind:this={create} />
 
 <style>
 	.fields {
@@ -441,20 +381,5 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-1);
-	}
-
-	.extra {
-		margin-top: var(--space-4);
-	}
-
-	.hint {
-		padding: var(--space-3) var(--space-4);
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-	}
-
-	.error {
-		color: var(--negative);
-		font-size: var(--font-size-sm);
 	}
 </style>

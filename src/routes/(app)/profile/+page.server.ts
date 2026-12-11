@@ -1,3 +1,4 @@
+import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
 import { auth } from '#lib/server/auth.ts';
@@ -23,14 +24,14 @@ export const load: PageServerLoad = async ({ locals, cookies }) => {
 };
 
 export const actions: Actions = {
-	/** Saves the name as typed in the row (`undo` posts the previous one back through the same action). */
+	/** Guardar of the name's drawer; back to Perfil. */
 	name: async ({ request }) => {
 		const name = str(await request.formData(), 'name').trim();
 		const error = userNameError(name);
 		if (error) return formFail(400, { errors: { name: error } });
 
 		await auth.api.updateUser({ body: { name }, headers: request.headers });
-		return { name };
+		redirect(303, '/profile');
 	},
 
 	theme: async ({ request, cookies }) => {

@@ -104,7 +104,7 @@ test('a transfer hides the switch and never creates a rule', async ({ page, base
 			return value;
 		};
 		const origin = await id('Desde', /Otra cuenta pesos/);
-		const destination = await id('Hacia', /Otra cuenta\s*Dólares/);
+		const destination = await id('Hacia', /Otra cuenta.*Dólares/);
 		const res = await page.request.post('/movements/new', {
 			form: {
 				type: 'transfer',

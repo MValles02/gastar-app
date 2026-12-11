@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
+	import FieldError from '#lib/components/base/FieldError.svelte';
+	import Button from '#lib/components/base/Button.svelte';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { MAX_DAY_OF_MONTH } from '#lib/constants.ts';
 	import { es } from '#lib/copy/es.ts';
@@ -69,9 +70,7 @@
 		/>
 	</label>
 {/if}
-{#if error}
-	<p class="error" id={errorId} role="alert">{error}</p>
-{/if}
+<FieldError message={error} id={errorId} inset />
 
 <style>
 	.row {
@@ -99,11 +98,5 @@
 		display: grid;
 		grid-template-columns: repeat(7, 1fr);
 		gap: 4px;
-	}
-
-	.error {
-		padding: 0 var(--space-4) var(--space-3);
-		color: var(--negative);
-		font-size: var(--font-size-sm);
 	}
 </style>

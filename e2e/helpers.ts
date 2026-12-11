@@ -152,12 +152,15 @@ export async function pickMovementDate(page: Page, ymd: string) {
 	await dialog.locator(`[data-bits-day][data-value="${ymd}"]`).click();
 }
 
-/** Types `rate` into the Cotización row (tap the row, type, Enter) of the new-movement form. */
+/** Types `rate` into the Cotización field of the new-movement form. */
 export async function fillRate(page: Page, rate: string) {
-	const input = page.getByRole('textbox', { name: 'Cotización' });
-	if (!(await input.isVisible())) await page.getByRole('button', { name: /^Cotización/ }).click();
-	await input.fill(rate);
-	await input.press('Enter');
+	await page.getByRole('textbox', { name: 'Cotización' }).fill(rate);
+}
+
+/** Saves a settings page with Guardar and waits for its toast. */
+export async function saveInPlace(page: Page) {
+	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+	await expect(page.getByText(es.ui.saved)).toBeVisible();
 }
 
 /** Opens the new-movement form and fills it (JS pickers); the caller submits. */
@@ -294,12 +297,6 @@ export async function fillSavingsDrawer(
 	await radio.click();
 	await expect(radio).toBeChecked();
 	await page.locator('input[name="savingsValue"]').fill(o.value);
-}
-
-/** Presses Deshacer on the "Cambio guardado." toast and waits for it to go. */
-export async function undo(page: Page) {
-	await page.getByRole('button', { name: 'Deshacer' }).first().click();
-	await expect(page.getByText('Cambio guardado.')).toHaveCount(0);
 }
 
 /** Posts a form the way a no-JS browser would; never throws on a 4xx. */

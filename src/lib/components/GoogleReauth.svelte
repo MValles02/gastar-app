@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import FieldError from '#lib/components/base/FieldError.svelte';
 	import type { ReauthMode } from '#lib/server/reauth.ts';
 
 	/** A Google-only user confirms by signing in again: always when stale, and when recent only after a post asked for it. */
@@ -17,15 +18,11 @@
 </script>
 
 {@render children()}
-{#if message}<p class="error" role="alert">{message}</p>{/if}
+<FieldError {message} />
 <!-- Plain form: it leaves for Google with a full navigation. -->
 <form method="POST" {action}>
 	<Button type="submit">{es.profile.reauth.confirm}</Button>
 </form>
 
 <style>
-	.error {
-		color: var(--negative);
-		font-size: var(--font-size-sm);
-	}
 </style>
