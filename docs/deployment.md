@@ -79,6 +79,18 @@ Sign-up is closed unless `SIGNUP_OPEN=1`, so the owner creates each user. To cre
 node scripts/create-user.js <email> "<name>"
 ```
 
+`create-user.js` asks for the password, so run it in a terminal: over SSH, `ssh -t <host> 'docker exec -it <container> node scripts/create-user.js …'` (without `-t`, `docker exec -it` fails with "stdin is not a terminal").
+
+Why it is closed: from 2026-11-06 a bot signed up with the name "Test" and third-party emails, a few per hour from many IPs, so the per-IP rate limit never fired; each sign-up sent a verification email to someone who never asked for it. Its 826 accounts (none with financial data) were deleted on 2026-12-11 and sign-up was closed in the app.
+
+A Cloudflare WAF custom rule on the `gastar.app` zone, "Bloquear altas (signup cerrado)" (action Block), also stops sign-up attempts at the edge, on both web and dev:
+
+```
+(http.host in {"web.gastar.app" "dev.gastar.app"} and http.request.method eq "POST" and (http.request.uri.path eq "/signup" or starts_with(http.request.uri.path, "/api/auth/sign-up")))
+```
+
+To reopen sign-up, delete or disable that rule (Security → Security rules) as well as setting `SIGNUP_OPEN=1`, and add a captcha (Turnstile) to the form first. Don't turn on Bot Fight Mode for this: on the Free plan it can't exempt paths and it challenges the deploy's `/health` and webhook calls.
+
 ## Public repository
 
 This repository is public on purpose and stays public. That means:
