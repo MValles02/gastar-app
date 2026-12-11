@@ -101,9 +101,8 @@
 	const pickableCategories = $derived(
 		isTransfer ? allCategories : categoriesFor(allCategories, type, null)
 	);
-	$effect(() => {
-		if (categoryId && !pickableCategories.some((c) => c.id === categoryId)) categoryId = '';
-	});
+	// A category the type rules out is not posted (picking the type back brings it back).
+	const category = $derived(pickableCategories.some((c) => c.id === categoryId) ? categoryId : '');
 
 	async function approved(location: string) {
 		// refreshAll keeps the drawer's shallow-route state (invalidateAll would reset it).
@@ -198,7 +197,7 @@
 					<CategoryPicker
 						items={pickableCategories}
 						kind={type}
-						bind:value={categoryId}
+						bind:value={() => category, (v) => (categoryId = v)}
 						error={errors.categoryId}
 						errorId="category-error"
 						oncreate={() => (categoryOpen = true)}

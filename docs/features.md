@@ -39,7 +39,7 @@ Where a rule lives in code, the file is named so it can be checked. When this pa
 - Every app screen has a top bar. Tab screens show their title and a bell to [Avisos](#avisos) (with a dot or count when there are alerts); other screens have a back button to their parent.
 - New and detail screens (a movement, an account, a limit…) open as **drawers** over their parent screen. Loading a drawer URL directly opens the parent with the drawer on top. Drawers need JavaScript.
 - In the installed PWA, a swipe from the left edge does what the screen's back or close control does.
-- Detail drawers are also the editors: each field saves on its own, with a "Deshacer" toast.
+- Detail drawers are also the editors: they show the same form as the "new" drawer, filled in, and **Guardar** saves every change at once, closes the drawer and toasts "Guardado." (no undo). What can't change (an account's currency, a fixed payment's type, a limit's category and currency) is shown locked. Archivar / Desactivar and Eliminar sit below the form.
 
 ## Inicio
 
@@ -84,7 +84,7 @@ The **+** opens "Nuevo movimiento" over the current screen; saving returns there
 
 <img src="screenshots/08-transfer.png" width="300" alt="Transfer detail">
 
-Tapping a row opens its detail drawer: every field is editable in place, plus **Eliminar** (with confirmation, permanent). Income and outcome details also show the fixed payment they are linked to, which can be changed or removed.
+Tapping a row opens its detail drawer: the movement form with every field editable (type included), saved with **Guardar**, plus **Eliminar** (with confirmation, permanent). Income and outcome details also offer the fixed payment they are linked to, which can be changed or removed while the type and the account's currency stay as saved.
 
 A transfer between accounts of **different currencies** asks for the rate ("Cotización", always US$1 = $X, whole pesos). The amount in the destination ("En destino") is computed, not typed:
 
@@ -104,7 +104,7 @@ A same-currency transfer has no rate. Transfers never count as income or spendin
 
 An account has a name, currency, initial balance, icon and color. The balance is always computed: initial balance + incomes − outcomes − transfers out + transfers in. The currency is set at creation and never changes.
 
-The detail drawer edits name, icon and color and initial balance, links to the account's movements, and offers **Archivar** / **Desarchivar**. **Eliminar** is offered only when no movement uses the account; otherwise archive it. Archived accounts cannot be picked for new movements but keep their history and still count in Saldo total.
+The detail drawer edits name, icon and color and initial balance (the currency is fixed), links to the account's movements, and offers **Archivar** / **Desarchivar**. **Eliminar** is offered only when no movement uses the account; otherwise archive it. Archived accounts cannot be picked for new movements but keep their history and still count in Saldo total.
 
 ## Categorías
 
@@ -115,7 +115,7 @@ The detail drawer edits name, icon and color and initial balance, links to the a
 
 `/categories`, reached from Perfil. Search and a Filtros drawer ("Mostrar archivadas", and kind Todas, Gastos or Ingresos). The list ends with a "+ Nueva categoría" row.
 
-A category has a unique name (case-insensitive), icon, color and an optional kind (Gasto or Ingreso; the category picker lists the movement's own kind first, then categories with no kind). Categories are shared by both currencies.
+A category has a unique name (case-insensitive), icon, color and an optional kind (Gasto or Ingreso; the category picker lists the movement's own kind first, then categories with no kind). Categories are shared by both currencies. The detail drawer shows the category's net for a month (with month arrows) and edits name, icon, color and kind with **Guardar**; a kind that some of its movements don't fit is disabled.
 
 **Archive vs delete**: a category used by any movement can only be archived ("Deja de aparecer al registrar movimientos"); it can be unarchived later. An unused category can be deleted for good. Accounts follow the same rule. Code: `src/lib/server/lifecycle.ts`.
 
@@ -145,7 +145,7 @@ Code: `src/lib/server/plan/summary.ts` (`planSummary`), `src/lib/server/plan/mon
 - A new income or outcome links itself to an active rule of the same type and currency when the descriptions match (ignoring case and accents) and the rule has no movement that month yet. A rule has at most one linked movement per month. The link can also be set by hand on the movement or in an import review.
 - When a linked **payment** differs from the rule's amount, the rule takes the new amount and shows the previous one ("Antes $X"). Incomes never change their amount this way.
 - A rule is inactive when it, its account or its category is archived; it is listed under "Inactivos" with the reason and does not count in the plan. A rule created from a purchase in cuotas ends by itself after its last cuota.
-- The detail drawer edits every field in place and offers **Desactivar**/**Activar** and **Eliminar** (registered movements stay).
+- The detail drawer edits every field but the type (with **Guardar**) and offers **Desactivar**/**Activar** and **Eliminar** (registered movements stay).
 
 Code: `src/lib/server/recurring/`.
 
@@ -153,7 +153,7 @@ Code: `src/lib/server/recurring/`.
 
 <img src="screenshots/16-plan-limit.png" width="300" alt="Limit detail">
 
-"Límites" caps a category's monthly spending, in pesos or dollars (one limit per category). Spending in the other currency converts at the plan rate. Payments linked to an active fixed payment do not count toward limits. Each row shows the spent amount, a bar and the percent spent, colored by pace. Every limit or plan percent (here, in the detail and in Avisos) is the whole percent rounded down (`wholePercent` in `src/lib/plan.ts`), so 99.6 % reads 99 %. The detail edits the amount, suggests "Usar promedio" (the average of the last 3 full months) and deletes the limit.
+"Límites" caps a category's monthly spending, in pesos or dollars (one limit per category). Spending in the other currency converts at the plan rate. Payments linked to an active fixed payment do not count toward limits. Each row shows the spent amount, a bar and the percent spent, colored by pace. Every limit or plan percent (here, in the detail and in Avisos) is the whole percent rounded down (`wholePercent` in `src/lib/plan.ts`), so 99.6 % reads 99 %. The detail edits the amount (with **Guardar**), suggests "Usar promedio" (the average of the last 3 full months) and deletes the limit.
 
 ### Savings and setup
 

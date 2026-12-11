@@ -7,7 +7,8 @@ import {
 	OTHER_EMAIL,
 	idByName,
 	postDelete,
-	gotoHydrated
+	gotoHydrated,
+	save
 } from './helpers';
 
 const LOCKED = es.categories.errors.kindLocked;
@@ -72,7 +73,7 @@ test('rows show the month total and Ambas stacks ARS over USD', async ({ page, b
 	}
 });
 
-test('a category with movements can only widen to Ambos, also server-side; the change persists and Deshacer restores it', async ({
+test('a category with movements can only widen to Ambos, also server-side; Guardar keeps the change', async ({
 	page,
 	baseURL
 }) => {
@@ -94,38 +95,25 @@ test('a category with movements can only widen to Ambos, also server-side; the c
 		await expect(page.getByText('Movimiento guardado.')).toBeVisible();
 
 		await gotoHydrated(page, href);
-		await page.getByRole('button', { name: new RegExp('^' + es.ui.type) }).click();
-		// The kind picker stacks over the category drawer: the last dialog is the topmost.
-		const dialog = page.getByRole('dialog').last();
-		await expect(dialog.getByRole('button', { name: /^Ingresos/ })).toBeDisabled();
-		await expect(dialog.getByRole('button', { name: /^Gastos/ })).toBeEnabled();
-		await expect(dialog.getByRole('button', { name: /^Ambos/ })).toBeEnabled();
-		await expect(page.getByText(LOCKED)).toHaveCount(0);
-		await page.keyboard.press('Escape');
-		await expect(page.getByRole('dialog')).toHaveCount(1);
+		const dialog = page.getByRole('dialog');
+		const kind = (label: string) => dialog.getByRole('radio', { name: label, exact: true });
+		await expect(kind('Ingresos')).toBeDisabled();
+		await expect(kind('Gastos')).toBeEnabled();
+		await expect(kind('Ambos')).toBeEnabled();
 
 		const rejected = await page.request.post(`${href}?/update`, {
-			form: { kind: 'income' },
+			form: { name, icon: 'tag', color: 'green', kind: 'income' },
 			headers: { origin: baseURL!, 'x-sveltekit-action': 'true' }
 		});
 		const body = await rejected.json();
 		expect(body.type).toBe('failure');
 		expect(body.data).toContain(LOCKED);
 
-		await page.getByRole('button', { name: new RegExp('^' + es.ui.type) }).click();
-		await dialog.getByRole('button', { name: /^Ambos/ }).click();
-		await expect(page.getByText('Cambio guardado.')).toBeVisible();
+		await kind('Ambos').click();
+		await save(dialog).click();
+		await expect(dialog).toBeHidden();
 		await gotoHydrated(page, href);
-		await expect(page.getByRole('button', { name: new RegExp('^' + es.ui.type) })).toContainText(
-			'Ambos'
-		);
-		await page.getByRole('button', { name: new RegExp('^' + es.ui.type) }).click();
-		await dialog.getByRole('button', { name: /^Gastos/ }).click();
-		await expect(page.getByText('Cambio guardado.')).toBeVisible();
-		await page.getByRole('button', { name: 'Deshacer' }).first().click();
-		await expect(page.getByRole('button', { name: new RegExp('^' + es.ui.type) })).toContainText(
-			'Ambos'
-		);
+		await expect(kind('Ambos')).toBeChecked();
 	} finally {
 		await deleteMovements(page, baseURL!, description);
 		await postDelete(page, baseURL!, href);

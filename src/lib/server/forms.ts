@@ -39,11 +39,3 @@ export function editFormData(
 	}
 	return fd;
 }
-
-/** On an undo (`undo=1`), the posted ids of `keys`: archived refs the undo may restore. */
-export function undoArchivedOk(posted: FormData, keys: readonly string[]) {
-	if (posted.get('undo') !== '1') return undefined;
-	return keys
-		.map((k) => posted.get(k))
-		.filter((v): v is string => typeof v === 'string' && v !== '');
-}

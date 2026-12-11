@@ -1,7 +1,8 @@
+import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
 import type { Actions, PageServerLoad } from './$types';
-import { editedForm, parseCategoryForm } from '#lib/server/categories/form.ts';
+import { parseCategoryForm, toFormValues } from '#lib/server/categories/form.ts';
 import {
 	categoryMonthNet,
 	deleteCategory,
@@ -21,7 +22,7 @@ import { CATEGORY_KINDS } from '#lib/movement.ts';
 const guards = notFoundHelpers(es.categories.errors.notFound);
 const { notFound, requireId } = guards;
 
-/** The category as the detail shows it (what the load returns and `update` hands back). */
+/** The category as the drawer shows it. */
 async function categoryOf(userId: string, id: string) {
 	const [category] = await getCategory(userId, id);
 	if (!category) notFound();
@@ -46,6 +47,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 
 	return {
 		...detail,
+		values: toFormValues(detail.category),
 		nav: monthNav(month, now),
 		nets: toCurrencyNets(rows),
 		actions: lifecycleState({ referenced, archived: detail.category.archived })
@@ -53,13 +55,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 };
 
 export const actions: Actions = {
-	/** Saves the posted subset of fields over the stored values, with the create form's validation. */
+	/** Saves the category form, with the create form's validation. */
 	update: async ({ locals, params, request }) => {
 		const userId = requireUser(locals).id;
 		requireId(params.id);
 		const { category: current } = await categoryOf(userId, params.id);
-		const posted = await request.formData();
-		const parsed = parseCategoryForm(editedForm(current, posted));
+		const parsed = parseCategoryForm(await request.formData());
 		if (!parsed.ok) return formFail(400, { values: parsed.values, errors: parsed.errors });
 
 		// Only a kind change is checked: a legacy category can still be renamed or recoloured.
@@ -81,7 +82,7 @@ export const actions: Actions = {
 				errors: { kind: es.categories.errors.kindLocked }
 			});
 		if (rows.length === 0) notFound();
-		return await categoryOf(userId, params.id);
+		redirect(303, `/categories/${params.id}`);
 	},
 	...archiveActions(setCategoryArchived, guards),
 	delete: deleteUnlessReferenced(

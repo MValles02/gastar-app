@@ -31,18 +31,21 @@
 	type Errors = Partial<Record<keyof Values, string>>;
 
 	/**
-	 * The new-account form, in a drawer: Crear cuenta waits for a name, posts to /accounts/new and
+	 * The account form, in a drawer: create (posts to /accounts/new, Crear cuenta) or, with `edit`,
+	 * the stored account's (posts to `action`, Guardar; its currency is locked). Waits for a name and
 	 * reports the result instead of navigating.
 	 */
 	let {
 		initial,
-		onsaved,
-		onclose
+		action = resolve('accounts/new'),
+		edit = false,
+		onsaved
 	}: {
 		initial: Values;
+		action?: string;
+		edit?: boolean;
 		/** The save succeeded; `id` is the new account's. */
 		onsaved?: (id: string, account: CreatedAccount) => void;
-		onclose?: () => void;
 	} = $props();
 
 	const currencyOptions = CURRENCIES.map((value) => ({
@@ -61,16 +64,15 @@
 </script>
 
 <FormShell
-	action={resolve('accounts/new')}
+	{action}
 	onfailure={(data: { errors?: Errors }) => (shown = data.errors ?? {})}
 	onsaved={onsaved &&
 		((location) => {
 			const id = createdId(location);
 			onsaved(id, { id, name: name.trim(), currency: toCurrency(currency), icon, color });
 		})}
-	{onclose}
 	cancel={false}
-	submitLabel={es.accounts.create}
+	submitLabel={edit ? es.ui.save : es.accounts.create}
 	canSave={!!name.trim()}
 >
 	<div class="field">
@@ -80,6 +82,7 @@
 			options={currencyOptions}
 			bind:value={currency}
 			labelledby="currency-label"
+			disabled={edit}
 		/>
 	</div>
 	{#if shown.currency}<p class="error" role="alert">{shown.currency}</p>{/if}

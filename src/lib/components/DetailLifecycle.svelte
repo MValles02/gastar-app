@@ -36,11 +36,12 @@
 		path: string;
 		sheet: keyof App.PageState;
 		can: { canArchive: boolean; canUnarchive: boolean; canDelete: boolean };
+		/** The archive copy is needed only where it can be archived. */
 		messages: {
-			archive: string;
-			archiveTitle: string;
-			archiveBody: string;
-			unarchive: string;
+			archive?: string;
+			archiveTitle?: string;
+			archiveBody?: string;
+			unarchive?: string;
 			deleteTitle: string;
 			deleteBody: string;
 		};
@@ -106,7 +107,7 @@
 		{/if}
 		{#if can.canArchive}
 			<Row
-				title={messages.archive}
+				title={messages.archive ?? ''}
 				glyph={{ icon: archiveIcon, tone: 'neutral' }}
 				onclick={() => (archiveOpen = true)}
 			/>
@@ -123,7 +124,7 @@
 					<Row
 						item={false}
 						submit
-						title={messages.unarchive}
+						title={messages.unarchive ?? ''}
 						glyph={{ icon: unarchiveIcon, tone: 'neutral' }}
 					/>
 				</form>
@@ -143,8 +144,8 @@
 {#if can.canArchive}
 	<ConfirmDialog
 		bind:open={archiveOpen}
-		title={messages.archiveTitle}
-		confirmLabel={messages.archive}
+		title={messages.archiveTitle ?? ''}
+		confirmLabel={messages.archive ?? ''}
 		confirmVariant="default"
 		action={actions?.archive ?? `${path}?/archive`}
 		closeOnFailure

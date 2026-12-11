@@ -11,7 +11,7 @@ import {
 	RATE_CURRENCY
 } from '#lib/money.ts';
 import { isUuid } from '../db/util';
-import { amountFor, editFormData, readFields, requiredText } from '../forms';
+import { amountFor, readFields, requiredText } from '../forms';
 import { dayStart, localDay } from '../month';
 
 export type MovementData = {
@@ -35,7 +35,6 @@ export const FIELDS = [
 	'exchangeRate'
 ] as const;
 type MovementField = (typeof FIELDS)[number];
-export const EDITABLE = FIELDS;
 type MovementFormErrors = Partial<Record<MovementField, string>>;
 type MovementFormResult =
 	| { ok: true; values: Record<string, string>; data: MovementData }
@@ -49,8 +48,6 @@ export type KeptRefs = {
 	accountIds: string[];
 	categoryId: string | null;
 	amount?: number | null;
-	/** Ids whose archived checks are skipped (an undo restoring what the movement had). */
-	archivedOk?: string[];
 };
 
 const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -88,9 +85,6 @@ export const toFormValues = (m: {
 	exchangeRate: m.exchangeRate !== null ? formatAmountInput(m.exchangeRate, RATE_CURRENCY) : '',
 	categoryId: m.categoryId ?? ''
 });
-
-export const editedForm = (row: Parameters<typeof toFormValues>[0], posted: FormData) =>
-	editFormData(toFormValues(row), posted, EDITABLE);
 
 export const emptyMovementValues = (accountId: string, today: string) => ({
 	type: 'outcome',
@@ -166,9 +160,8 @@ export function resolveMovement(
 	const errors: MovementFormErrors = {};
 	const { origin, destination, category } = rows;
 	const base = { ...data, destinationAccountId: null, categoryId: null, exchangeRate: null };
-	// Kept: the ref the movement already has, or one an undo restores (archivedOk).
-	const kept = (id: string, own: boolean) => own || !!keep.archivedOk?.includes(id);
-	const keptAccount = (id: string) => kept(id, keep.accountIds.includes(id));
+	// Kept: a ref the movement already has.
+	const keptAccount = (id: string) => keep.accountIds.includes(id);
 
 	if (!origin) errors.accountId = es.movements.errors.account;
 	else if (refError(origin, { kept: keptAccount(origin.id) }))
@@ -181,10 +174,10 @@ export function resolveMovement(
 	if (data.type !== 'transfer') {
 		if (!category) errors.categoryId = es.movements.errors.category;
 		else {
-			// The movement's own category is exempt from the kind check; an undo-restored one isn't.
+			// The movement's own category is exempt from the kind check.
 			const own = category.id === keep.categoryId;
 			const error = refError(category, {
-				kept: kept(category.id, own),
+				kept: own,
 				kindFor: own ? undefined : data.type
 			});
 			if (error === 'archived') errors.categoryId = es.movements.errors.archivedCategory;

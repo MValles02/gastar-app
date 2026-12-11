@@ -37,19 +37,3 @@ export async function openShallow(
 	else if (result.type === 'redirect') await goto(result.location);
 	else toast.error(es.ui.openFailed);
 }
-
-/**
- * Merges `patch` into the data of the drawer open under `key` (no-op when none is): a drawer's
- * preloaded data is not reloaded by `refreshAll`, so an in-place save writes its answer here to keep
- * the drawer showing it.
- */
-export function patchShallow<K extends keyof App.PageState>(
-	key: K,
-	patch: Partial<NonNullable<App.PageState[K]>>
-) {
-	const current = page.state[key];
-	if (!current) return;
-	const state = { ...page.state, [key]: { ...current, ...patch } };
-	// eslint-disable-next-line svelte/no-navigation-without-resolve -- shallow goto keeps the current URL
-	void goto('', { shallow: true, replace: true, state });
-}

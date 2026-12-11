@@ -12,7 +12,7 @@
 	/**
 	 * "Ícono y color": a drawer stacked over the one that opened it. The choice is staged here (live
 	 * preview) and handed to `onpick` by Listo; Cancelar, the scrim or Escape discard it. The caller
-	 * decides what a pick means: autosave on a detail screen, plain form state on a "new" drawer.
+	 * decides what a pick means (the account and category forms keep it as form state).
 	 */
 	let {
 		open = $bindable(false),

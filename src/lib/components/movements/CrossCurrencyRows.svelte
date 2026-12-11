@@ -7,19 +7,17 @@
 	import { CURRENCY_SYMBOL, formatMoney, RATE_CURRENCY, type Currency } from '#lib/money.ts';
 
 	/**
-	 * A cross-currency transfer's Cotización and En destino rows (`<li>`s of a card), shared by the
-	 * movement form and the movement detail. Tapping Cotización edits the rate in place.
+	 * A cross-currency transfer's Cotización and En destino rows (`<li>`s of the movement form's card).
+	 * Tapping Cotización edits the rate in place.
 	 */
 	let {
 		rate,
 		rateCents,
 		onsave,
-		open = false,
 		required = false,
 		error,
 		errorId,
 		converted,
-		destinationFirst = false,
 		hidden
 	}: {
 		/** The rate as typed (InlineText's value). */
@@ -27,34 +25,23 @@
 		/** The rate shown, in hundredths; null shows "Ingresar". */
 		rateCents: number | null;
 		onsave: (next: string) => Promise<string | null>;
-		open?: boolean;
 		required?: boolean;
 		/** Shown under the rate row; with `errorId` it also marks the rate input invalid. */
 		error?: string;
 		errorId?: string;
 		/** The amount the destination gets; null shows "—". */
 		converted: { cents: number; currency: Currency } | null;
-		/** En destino above Cotización (the detail) instead of below it (the form). */
-		destinationFirst?: boolean;
 		/** Inside the rate row, after it (e.g. the form's hidden input). */
 		hidden?: Snippet;
 	} = $props();
-
-	let rateInput: InlineText | undefined = $state();
-	/** Focuses the rate input (when it is being edited). */
-	export function focus() {
-		rateInput?.focus();
-	}
 </script>
 
 {#snippet rateValue()}
 	<InlineText
-		bind:this={rateInput}
 		label={es.movements.rate}
 		inputmode="numeric"
 		prefix={es.movements.ratePrefix}
 		value={rate}
-		{open}
 		{required}
 		invalid={error && errorId ? errorId : undefined}
 		{onsave}
@@ -70,19 +57,17 @@
 	</InlineText>
 {/snippet}
 
-{#snippet rateRow()}
-	<li class:bad={!!error && !!errorId}>
-		<Row
-			item={false}
-			title={es.movements.rate}
-			glyph={{ icon: 'arrow-down-up', tone: 'neutral' }}
-			trailing={rateValue}
-			{error}
-			{errorId}
-		/>
-		{@render hidden?.()}
-	</li>
-{/snippet}
+<li class:bad={!!error && !!errorId}>
+	<Row
+		item={false}
+		title={es.movements.rate}
+		glyph={{ icon: 'arrow-down-up', tone: 'neutral' }}
+		trailing={rateValue}
+		{error}
+		{errorId}
+	/>
+	{@render hidden?.()}
+</li>
 
 {#snippet dest()}
 	<span aria-live="polite">
@@ -94,21 +79,11 @@
 	</span>
 {/snippet}
 
-{#snippet destinationRow()}
-	<Row
-		title={es.movements.atDestination}
-		glyph={{ icon: 'wallet', tone: 'neutral' }}
-		trailing={dest}
-	/>
-{/snippet}
-
-{#if destinationFirst}
-	{@render destinationRow()}
-	{@render rateRow()}
-{:else}
-	{@render rateRow()}
-	{@render destinationRow()}
-{/if}
+<Row
+	title={es.movements.atDestination}
+	glyph={{ icon: 'wallet', tone: 'neutral' }}
+	trailing={dest}
+/>
 
 <style>
 	.converted {

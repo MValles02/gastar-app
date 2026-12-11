@@ -22,21 +22,31 @@
 	type Fields = 'type' | 'description' | 'amount' | 'accountId' | 'categoryId' | 'dayOfMonth';
 	type Errors = Partial<Record<Fields, string>>;
 
+	/**
+	 * The fixed payment / income form, in a drawer: create (posts to /plan/recurring/new) or, with
+	 * `edit`, a stored rule's (posts to `action`; its type is locked and its last installment shows
+	 * read-only). Guardar waits for amount and description and reports the result instead of navigating.
+	 */
 	let {
 		initial,
 		accounts,
 		categories,
-		type: initialType
+		type: initialType,
+		action = resolve('plan/recurring/new'),
+		edit = false,
+		endsMonthLabel = null
 	}: {
 		initial: Record<Fields, string>;
 		accounts: Picker[];
 		categories: (Picker & { kind: string | null })[];
 		/** `income` or `outcome`: where the Pago / Ingreso switch starts. */
 		type: string;
+		action?: string;
+		edit?: boolean;
+		/** Edit: the month of an installment plan's last payment. */
+		endsMonthLabel?: string | null;
 	} = $props();
 
-	// In the drawer: Guardar waits for amount and description, posts to /plan/recurring/new and
-	// reports the result instead of navigating.
 	const typeOptions = [
 		{ value: 'outcome', label: es.plan.recurring.typeOutcome },
 		{ value: 'income', label: es.plan.recurring.typeIncome }
@@ -90,9 +100,8 @@
 	const pickableCategories = $derived(
 		categoriesFor([...categories, ...createdCategories], type, savedCategoryId)
 	);
-	$effect(() => {
-		if (categoryId && !pickableCategories.some((c) => c.id === categoryId)) categoryId = '';
-	});
+	// A category the type rules out is not posted (picking the type back brings it back).
+	const category = $derived(pickableCategories.some((c) => c.id === categoryId) ? categoryId : '');
 
 	const currency = $derived.by(() => {
 		const meta = allAccounts.find((a) => a.id === accountId)?.meta;
@@ -101,16 +110,22 @@
 </script>
 
 <FormShell
-	action={resolve('plan/recurring/new')}
+	{action}
 	onfailure={(data: { errors?: Errors }) => (shown = data.errors ?? {})}
 	canSave={isPositiveAmount(amount) && description.trim() !== ''}
 	cancel={false}
-	scroll="drawer"
+	scroll={edit ? false : 'drawer'}
 >
 	<div class="fields">
 		<div class="field">
 			<span id="rtype-label" class="visually-hidden">{es.ui.type}</span>
-			<Segmented name="type" options={typeOptions} bind:value={type} labelledby="rtype-label" />
+			<Segmented
+				name="type"
+				options={typeOptions}
+				bind:value={type}
+				labelledby="rtype-label"
+				disabled={edit}
+			/>
 			{#if shown.type}<p class="error" role="alert">{shown.type}</p>{/if}
 		</div>
 
@@ -119,7 +134,7 @@
 			{currency}
 			error={shown.amount}
 			id="ramount"
-			autofocus
+			autofocus={!edit}
 			tone={type === 'income' ? 'income' : 'expense'}
 		/>
 
@@ -143,7 +158,7 @@
 					legend={es.ui.category}
 					title={es.plan.recurring.pickCategory}
 					items={pickableCategories}
-					bind:value={categoryId}
+					bind:value={() => category, (v) => (categoryId = v)}
 					placeholder={es.movements.choose}
 					error={shown.categoryId}
 					errorId="rcategory-error"
@@ -185,6 +200,15 @@
 			<li class:bad={shown.dayOfMonth}>
 				<DayOfMonthPicker bind:value={day} error={shown.dayOfMonth} />
 			</li>
+			{#if endsMonthLabel}
+				<Row
+					readonly
+					title={es.plan.recurring.lastInstallment}
+					glyph={{ icon: 'clock', tone: 'neutral' }}
+				>
+					{#snippet trailing()}{endsMonthLabel}{/snippet}
+				</Row>
+			{/if}
 		</Group>
 	</div>
 </FormShell>

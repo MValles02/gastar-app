@@ -4,7 +4,6 @@ import type { Currency } from '#lib/money.ts';
 import { withBalances } from '../accounts/balance';
 import { accountOriginSums, accountTransfersIn, listAccounts } from '../accounts/queries';
 import { PG_FOREIGN_KEY_VIOLATION, pgConstraint, pgErrorCode } from '../db/errors';
-import { dateLabel, localDay } from '../month';
 import { notFoundHelpers } from '../guards';
 import { getRecurring } from '../recurring/queries';
 import { activeRuleItems, ruleItem } from '../recurring/rule-items';
@@ -45,44 +44,12 @@ export async function detailOf(userId: string, id: string) {
 		if (r) rules.push(ruleItem(r));
 	}
 	return {
-		movement: {
-			id: m.id,
-			type: m.type,
-			dateLabel: dateLabel(m.occurredAt),
-			occurredAt: localDay(m.occurredAt),
-			description: m.description,
-			amount: m.amount,
-			destinationAmount: m.destinationAmount,
-			exchangeRate: m.exchangeRate,
-			accountId: m.accountId,
-			destinationAccountId: m.destinationAccountId,
-			categoryId: m.categoryId,
-			recurringId: m.recurringId,
-			accountName: m.accountName,
-			accountIcon: m.accountIcon,
-			accountColor: m.accountColor,
-			accountCurrency: m.accountCurrency,
-			accountArchived: m.accountArchivedAt !== null,
-			destinationName: m.destinationName,
-			destinationIcon: m.destinationIcon,
-			destinationColor: m.destinationColor,
-			destinationCurrency: m.destinationCurrency,
-			destinationArchived: m.destinationArchivedAt !== null,
-			categoryName: m.categoryName,
-			categoryColor: m.categoryColor,
-			categoryIcon: m.categoryIcon,
-			categoryArchived: m.categoryArchivedAt !== null
-		},
+		movement: { id: m.id, description: m.description, recurringId: m.recurringId },
 		accounts,
 		categories,
 		rules,
 		values: toFormValues(m)
 	};
-}
-
-export async function savedSlice(userId: string, id: string) {
-	const { movement, rules, values } = await detailOf(userId, id);
-	return { movement, rules, values };
 }
 
 /**
