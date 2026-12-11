@@ -143,6 +143,21 @@ The first run clears dev's Mercado Pago and Galicia account picks once (the acco
 
 Manual run: `docker exec <dev web container> node scripts/sync-dev-user.js`.
 
+## Dev users
+
+Dev has exactly two users: the owner's synced copy (the only one with real Mercado Pago, Gmail and Galicia links, used to test imports and links as in production) and one synthetic test user, `prueba@gastar.local`, for cases the owner's data lacks. Sign-up stays closed on dev (`SIGNUP_OPEN` unset), so no other user is created.
+
+`scripts/seed-test-user.js` (`pnpm db:seed-test-user`) gives the test user a deterministic year of data relative to today: 12 full months plus the current one, about 580 movements over 7 accounts (ARS and USD, an archived account emptied by a transfer, one with no movements), 18 categories (one archived, two with no kind, a long name), ~3 % monthly inflation, quarterly rent increases with the rule following its charges ("Antes"), aguinaldo in June and December, a running and a finished installment rule, a paused rule, a bill skipped one month, ARS↔USD transfers at a rising rate, a dollar sale for a large purchase, USD travel spending in January, reimbursements netted in the same category, one-peso and 60-character edge cases, and an ARS plan with a 15 % savings rate and a USD limit. It has no import data or connections.
+
+It refuses any email not ending in `@gastar.local` and needs the user to exist; each run replaces only that user's financial data (auth rows and connections stay). Create the user once (it asks for the password), then seed it, from the dev container:
+
+```sh
+docker exec -it <dev web container> node scripts/create-user.js prueba@gastar.local "Prueba"
+docker exec <dev web container> node scripts/seed-test-user.js
+```
+
+Re-run the seed to reset the test user to the same year shifted to the current date.
+
 ## Rollback
 
 1. In Dokploy, roll back the application to the previous image tag (`sha-<full sha>`).

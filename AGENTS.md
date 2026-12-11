@@ -52,6 +52,7 @@ pnpm db:seed       # node scripts/seed.js, local demo data (loads .env; requires
 pnpm test:e2e:setup # pnpm db:seed (CI runs it after db:deploy, before test:e2e)
 pnpm ci:env        # node scripts/ci-env.mjs (used by CI)
 pnpm db:sync-dev-user # node scripts/sync-dev-user.js, copies one prod user's data to dev (dev app only; docs/deployment.md)
+pnpm db:seed-test-user # node scripts/seed-test-user.js [email], a year of data for the dev test user (prueba@gastar.local by default)
 pnpm db:studio     # drizzle-kit studio
 pnpm user:create   # node scripts/create-user.js (loads .env if present)
 ```
