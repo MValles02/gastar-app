@@ -29,6 +29,7 @@ Env vars required at runtime:
 | `MP_REPORT_TIMEOUT_MS` | Optional, tests only. Milliseconds to wait for a report before giving up (default `300000`) |
 | `GOOGLE_CLIENT_ID`    | Optional. Google OAuth client id. "Continuar con Google" is on only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are both set; setting just one makes the app refuse to start in production. The Google client must list `https://<host>/api/auth/callback/google` as an authorized redirect URI |
 | `GOOGLE_CLIENT_SECRET` | Optional. Google OAuth client secret (secret, never commit or log it) |
+| `SIGNUP_OPEN`         | Optional. `1` opens public sign-up (email and Google). Unset, nobody can create an account from the app: `/signup` says sign-up is closed and a Google sign-in with no account is refused. Production leaves it unset |
 | `GOOGLE_DISCOVERY_URL` | Optional, tests only. OpenID discovery document URL (default `https://accounts.google.com/.well-known/openid-configuration`) |
 | `GMAIL_CLIENT_ID`     | Optional. Client id of a separate Google Cloud project/OAuth client for the Gmail link (never the sign-in `GOOGLE_*` client). The Gmail link is on only when `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_TOKEN_KEY` are all set. The client must list `https://<host>/profile/gmail/callback` as an authorized redirect URI and the `gmail.readonly` scope; while the app is unverified, Google warns users ("Google no verificó esta app") |
 | `GMAIL_CLIENT_SECRET` | Optional. Gmail OAuth client secret (secret, never commit or log it) |
@@ -61,7 +62,7 @@ Auth rate limits are in-memory and reset on deploy.
 
 ### Creating users
 
-Users sign up from the app. To create a pre-verified user from inside the running container
+Sign-up is closed unless `SIGNUP_OPEN=1`, so the owner creates each user. To create a pre-verified user from inside the running container
 (e.g. via the Dokploy container terminal):
 
 ```sh

@@ -58,6 +58,8 @@ export default defineConfig({
 			timeout: 180_000,
 			env: {
 				VITE_E2E: '1',
+				// The specs sign up their own users.
+				SIGNUP_OPEN: '1',
 				PORT: String(PORT),
 				// Override .env (:5173) so a non-default E2E_PORT passes the CSRF origin check.
 				ORIGIN: BASE_URL,

@@ -27,5 +27,6 @@ export const variables = defineEnvVars({
 	MP_REPORT_TIMEOUT_MS: optional,
 	MP_SYNC_INTERVAL_HOURS: optional,
 	MP_TOKEN_KEY: optional,
-	RESEND_API_KEY: optional
+	RESEND_API_KEY: optional,
+	SIGNUP_OPEN: optional
 });

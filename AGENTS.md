@@ -1,7 +1,7 @@
 # Gastar
 
 Personal finance PWA for Argentina. It answers two questions: how much money do I have, and how is my month going.
-Public sign-up (email + password, email verification required, password reset by link). Deployed as a Docker image via Dokploy on the user's VPS.
+Sign-up closed by default (`SIGNUP_OPEN=1` opens it; users are created with `pnpm user:create`); email + password with email verification required, password reset by link. Deployed as a Docker image via Dokploy on the user's VPS.
 
 ## Documentation
 

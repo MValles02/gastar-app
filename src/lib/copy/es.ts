@@ -70,7 +70,10 @@ const auth = {
 		denied: 'Cancelaste el ingreso con Google.',
 		failed: 'No pudimos entrar con Google. Probá de nuevo.'
 	},
-	signup: { submit: 'Crear cuenta' },
+	signup: {
+		submit: 'Crear cuenta',
+		closed: 'Por ahora no estamos abriendo cuentas nuevas. Si ya tenés una, ingresá.'
+	},
 	forgot: {
 		title: 'Recuperar contraseña',
 		body: 'Te mandamos un enlace por email.',

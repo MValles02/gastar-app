@@ -32,51 +32,63 @@
 	<AuthPage>
 		<AuthTabs current="signup" />
 
-		{#if data.googleEnabled}
-			<GoogleButton />
-		{/if}
+		{#if !data.signupOpen}
+			<p class="closed">{es.auth.signup.closed}</p>
+		{:else}
+			{#if data.googleEnabled}
+				<GoogleButton />
+			{/if}
 
-		<AuthForm action="?/signup" submitLabel={es.auth.signup.submit} error={form?.formError}>
-			<Group outlineErrors>
-				<li class:bad={!!form?.errors?.name}>
-					<TextField
-						id="name"
-						name="name"
-						label={es.auth.fields.name}
-						autocomplete="name"
-						maxlength={USER_NAME_MAX_LENGTH}
-						required
-						value={form?.name ?? ''}
-						error={form?.errors?.name}
-					/>
-				</li>
-				<li class:bad={!!form?.errors?.email}>
-					<TextField
-						id="email"
-						name="email"
-						label={es.auth.fields.email}
-						type="email"
-						autocapitalize="none"
-						required
-						autocomplete="email"
-						value={form?.email ?? ''}
-						error={form?.errors?.email}
-					/>
-				</li>
-				<li class:bad={!!form?.errors?.password}>
-					<TextField
-						id="password"
-						name="password"
-						label={es.auth.fields.password}
-						type="password"
-						required
-						bind:value={password}
-						autocomplete="new-password"
-						error={form?.errors?.password}
-						hint={es.common.fields.passwordMin}
-					/>
-				</li>
-			</Group>
-		</AuthForm>
+			<AuthForm action="?/signup" submitLabel={es.auth.signup.submit} error={form?.formError}>
+				<Group outlineErrors>
+					<li class:bad={!!form?.errors?.name}>
+						<TextField
+							id="name"
+							name="name"
+							label={es.auth.fields.name}
+							autocomplete="name"
+							maxlength={USER_NAME_MAX_LENGTH}
+							required
+							value={form?.name ?? ''}
+							error={form?.errors?.name}
+						/>
+					</li>
+					<li class:bad={!!form?.errors?.email}>
+						<TextField
+							id="email"
+							name="email"
+							label={es.auth.fields.email}
+							type="email"
+							autocapitalize="none"
+							required
+							autocomplete="email"
+							value={form?.email ?? ''}
+							error={form?.errors?.email}
+						/>
+					</li>
+					<li class:bad={!!form?.errors?.password}>
+						<TextField
+							id="password"
+							name="password"
+							label={es.auth.fields.password}
+							type="password"
+							required
+							bind:value={password}
+							autocomplete="new-password"
+							error={form?.errors?.password}
+							hint={es.common.fields.passwordMin}
+						/>
+					</li>
+				</Group>
+			</AuthForm>
+		{/if}
 	</AuthPage>
 {/if}
+
+<style>
+	.closed {
+		margin: 0;
+		color: var(--text-muted);
+		text-align: center;
+	}
+</style>
