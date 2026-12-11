@@ -1,4 +1,4 @@
-/** UI locale for every number and date shown to the user (docs/scope.md). */
+/** UI locale for every number and date shown to the user (docs/features.md, "Formatting"). */
 export const LOCALE = 'es-AR';
 
 import { APP_TZ, DAY_MS } from '#lib/shared/runtime.js';

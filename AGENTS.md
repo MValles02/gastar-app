@@ -1,18 +1,19 @@
 # Gastar
 
 Personal finance PWA for Argentina. It answers two questions: how much money do I have, and how is my month going.
-Public sign-up (email + password, email verification required, password reset by link). Deployed as a Docker image via Dokploy on the user's VPS.
+Public sign-up (email + password with email verification and password reset by link, or Google sign-in). Deployed as a Docker image via Dokploy on the user's VPS.
 
 ## Documentation
 
-| Need                                                  | File                             |
-| ----------------------------------------------------- | -------------------------------- |
-| Product scope, screens, locale/formatting, rules      | `docs/scope.md`                  |
-| Tables, money representation, invariants              | `docs/data-model.md`             |
-| Branching, PRs, CI gate, script contract, deploy flow | `docs/WORKFLOW.md` (shared)      |
-| Environments, secrets, Dokploy, rollback, promotion   | `docs/deployment.md`             |
-| Production env vars, creating users                   | `README.md`                      |
-| Product audience/tone; visual system                  | `PRODUCT.md`, `DESIGN.md` (root) |
+| Need                                                            | File                        |
+| --------------------------------------------------------------- | --------------------------- |
+| Overview, screenshots, quick start                              | `README.md`                 |
+| What each screen does, locale/formatting                        | `docs/features.md`          |
+| Money representation, derived values, ownership, invariants     | `docs/data-model.md`        |
+| Branching, PRs, CI gate, script contract, deploy flow           | `docs/WORKFLOW.md` (shared) |
+| Environments, env vars, Dokploy, rollback, promotion, local dev | `docs/deployment.md`        |
+
+The docs describe current behaviour only; when code changes behaviour, update `docs/features.md` (and its screenshot in `docs/screenshots/` when the screen changes visibly) in the same PR.
 
 ## Stack
 
@@ -20,7 +21,7 @@ SvelteKit 3 + TypeScript, Drizzle ORM + Postgres (`src/lib/server/db/schema.ts`)
 
 ## Rules
 
-- Language: code, routes, DB schema, identifiers, comments, commits and docs in English; user-facing UI text in Spanish (`docs/scope.md`).
+- Language: code, routes, DB schema, identifiers, comments, commits and docs in English; user-facing UI text in Spanish (es-AR), kept in `src/lib/copy/es.ts`.
 - Money: stored as integer minor units (bigint cents); exchange rate as integer hundredths (`rate x 100`); a movement's currency is derived from its account, never stored (`docs/data-model.md`).
 - Balances and category net are computed at read time, never persisted (`docs/data-model.md`).
 - All account/movement access checks go through one server-side ownership helper (e.g. `canAccessAccount`); no other code path checks ownership (`docs/data-model.md`).
@@ -29,7 +30,7 @@ SvelteKit 3 + TypeScript, Drizzle ORM + Postgres (`src/lib/server/db/schema.ts`)
 - Branches: `feat/`, `fix/`, `chore/` or `docs/` prefix; feature branches squash-merge into `develop` via PR; `develop` is promoted to `main` by a merge-commit PR (never squash); PR titles follow Conventional Commits (`docs/WORKFLOW.md`).
 - Public repo: the repository is public on purpose; never commit secrets, `.env*` (except examples), real user data or non-public infra hostnames/IPs, and never file vulnerabilities as public issues (`docs/deployment.md`).
 - `develop` auto-deploys dev.gastar.app on merge; `main` auto-deploys production (web.gastar.app) on merge (`docs/WORKFLOW.md`).
-- Design: UI work starts from root `PRODUCT.md` and `DESIGN.md`; update `DESIGN.md` when the visual system changes. UI text stays Spanish (es-AR) per `docs/scope.md`. Design skills live in `.claude/skills/`, vendored unchanged from [emilkowalski/skills](https://github.com/emilkowalski/skills) (MIT, commit `715c180`): `emil-design-eng` for UI polish and component decisions, `mobile-native` for touch, viewport, input and PWA behavior, `gestures` for drag, swipe and drawer interactions, `review-animations` to review motion, `break-ui` to stress a screen with worst-case data (its toggle and fixture stay dev-only and are not tests). Phone-only behavior (input zoom, safe areas, keyboard, overscroll, tap feedback) is confirmed on a real phone, not only in device emulation. To update a skill, re-copy it from upstream and bump the commit here.
+- Design: the visual system lives in code: tokens in `src/app.css`, components in `src/lib/components`; reuse them before adding new ones. UI text stays Spanish (es-AR). Design skills live in `.claude/skills/`, vendored unchanged from [emilkowalski/skills](https://github.com/emilkowalski/skills) (MIT, commit `715c180`): `emil-design-eng` for UI polish and component decisions, `mobile-native` for touch, viewport, input and PWA behavior, `gestures` for drag, swipe and drawer interactions, `review-animations` to review motion, `break-ui` to stress a screen with worst-case data (its toggle and fixture stay dev-only and are not tests). Phone-only behavior (input zoom, safe areas, keyboard, overscroll, tap feedback) is confirmed on a real phone, not only in device emulation. To update a skill, re-copy it from upstream and bump the commit here.
 - Testing: unit tests are not required and are not kept in the repo; cover behavior with integration tests or Playwright E2E (`e2e/`). E2E covers money, data, auth and cross-user isolation flows only. No layout/pixel/viewport, animation, touch-target, colour or copy tests; one representative test per error class; no duplicated assertions across specs; no `waitForTimeout` or `networkidle`: before a JS-only control after a full page load, use `gotoHydrated(page, url)` or `waitForHydration(page)` from `e2e/helpers.ts`, which wait for the `data-hydrated` marker the root layout sets on `<html>` once it mounts. Keep the suite around 125 tests and CI e2e under ~5 min; before adding a test, check it is not already covered.
 
 ## Commands
@@ -38,7 +39,9 @@ SvelteKit 3 + TypeScript, Drizzle ORM + Postgres (`src/lib/server/db/schema.ts`)
 pnpm dev           # vite dev --host 127.0.0.1 (loopback only)
 # git hooks install automatically on `pnpm install` (husky: pre-commit: lint-staged + gitleaks via docker, skipped with a warning if the docker CLI is missing, the commit is blocked if the docker engine is not running; pre-push: prettier --check on files changed vs upstream + pnpm typecheck:fast)
 pnpm build         # vite build
+pnpm preview       # vite preview of the build
 pnpm typecheck     # svelte-kit sync && svelte-check (what CI runs)
+pnpm check:watch   # svelte-check in watch mode
 pnpm typecheck:fast # same check on TS 7 native (--tsgo-experimental-api; plain --tsgo reports false errors), used by pre-push
 pnpm lint          # prettier --check . && eslint .
 pnpm format        # prettier --write .
@@ -47,6 +50,8 @@ pnpm db:generate   # drizzle-kit generate
 pnpm db:deploy     # node scripts/migrate.js (loads .env if present)
 pnpm db:seed       # node scripts/seed.js, local demo data (loads .env; requires SEED_PASSWORD)
 pnpm test:e2e:setup # pnpm db:seed (CI runs it after db:deploy, before test:e2e)
+pnpm ci:env        # node scripts/ci-env.mjs (used by CI)
+pnpm db:sync-dev-user # node scripts/sync-dev-user.js, copies one prod user's data to dev (dev app only; docs/deployment.md)
 pnpm db:studio     # drizzle-kit studio
 pnpm user:create   # node scripts/create-user.js (loads .env if present)
 ```
