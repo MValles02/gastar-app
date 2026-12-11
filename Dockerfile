@@ -30,6 +30,7 @@ COPY src/lib/shared/runtime.js ./src/lib/shared/runtime.js
 COPY scripts/migrate.js ./scripts/migrate.js
 COPY scripts/sync-dev-user.js ./scripts/sync-dev-user.js
 COPY scripts/create-user.js ./scripts/create-user.js
+COPY scripts/seed-test-user.js ./scripts/seed-test-user.js
 ARG GIT_SHA
 ENV GIT_SHA=$GIT_SHA
 USER node
