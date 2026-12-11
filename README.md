@@ -4,18 +4,13 @@
 
 [Open the app](https://web.gastar.app) · [gastar.app](https://gastar.app) · [Features](docs/features.md)
 
-<table>
-  <tr>
-    <td><a href="docs/features.md#inicio"><img src="docs/screenshots/04-home.png" width="240" alt="Inicio"></a></td>
-    <td><a href="docs/features.md#movimientos"><img src="docs/screenshots/06-movements.png" width="240" alt="Movimientos"></a></td>
-    <td><a href="docs/features.md#new-movement"><img src="docs/screenshots/05-new-movement.png" width="240" alt="Nuevo movimiento"></a></td>
-  </tr>
-  <tr>
-    <td><a href="docs/features.md#plan"><img src="docs/screenshots/13-plan.png" width="240" alt="Plan"></a></td>
-    <td><a href="docs/features.md#reportes"><img src="docs/screenshots/18-reports.png" width="240" alt="Reportes"></a></td>
-    <td><a href="docs/features.md#imports"><img src="docs/screenshots/20-imports.png" width="240" alt="Pendientes"></a></td>
-  </tr>
-</table>
+<p align="center">
+  <a href="docs/features.md#inicio"><img src="docs/screenshots/readme/inicio-disponible.png" width="260" alt="Inicio: what is left to spend this month, with spending against an even pace"></a>
+  <a href="docs/features.md#limits"><img src="docs/screenshots/readme/plan-limites.png" width="260" alt="Plan: category limits with progress bars"></a>
+  <a href="docs/features.md#inicio"><img src="docs/screenshots/readme/inicio-gastos.png" width="260" alt="Inicio: the month's top spending categories"></a>
+</p>
+
+<p align="center"><a href="docs/features.md">Every screen, with screenshots →</a></p>
 
 ## Features
 
