@@ -5,7 +5,7 @@
 	import { toneOf } from '#lib/appearance.ts';
 	import { es } from '#lib/copy/es.ts';
 	import { formatAmountInput, formatMoney } from '#lib/money.ts';
-	import { limitPace, limitPercent } from '#lib/plan.ts';
+	import { limitPace, wholePercent } from '#lib/plan.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { closeAfterDelete, formScreen } from '#lib/components/forms/form-enhance.ts';
 	import Amount from '#lib/components/base/Amount.svelte';
@@ -33,7 +33,7 @@
 	const amountText = $derived(cents === null ? data.amount : formatAmountInput(cents, currency));
 	const limit = $derived(cents ?? data.progress?.amount ?? 0);
 	const pace = $derived(limitPace(spent, limit, data.elapsedShare));
-	const pct = $derived(Math.min(100, limitPercent(spent, limit)));
+	const pct = $derived(Math.min(100, wholePercent(spent, limit)));
 	const tone = $derived(
 		pace.over ? 'expense' : pace.fast ? 'warning' : toneOf(data.category.color)
 	);

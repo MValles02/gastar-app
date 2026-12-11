@@ -50,7 +50,7 @@ Where a rule lives in code, the file is named so it can be checked. When this pa
 - **Disponible**: the plan's available amount for the month, always in pesos, with a day-by-day chart of variable spending against an even pace. Without a plan: "Sin plan este mes".
 - **Saldo total**: the sum of every account in the currency, archived ones included. Links to [Cuentas](#cuentas).
 - **Resultado**: this month's income minus outcomes in the currency; transfers do not count.
-- **Pagos fijos**: "$paid de $total" for this month's active fixed payments in the currency, with a ring. Hidden when there are none.
+- **Pagos fijos pagados**: "$paid de $total" for this month's active fixed payments in the currency, with a ring. Hidden when there are none.
 - **Gastos de {mes}**: the top 3 categories by net spending (outcomes minus incomes in that category), with a link to Reportes. Hidden when there is no spending.
 - **Últimos movimientos**: the latest 6 movements in the currency, with "Ver todos".
 - A capsule "N movimientos pendientes" links to [Pendientes](#imports) when there are import items to review.
@@ -100,7 +100,7 @@ A same-currency transfer has no rate. Transfers never count as income or spendin
 <img src="screenshots/10-account-detail.png" width="240" alt="Account detail">
 </p>
 
-`/accounts`, reached from Perfil. Accounts are grouped under Pesos and Dólares, each group with the total of its active accounts. Search and a Filtros drawer (currency, "Mostrar archivadas"). The list ends with a "+ Nueva cuenta" row.
+`/accounts`, reached from Perfil. Accounts are grouped under Pesos and Dólares, each group with its currency's Saldo total (every account, archived included, whatever the search or filters show). Search and a Filtros drawer (currency, "Mostrar archivadas"). The list ends with a "+ Nueva cuenta" row.
 
 An account has a name, currency, initial balance, icon and color. The balance is always computed: initial balance + incomes − outcomes − transfers out + transfers in. The currency is set at creation and never changes.
 
@@ -127,10 +127,10 @@ A category has a unique name (case-insensitive), icon, color and an optional kin
 
 Tiles:
 
-- **Disponible** = Ingresos − Ahorro − Gastado − Pagos fijos still unpaid this month.
-- **Ingresos**: active fixed incomes.
-- **Pagos fijos**: active fixed payments not paid yet this month.
-- **Ahorro**: a fixed amount or a percent of Ingresos; opens the savings drawer.
+- **Disponible** = Ingresos fijos − Ahorro − Gastado − Por pagar.
+- **Ingresos fijos**: active fixed incomes (planned income; what actually came in is Reportes' Ingresos).
+- **Por pagar**: active fixed payments not paid yet this month.
+- **Ahorro**: a fixed amount or a percent of Ingresos fijos; opens the savings drawer.
 - **Gastado**: all of this month's outcomes, both currencies, archived accounts included. Within a category, incomes not linked to a fixed income (a friend paying back) offset spending, never below zero.
 - **Dólar**: the plan rate, or "Sin cotización".
 
@@ -153,7 +153,7 @@ Code: `src/lib/server/recurring/`.
 
 <img src="screenshots/16-plan-limit.png" width="300" alt="Limit detail">
 
-"Límites" caps a category's monthly spending, in pesos or dollars (one limit per category). Spending in the other currency converts at the plan rate. Payments linked to an active fixed payment do not count toward limits. Each row shows the spent amount, a bar and the percent spent, colored by pace. The detail edits the amount, suggests "Usar promedio" (the average of the last 3 full months) and deletes the limit.
+"Límites" caps a category's monthly spending, in pesos or dollars (one limit per category). Spending in the other currency converts at the plan rate. Payments linked to an active fixed payment do not count toward limits. Each row shows the spent amount, a bar and the percent spent, colored by pace. Every limit or plan percent (here, in the detail and in Avisos) is the whole percent rounded down (`wholePercent` in `src/lib/plan.ts`), so 99.6 % reads 99 %. The detail edits the amount, suggests "Usar promedio" (the average of the last 3 full months) and deletes the limit.
 
 ### Savings and setup
 
@@ -163,7 +163,7 @@ Code: `src/lib/server/recurring/`.
 </p>
 
 - **Ahorro** (`/plan/savings`): "Monto" (whole pesos) or "% del ingreso".
-- **Crear plan** (`/plan/setup?step=N`): a 5-step wizard. Ingresos, Pagos fijos, Ahorro (this step creates the plan), Límites ("Usar sugeridos" fills averages for every category without a limit) and Resumen, where "Usar este plan todos los meses" decides whether the plan repeats or covers only this month.
+- **Crear plan** (`/plan/setup?step=N`): a 5-step wizard. Ingresos, Pagos fijos, Ahorro (this step creates the plan), Límites ("Usar sugeridos" fills averages for every category without a limit) and Resumen (Ingresos fijos and every Pagos fijos of the month), where "Usar este plan todos los meses" decides whether the plan repeats or covers only this month.
 - "Eliminar plan" deletes the plan and its limits, never the fixed rules.
 
 ## Reportes
@@ -187,7 +187,7 @@ Code: `src/lib/server/dashboard/reports.ts`, `src/lib/server/categories/spending
 - The plan, when Disponible is below zero (or savings plus fixed payments exceed income), or when spending runs faster than the month.
 - Each limit that is over or going fast.
 
-Over comes before fast. Each row opens the plan or the limit. Fixed payments never alert. With nothing to show: "Todo en orden". Code: `src/lib/server/plan/alerts.ts`.
+Each row shows the percent of the cap (rounded down, as on Plan). Over comes before fast. Each row opens the plan or the limit. Fixed payments never alert. With nothing to show: "Todo en orden". Code: `src/lib/server/plan/alerts.ts`.
 
 ## Imports
 

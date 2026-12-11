@@ -82,7 +82,7 @@
 				<Tile eyebrow={es.plan.income}>
 					<Amount size="tile" as="p" cents={s.income} currency={PLAN_CURRENCY} tone="income" />
 				</Tile>
-				<Tile eyebrow={es.plan.bills}>
+				<Tile eyebrow={es.plan.pendingBills}>
 					<Amount
 						size="tile"
 						as="p"

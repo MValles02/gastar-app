@@ -121,7 +121,7 @@ test('10 % savings follows an income change, Otro validates and saves both', asy
 	baseURL
 }) => {
 	await gotoHydrated(page, '/plan');
-	await expect(kv(page, 'Ingresos')).toContainText('1.000.000');
+	await expect(kv(page, es.plan.income)).toContainText('1.000.000');
 	await expect(kv(page, 'Ahorro')).toContainText('100.000');
 	await expect(available(page)).toContainText('900.000');
 
@@ -139,7 +139,7 @@ test('10 % savings follows an income change, Otro validates and saves both', asy
 	const res = await post(page, baseURL!, `/plan/recurring/${id}?/update`, { amount: '2.000.000' });
 	expect(res.ok()).toBe(true);
 	await gotoHydrated(page, '/plan');
-	await expect(kv(page, 'Ingresos')).toContainText('2.000.000');
+	await expect(kv(page, es.plan.income)).toContainText('2.000.000');
 	await expect(kv(page, 'Ahorro')).toContainText('200.000');
 	await expect(available(page)).toContainText('1.800.000');
 

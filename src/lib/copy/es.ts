@@ -247,8 +247,12 @@ const plan = {
 	noAccounts: 'No tenés cuentas.',
 	createAccount: 'Crear cuenta',
 	available: 'Disponible',
-	income: 'Ingresos',
+	/** Planned income: the active fixed incomes, not what came in (Reportes' Ingresos). */
+	income: 'Ingresos fijos',
+	/** All active fixed payments of the month (the wizard's summary). */
 	bills: 'Pagos fijos',
+	/** The /plan tile: fixed payments not paid yet this month (Inicio's tile shows paid of total). */
+	pendingBills: 'Por pagar',
 	spent: 'Gastado',
 	/** The dollar tile: the last purchase rate. */
 	dollar: 'Dólar',
@@ -776,7 +780,8 @@ export const es = {
 		noPlan: 'Sin plan este mes',
 		balance: 'Saldo total',
 		result: 'Resultado',
-		bills: 'Pagos fijos',
+		/** Paid of total, unlike Plan's tile (what is still unpaid). */
+		bills: 'Pagos fijos pagados',
 		/** Both amounts arrive formatted: "$1.500 de $12.500". */
 		billsValue: (paid: FormattedAmount, total: FormattedAmount) => `${paid} de ${total}`,
 		spending: (monthName: string) => `Gastos de ${monthName}`,

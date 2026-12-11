@@ -31,7 +31,7 @@
 		<Group>
 			{#each data.items as n (n.id)}
 				{#snippet figure()}
-					<span class="percent" data-tone={n.tone}>{Math.round(n.figure.percent * 100)}%</span>
+					<span class="percent" data-tone={n.tone}>{n.figure.percent}%</span>
 				{/snippet}
 				<Row
 					href={n.href}
