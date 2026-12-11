@@ -314,7 +314,7 @@
 	--content-width: 560px;
 	--auth-width: 25rem;
 	--tap-target: 2.75rem;
-	/* Motion (DESIGN.md "Motion"; src/lib/motion.ts mirrors the values for Svelte transitions). */
+	/* Motion tokens (easing curves and durations); src/lib/motion.ts mirrors the values for Svelte transitions. */
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 	--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 	--dur-fast: 120ms;

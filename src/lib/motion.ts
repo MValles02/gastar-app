@@ -1,5 +1,5 @@
 /**
- * Svelte transitions on the motion tokens in app.css (DESIGN.md "Motion"): the same durations and
+ * Svelte transitions on the motion tokens in app.css (`--dur-*`, `--ease-*`): the same durations and
  * curves, for elements that enter with `in:` or move with `animate:`. Under reduced motion nothing
  * moves; appearing elements keep a short opacity fade.
  */
