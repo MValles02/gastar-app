@@ -26,6 +26,7 @@
 		if (!code) return undefined;
 		if (code === 'account_not_linked') return es.auth.google.notLinked;
 		if (code === 'access_denied') return es.auth.google.denied;
+		if (code === 'signup_disabled') return es.auth.signup.closed;
 		return es.auth.google.failed;
 	});
 </script>

@@ -1,0 +1,249 @@
+# Features
+
+What Gastar does today, screen by screen, in the order a user meets them. The UI is in Spanish (es-AR); screen and button names below are quoted as they appear. Screenshots are the light theme at 390 px wide, with the local demo data (`pnpm db:seed`).
+
+Where a rule lives in code, the file is named so it can be checked. When this page and the code disagree, the code wins: fix this page.
+
+- [Signing in](#signing-in)
+- [Layout and navigation](#layout-and-navigation)
+- [Inicio](#inicio)
+- [Movimientos](#movimientos)
+- [Cuentas](#cuentas)
+- [Categorías](#categorías)
+- [Plan](#plan)
+- [Reportes](#reportes)
+- [Avisos](#avisos)
+- [Imports](#imports)
+- [Perfil](#perfil)
+- [Formatting](#formatting)
+
+## Signing in
+
+<p>
+<img src="screenshots/01-login.png" width="240" alt="Ingresar">
+<img src="screenshots/02-signup.png" width="240" alt="Crear cuenta">
+<img src="screenshots/03-forgot-password.png" width="240" alt="Recuperar contraseña">
+</p>
+
+- **Ingresar** (`/login`) and **Crear cuenta** (`/signup`) are tabs of one entry screen.
+- **Sign-up is closed unless the server has `SIGNUP_OPEN=1`** (`signupOpen` in `src/lib/server/auth.ts`). Closed, Crear cuenta shows only "Por ahora no estamos abriendo cuentas nuevas. Si ya tenés una, ingresá.", the sign-up endpoints refuse, and a Google sign-in for an email with no account returns to Ingresar with that same message. Existing users still sign in with a password or Google; new users are created with `pnpm user:create` ([deployment.md](deployment.md#creating-users)). Open (as in local development and the screenshot), sign-up asks for a name, email and a password of at least 8 characters, and Google sign-in can create the account.
+- **Email verification** is required before a password sign-in. After an open sign-up the screen asks the user to check their email and offers a rate-limited resend. The link lasts 24 hours; an expired one (`/verify-email`) offers a new link.
+- **Password reset** (`/forgot-password`, `/reset-password`) is by emailed link, valid for 1 hour. The confirmation never says whether the address has an account.
+- **Google sign-in** ("Continuar con Google") shows only when the server has `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Only a Google-verified email is accepted. It joins an existing account of the same email only when that account is verified too. Only the name and email are kept.
+- Emails go through Resend; in local development they land in an in-memory outbox (see [deployment.md](deployment.md#local-development)).
+- Auth endpoints are rate limited (`src/lib/server/constants.ts`, `RATE_LIMITS`). Code: `src/lib/server/auth.ts`, `src/lib/server/auth-forms.ts`.
+
+## Layout and navigation
+
+- A floating bottom bar with **Inicio**, **Movimientos**, **Plan**, **Reportes** and a round **+** that opens a new movement.
+- Every app screen has a top bar. Tab screens show their title and a bell to [Avisos](#avisos) (with a dot or count when there are alerts); other screens have a back button to their parent.
+- New and detail screens (a movement, an account, a limit…) open as **drawers** over their parent screen. Loading a drawer URL directly opens the parent with the drawer on top. Drawers need JavaScript.
+- In the installed PWA, a swipe from the left edge does what the screen's back or close control does.
+- Detail drawers are also the editors: each field saves on its own, with a "Deshacer" toast.
+
+## Inicio
+
+<img src="screenshots/04-home.png" width="300" alt="Inicio">
+
+`/`. Greets the user, then works on one currency at a time (**Pesos | Dólares** tabs, kept in the `currency` cookie):
+
+- **Disponible**: the plan's available amount for the month, always in pesos, with a day-by-day chart of variable spending against an even pace. Without a plan: "Sin plan este mes".
+- **Saldo total**: the sum of every account in the currency, archived ones included. Links to [Cuentas](#cuentas).
+- **Resultado**: this month's income minus outcomes in the currency; transfers do not count.
+- **Pagos fijos**: "$paid de $total" for this month's active fixed payments in the currency, with a ring. Hidden when there are none.
+- **Gastos de {mes}**: the top 3 categories by net spending (outcomes minus incomes in that category), with a link to Reportes. Hidden when there is no spending.
+- **Últimos movimientos**: the latest 6 movements in the currency, with "Ver todos".
+- A capsule "N movimientos pendientes" links to [Pendientes](#imports) when there are import items to review.
+
+Code: `src/lib/server/dashboard/home.ts`.
+
+## Movimientos
+
+<p>
+<img src="screenshots/06-movements.png" width="240" alt="Movimientos">
+<img src="screenshots/07-movement-filters.png" width="240" alt="Filtros">
+</p>
+
+`/movements`. A search box (description) and a **Filtros** drawer: currency (Ambas, Pesos, Dólares), type (Todos, Gastos, Ingresos, Transf.), a date range (default "Este mes"), accounts and categories. The button shows how many filters are on; the drawer's button counts the matching movements ("Ver N movimientos"). An account filter fixes the currency to that account's.
+
+The list is grouped by day; each day heading shows that day's income minus outcomes per currency (transfers excluded), over every movement the filters match. 50 rows per page.
+
+### New movement
+
+<img src="screenshots/05-new-movement.png" width="300" alt="Nuevo movimiento">
+
+The **+** opens "Nuevo movimiento" over the current screen; saving returns there with a toast.
+
+- Type: **Gasto**, **Ingreso** or **Transf.**
+- Amount, description, category (not for transfers), account (for a transfer, "Desde" and "Hacia"), date (default today).
+- Categories and accounts can be created from inside the pickers.
+- **Repetir todos los meses** (income and outcome only): also creates a monthly fixed payment or income with the same values, due on the movement's day, already paid for this month.
+- A new income or outcome links itself to a matching fixed payment (see [Plan](#plan)).
+
+### Movement detail and transfers
+
+<img src="screenshots/08-transfer.png" width="300" alt="Transfer detail">
+
+Tapping a row opens its detail drawer: every field is editable in place, plus **Eliminar** (with confirmation, permanent). Income and outcome details also show the fixed payment they are linked to, which can be changed or removed.
+
+A transfer between accounts of **different currencies** asks for the rate ("Cotización", always US$1 = $X, whole pesos). The amount in the destination ("En destino") is computed, not typed:
+
+- USD → ARS: `amount × rate`, rounded half up to whole pesos.
+- ARS → USD: `amount ÷ rate`, rounded half up to cents.
+
+A same-currency transfer has no rate. Transfers never count as income or spending and have no category. Code: `src/lib/money.ts` (`convertAmount`), `src/lib/server/movements/`.
+
+## Cuentas
+
+<p>
+<img src="screenshots/09-accounts.png" width="240" alt="Cuentas">
+<img src="screenshots/10-account-detail.png" width="240" alt="Account detail">
+</p>
+
+`/accounts`, reached from Perfil. Accounts are grouped under Pesos and Dólares, each group with the total of its active accounts. Search and a Filtros drawer (currency, "Mostrar archivadas"). The list ends with a "+ Nueva cuenta" row.
+
+An account has a name, currency, initial balance, icon and color. The balance is always computed: initial balance + incomes − outcomes − transfers out + transfers in. The currency is set at creation and never changes.
+
+The detail drawer edits name, icon and color and initial balance, links to the account's movements, and offers **Archivar** / **Desarchivar**. **Eliminar** is offered only when no movement uses the account; otherwise archive it. Archived accounts cannot be picked for new movements but keep their history and still count in Saldo total.
+
+## Categorías
+
+<p>
+<img src="screenshots/11-categories.png" width="240" alt="Categorías">
+<img src="screenshots/12-category-detail.png" width="240" alt="Category detail">
+</p>
+
+`/categories`, reached from Perfil. Search and a Filtros drawer ("Mostrar archivadas", and kind Todas, Gastos or Ingresos). The list ends with a "+ Nueva categoría" row.
+
+A category has a unique name (case-insensitive), icon, color and an optional kind (Gasto or Ingreso; the category picker lists the movement's own kind first, then categories with no kind). Categories are shared by both currencies.
+
+**Archive vs delete**: a category used by any movement can only be archived ("Deja de aparecer al registrar movimientos"); it can be unarchived later. An unused category can be deleted for good. Accounts follow the same rule. Code: `src/lib/server/lifecycle.ts`.
+
+## Plan
+
+<img src="screenshots/13-plan.png" width="300" alt="Plan">
+
+`/plan`. One monthly plan per user, always in pesos. It is the only place the app converts dollars to pesos, at the **plan rate**: the rate of the latest ARS↔USD transfer. Without one, dollar items stay out of the totals and a note says so.
+
+Tiles:
+
+- **Disponible** = Ingresos − Ahorro − Gastado − Pagos fijos still unpaid this month.
+- **Ingresos**: active fixed incomes.
+- **Pagos fijos**: active fixed payments not paid yet this month.
+- **Ahorro**: a fixed amount or a percent of Ingresos; opens the savings drawer.
+- **Gastado**: all of this month's outcomes, both currencies, archived accounts included. Within a category, incomes not linked to a fixed income (a friend paying back) offset spending, never below zero.
+- **Dólar**: the plan rate, or "Sin cotización".
+
+Code: `src/lib/server/plan/summary.ts` (`planSummary`), `src/lib/server/plan/month-plan.ts`.
+
+### Fixed incomes and payments
+
+<img src="screenshots/17-plan-recurring.png" width="300" alt="Fixed payment detail">
+
+"Ingresos fijos" and "Pagos fijos" are monthly rules: description, amount (in the account's currency), day of the month (1–31, clamped to the month's last day), account and category. Each row shows "Pagado · día N" / "Cobrado · día N" once a movement linked to it exists this month, else its day and account.
+
+- A new income or outcome links itself to an active rule of the same type and currency when the descriptions match (ignoring case and accents) and the rule has no movement that month yet. A rule has at most one linked movement per month. The link can also be set by hand on the movement or in an import review.
+- When a linked **payment** differs from the rule's amount, the rule takes the new amount and shows the previous one ("Antes $X"). Incomes never change their amount this way.
+- A rule is inactive when it, its account or its category is archived; it is listed under "Inactivos" with the reason and does not count in the plan. A rule created from a purchase in cuotas ends by itself after its last cuota.
+- The detail drawer edits every field in place and offers **Desactivar**/**Activar** and **Eliminar** (registered movements stay).
+
+Code: `src/lib/server/recurring/`.
+
+### Limits
+
+<img src="screenshots/16-plan-limit.png" width="300" alt="Limit detail">
+
+"Límites" caps a category's monthly spending, in pesos or dollars (one limit per category). Spending in the other currency converts at the plan rate. Payments linked to an active fixed payment do not count toward limits. Each row shows the spent amount, a bar and the percent spent, colored by pace. The detail edits the amount, suggests "Usar promedio" (the average of the last 3 full months) and deletes the limit.
+
+### Savings and setup
+
+<p>
+<img src="screenshots/15-plan-savings.png" width="240" alt="Ahorro">
+<img src="screenshots/14-plan-setup.png" width="240" alt="Plan setup">
+</p>
+
+- **Ahorro** (`/plan/savings`): "Monto" (whole pesos) or "% del ingreso".
+- **Crear plan** (`/plan/setup?step=N`): a 5-step wizard. Ingresos, Pagos fijos, Ahorro (this step creates the plan), Límites ("Usar sugeridos" fills averages for every category without a limit) and Resumen, where "Usar este plan todos los meses" decides whether the plan repeats or covers only this month.
+- "Eliminar plan" deletes the plan and its limits, never the fixed rules.
+
+## Reportes
+
+<img src="screenshots/18-reports.png" width="300" alt="Reportes">
+
+`/reports`. One currency at a time (same tabs as Inicio) and one month (`?month=YYYY-MM`, arrows or a tap on a bar; never a future month):
+
+- **Resultado**, **Ingresos** and **Gastos** of the month (transfers excluded, archived accounts included).
+- **Últimos 6 meses**: income and outcome bars ending at the selected month.
+- **Por categoría**: every category with positive net spending, with its share (percentages always add up to 100) and amount, each linking to the category.
+
+Code: `src/lib/server/dashboard/reports.ts`, `src/lib/server/categories/spending.ts`.
+
+## Avisos
+
+<img src="screenshots/19-notifications.png" width="300" alt="Avisos">
+
+`/notifications`, from the bell. Alerts are computed from the plan when a page loads; nothing is stored, so there is no read state. Only with a plan for this month:
+
+- The plan, when Disponible is below zero (or savings plus fixed payments exceed income), or when spending runs faster than the month.
+- Each limit that is over or going fast.
+
+Over comes before fast. Each row opens the plan or the limit. Fixed payments never alert. With nothing to show: "Todo en orden". Code: `src/lib/server/plan/alerts.ts`.
+
+## Imports
+
+Imported transactions never touch balances until approved. They wait as **items** in one inbox, whatever their source.
+
+### Pendientes
+
+<p>
+<img src="screenshots/20-imports.png" width="240" alt="Pendientes">
+<img src="screenshots/21-import-review.png" width="240" alt="Import review">
+</p>
+
+`/imports`, opened from the Inicio capsule. Items are grouped by day. A row with a suggestion has a quick approve (with Deshacer); "Aprobar N sugeridos" approves them all. Tapping a row opens **Revisar movimiento**: type, description, category or counter account, an optional fixed payment to link, "Recordar para {comercio}", **Aprobar**, and a trash button to discard the item for good.
+
+- **Rules**: approving with "Recordar" on remembers the choice for that merchant (or counterparty, or kind of item). Later items that match are pre-filled and marked as suggested.
+- **Automatic approval**: after every sync or statement upload, items a rule recognizes are approved with the rule's values. "N aprobados solos" opens `/imports/auto`, the items approved automatically in the last 30 days, each with **Deshacer**. An undone item is never auto-approved again.
+- Undoing an approval deletes the created movement and returns the item to pending, unless the movement was edited or deleted meanwhile.
+- With a Mercado Pago or Gmail link, a **Sincronizar** button runs a sync now and a status line shows the last one.
+
+Code: `src/lib/server/imports/` (`approve.ts`, `rules.ts`, `automatic.ts`).
+
+### Sources
+
+<p>
+<img src="screenshots/22-vinculaciones.png" width="240" alt="Vinculaciones">
+<img src="screenshots/23-galicia.png" width="240" alt="Banco Galicia">
+</p>
+
+Sources are set up from Perfil → **Vinculaciones** (`/profile/vinculaciones`). It also holds **Importar desde**, the earliest date automatic imports reach (at most 12 months back).
+
+- **Mercado Pago** (only when `MP_CLIENT_ID`, `MP_CLIENT_SECRET` and `MP_TOKEN_KEY` are set; otherwise hidden and its routes 404). The user links their own account by OAuth and picks the pesos account it lands on. Payments sync every hour by default (net of fees; refunds become separate items). Withdrawals, transfers out and daily yields come from the Mercado Pago release report, requested once a day. Tokens are stored encrypted. Code: `src/lib/server/imports/mercado-pago/`.
+- **Gmail card alerts** (only when `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_TOKEN_KEY` are set). Read-only Gmail access, a separate Google client from sign-in. Every 15 minutes by default it reads Visa purchase alerts and Banco Galicia Mastercard alerts, accepting only mails Gmail authenticated for the sender (DKIM and DMARC). Only the parsed fields are stored, never the mail. Alerts of a new card wait until the user sets the card up (`/profile/gmail/cards/[card]`: credit or debit, and its accounts). A purchase in cuotas books the first cuota and creates a fixed payment for the rest. Code: `src/lib/server/imports/gmail/`, `src/lib/server/imports/card-alerts.ts`.
+- **Banco Galicia statements** (always on). `/profile/galicia` picks the pesos account (and optionally the dollar one), then **Subir resumen** uploads a Visa or Mastercard statement PDF (up to 5 MB and 20 pages). The PDF is parsed in memory and never stored. It must reconcile to the cent with its total, or nothing is imported. Each purchase becomes an item (cuotas dated at the closing date), and taxes and perceptions net into one "Impuestos y percepciones" item per currency. Uploading the same statement again never duplicates items. Statement lines and the Gmail alert of the same purchase are matched into one item (`src/lib/server/imports/galicia/matching.ts`). Code: `src/lib/server/imports/galicia/`.
+
+Mercado Pago and Gmail are off locally without those env vars, so they have no screenshot.
+
+## Perfil
+
+<p>
+<img src="screenshots/24-profile.png" width="240" alt="Perfil">
+<img src="screenshots/25-profile-password.png" width="240" alt="Contraseña">
+<img src="screenshots/26-profile-delete.png" width="240" alt="Darme de baja">
+</p>
+
+`/profile`, from the avatar on Inicio:
+
+- **Datos**: Cuentas and Categorías (with their active counts) and Vinculaciones.
+- **Cuenta**: **Nombre** (edited in place) and **Contraseña** (current and new; changing it signs out every other session). A Google-only user sees "Crear contraseña", allowed within 5 minutes of signing in; later it asks to confirm with Google first.
+- **Apariencia**: Claro, Oscuro or Sistema.
+- **Cerrar sesión**.
+- **Darme de baja**: asks for the password (or a fresh Google sign-in) and deletes the user and all their data in one transaction, immediately and for good. Code: `src/lib/server/delete-user.ts`.
+
+## Formatting
+
+- Locale `es-AR`; time zone `America/Argentina/Buenos_Aires` for "today", month boundaries and default dates (`src/lib/locale.ts`, `src/lib/shared/runtime.js`).
+- Currencies: pesos `$1.234.568` (never decimals), dollars `US$1.234,56`. Amounts are never summed across currencies, except in the Plan.
+- Amount colors: green income, red outcome, blue transfer; no minus sign.
+- Typed amounts: whole pesos, dollars with up to 2 decimals (comma as separator). Imported amounts keep their cents and display rounded.
+- Dates show as "Hoy", "Ayer" or a short day ("dom 11 oct", with the year when it is not the current one; `shortDay` in `src/lib/locale.ts`). Date inputs are a custom Spanish calendar; weeks start on Monday.

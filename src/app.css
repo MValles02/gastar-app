@@ -37,8 +37,6 @@
 	--color-secondary-foreground: var(--secondary-foreground);
 	--color-muted: var(--muted);
 	--color-muted-foreground: var(--muted-foreground);
-	--color-accent: var(--accent);
-	--color-accent-foreground: var(--accent-foreground);
 	--color-destructive: var(--destructive);
 	--color-destructive-foreground: var(--destructive-foreground);
 	--color-warning: var(--warning);
@@ -58,10 +56,7 @@
 	--text-base: var(--font-size-base);
 	--text-lg: var(--font-size-lg);
 
-	/* Raw tokens from :root as Tailwind keys (size-control, px-gutter, gap-group, text-tone-income). */
-	--color-tone-income: var(--tone-income);
-	--color-tone-expense: var(--tone-expense);
-	--color-tone-neutral: var(--tone-neutral);
+	/* Raw tokens from :root as Tailwind keys (size-control, px-gutter, gap-group). */
 	--spacing-glyph-chip: var(--size-glyph-chip);
 	--spacing-lead: var(--size-lead);
 	--spacing-hero: var(--size-hero);
@@ -305,8 +300,6 @@
 	--secondary: var(--muted);
 	--secondary-foreground: var(--text);
 	--muted-foreground: var(--text-muted);
-	--accent: var(--muted);
-	--accent-foreground: var(--text);
 	--destructive: var(--negative);
 	--destructive-foreground: light-dark(oklch(0.9818 0.009 34.3), oklch(0.2161 0.0061 56.04));
 	--input: var(--border-strong);
@@ -321,7 +314,7 @@
 	--content-width: 560px;
 	--auth-width: 25rem;
 	--tap-target: 2.75rem;
-	/* Motion (DESIGN.md "Motion"; src/lib/motion.ts mirrors the values for Svelte transitions). */
+	/* Motion tokens (easing curves and durations); src/lib/motion.ts mirrors the values for Svelte transitions. */
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 	--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 	--dur-fast: 120ms;

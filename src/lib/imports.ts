@@ -86,4 +86,3 @@ export const cardNetworkName = (network: string) =>
 	isCardNetwork(network) ? CARD_NETWORK[network].name : network;
 
 export const CARD_TYPES = ['credit', 'debit'] as const;
-export type CardType = (typeof CARD_TYPES)[number];
