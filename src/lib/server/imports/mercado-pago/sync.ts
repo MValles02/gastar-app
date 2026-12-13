@@ -197,7 +197,7 @@ async function execute(l: Lease, { from, report }: { from?: Date; report: boolea
 	await release(l, ok, code, end, from, autoApproved);
 }
 
-export type MpSyncOptions = {
+type MpSyncOptions = {
 	/** Also pull the release report; a function decides from the account's report cursor. */
 	report: boolean | ((syncedUntil: Date | null) => boolean);
 	/** "Traer movimientos desde": both windows start here; a report run still advances synced_until. */

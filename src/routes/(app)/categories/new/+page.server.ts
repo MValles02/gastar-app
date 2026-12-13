@@ -12,12 +12,10 @@ export const actions: Actions = {
 		const parsed = parseCategoryForm(await request.formData());
 		if (!parsed.ok) return formFail(400, { values: parsed.values, errors: parsed.errors });
 
-		const rows = await writeIfNameFree(userId, parsed.data.name, () =>
-			createCategory(userId, parsed.data)
-		);
+		const rows = await writeIfNameFree(() => createCategory(userId, parsed.data));
 		if (!rows)
 			return formFail(400, {
-				values: parsed.data,
+				values: parsed.values,
 				errors: { name: es.categories.errors.duplicateName }
 			});
 		redirect(303, `/categories/${rows[0].id}`);

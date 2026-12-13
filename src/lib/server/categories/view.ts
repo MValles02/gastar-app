@@ -17,7 +17,7 @@ const KIND_GROUPS = [
 ];
 
 /** Categories grouped by kind, each group sorted by the biggest month amount in `sortBy`. */
-export function categoryGroups<C extends { id: string; name: string; kind: CategoryKind | null }>(
+function categoryGroups<C extends { id: string; name: string; kind: CategoryKind | null }>(
 	categories: C[],
 	totals: { categoryId: string | null; currency: Currency; outcome: number; income: number }[],
 	sortBy: Currency

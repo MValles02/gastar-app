@@ -297,9 +297,7 @@ const monthlyAverage = (total: number) =>
 	Math.floor((total + 50 * HISTORY_MONTHS) / (100 * HISTORY_MONTHS)) * 100;
 
 /** Suggested limit per category and currency: monthly average of spending outside active rules over the last full months (reimbursements are netted over the whole range, not per month). */
-export async function limitSuggestions(
-	userId: string
-): Promise<Map<string, Record<Currency, number>>> {
+async function limitSuggestions(userId: string): Promise<Map<string, Record<Currency, number>>> {
 	const range = lastFullMonths(currentMonth(new Date()));
 	const [rules, rows, reimbRows] = await Promise.all([
 		listRecurring(userId),

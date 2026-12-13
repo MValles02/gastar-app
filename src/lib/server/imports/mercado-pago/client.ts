@@ -21,7 +21,7 @@ export type Auth = { token: string };
 export type Row = Record<string, string>;
 
 /** A sync failure; `message` is the code too. `detail` and `path` (MP's HTTP errors) are for the logs only. */
-export class MpError extends Error {
+class MpError extends Error {
 	readonly code: MpSyncError;
 	readonly detail?: string;
 	readonly path?: string;

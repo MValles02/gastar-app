@@ -20,7 +20,7 @@ export type MovementFilterQuery = {
 	currency: Currency | '';
 };
 
-export function parseMovementFilters(sp: URLSearchParams) {
+function parseMovementFilters(sp: URLSearchParams) {
 	const get = (k: string) => sp.get(k) ?? '';
 	const day = (k: string) => (validDay(get(k)) ? get(k) : '');
 	const uuids = (k: string) => [...new Set(sp.getAll(k).filter(isUuid))];
@@ -61,7 +61,7 @@ export function parseMovementFilters(sp: URLSearchParams) {
  * the explicit way to see every date. Shared by the list and the drawer's count so both agree.
  * `explicitDefault`: the URL spells out the default range, which is not an active filter.
  */
-export function applyDefaultRange(
+function applyDefaultRange(
 	query: MovementFilterQuery,
 	sp: URLSearchParams,
 	today = localDay(new Date())

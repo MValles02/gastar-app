@@ -1,3 +1,4 @@
+import { es } from '#lib/copy/es.ts';
 import {
 	CARD_NETWORK,
 	CARD_NETWORKS,
@@ -113,15 +114,21 @@ const SOURCES = {
 		timed: true,
 		merchantName: (m) => m?.trim() ?? '',
 		kinds: {
-			[KIND.payment]: { title: { credit: 'Transferencia recibida', debit: 'Pago' } },
+			[KIND.payment]: {
+				title: { credit: es.imports.kindTitles.received, debit: es.imports.kindTitles.payment }
+			},
 			// A refund reverses its payment: learning from it would overwrite the payment's rule.
-			[KIND.refund]: { title: 'Devolución', titleWithWho: true, learns: 'never' },
+			[KIND.refund]: { title: es.imports.kindTitles.refund, titleWithWho: true, learns: 'never' },
 			// A net-negative yield day must not share (and overwrite) the rule learned from the usual positive ones.
-			[KIND.yield]: { title: 'Rendimientos', kindKey: 'credit' },
+			[KIND.yield]: { title: es.imports.kindTitles.yield, kindKey: 'credit' },
 			// Payouts vary too much for one rule over the whole kind to be worth remembering.
-			[KIND.payout]: { title: 'Transferencia o retiro', kindKey: 'lookup', transfer: true },
-			[KIND.merchantPayout]: { title: 'Pago en comercio', kindKey: 'lookup' },
-			[KIND.accountFund]: { title: 'Ingreso de dinero', kindKey: 'always', transfer: true },
+			[KIND.payout]: { title: es.imports.kindTitles.payout, kindKey: 'lookup', transfer: true },
+			[KIND.merchantPayout]: { title: es.imports.kindTitles.merchantPayout, kindKey: 'lookup' },
+			[KIND.accountFund]: {
+				title: es.imports.kindTitles.accountFund,
+				kindKey: 'always',
+				transfer: true
+			},
 			[KIND.other]: { review: true }
 		}
 	}

@@ -9,17 +9,17 @@ import { es } from '#lib/copy/es.ts';
 import { CURRENCY_NAME, type Currency } from '#lib/money.ts';
 import { CARD_NETWORK, isCardNetwork } from '#lib/imports.ts';
 
-export type CardInput = {
+type CardInput = {
 	network: string;
 	last4: string;
 	type: string;
 	arsAccountId: string;
 	usdAccountId: string;
 };
-export type CardErrors = Partial<Record<'type' | 'arsAccountId' | 'usdAccountId', string>>;
+type CardErrors = Partial<Record<'type' | 'arsAccountId' | 'usdAccountId', string>>;
 
 /** A card's URL segment: `visa-0515`, `mastercard-3374`. */
-export const cardSlug = (network: string, last4: string) => `${network}-${last4}`;
+const cardSlug = (network: string, last4: string) => `${network}-${last4}`;
 
 /** `visa-0515` into its network and last 4; null for anything else. */
 export function parseCardSlug(param: string) {
@@ -122,9 +122,9 @@ export async function saveCard(
 	if (!(await getCard(userId, input.network, input.last4))) return { ok: false, errors: {} };
 	const errors: CardErrors = {};
 	if (creditOnly(input.network)) {
-		if (input.type !== 'credit') errors.type = 'Esta tarjeta solo puede ser de crédito.';
+		if (input.type !== 'credit') errors.type = es.profile.gmail.cardKindErrors.creditOnly;
 	} else if (input.type !== 'credit' && input.type !== 'debit') {
-		errors.type = 'Elegí crédito o débito.';
+		errors.type = es.profile.gmail.cardKindErrors.pick;
 	}
 	const { arsAccountId, usdAccountId } = input;
 	// A credit card's accounts are the Banco Galicia ones, so the pesos account is required for both types.

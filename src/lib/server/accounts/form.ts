@@ -54,8 +54,7 @@ export function parseAccountForm(fd: FormData, mode: 'create' | 'edit'): Account
 
 	const rawBalance = values.initialBalance.trim();
 	const initialBalance = rawBalance === '' ? 0 : parseAmount(rawBalance);
-	if (initialBalance === null)
-		errors.initialBalance = `Ingresá un monto válido ${es.common.amount.example}.`;
+	if (initialBalance === null) errors.initialBalance = es.accounts.errors.initialBalance;
 	// A locked currency is not submitted in edit mode; the edit action checks it against the account.
 	else if (currency) {
 		const whole = amountFor(currency)(initialBalance);

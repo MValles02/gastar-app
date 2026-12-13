@@ -17,12 +17,12 @@ import type { StatementLine } from './statement';
 // the purchase is one item: the alert item stores the line's key in `alias_key` (or the other way round).
 
 /** An alert dated from MATCH_DAYS_BEFORE days before to MATCH_DAYS_AFTER days after a line can match it. */
-export const MATCH_DAYS_BEFORE = 3;
-export const MATCH_DAYS_AFTER = 1;
+const MATCH_DAYS_BEFORE = 3;
+const MATCH_DAYS_AFTER = 1;
 /** A pesos line matches an alert whose amount differs by at most this percentage (and a compatible merchant). */
-export const ARS_AMOUNT_TOLERANCE_PCT = 15;
+const ARS_AMOUNT_TOLERANCE_PCT = 15;
 /** The alert of a purchase in installments carries the total; it matches the cuota times N within this percentage. */
-export const INSTALLMENT_TOTAL_TOLERANCE_PCT = 1;
+const INSTALLMENT_TOTAL_TOLERANCE_PCT = 1;
 /** Uploaded statements (closing after the alert) an alert survives before "No apareció en el resumen". */
 export const UNMATCHED_AFTER_STATEMENTS = 2;
 
@@ -58,7 +58,7 @@ const commonPrefix = (a: string, b: string) => {
  * prefix of the other). Inside a tier: the nearest day, then the longest common merchant prefix, then the
  * lowest id. Only `01/N` installment lines can match.
  */
-export function pickMatch<C extends Candidate>(
+function pickMatch<C extends Candidate>(
 	subject: Side,
 	subjectIs: 'alert' | 'line',
 	currency: Currency,

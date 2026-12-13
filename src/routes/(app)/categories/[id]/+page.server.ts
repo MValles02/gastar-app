@@ -65,21 +65,17 @@ export const actions: Actions = {
 		if (!parsed.ok) return formFail(400, { values: parsed.values, errors: parsed.errors });
 
 		// Only a kind change is checked: a legacy category can still be renamed or recoloured.
-		const rows = await writeIfNameFree(
-			userId,
-			parsed.data.name,
-			() =>
-				updateCategoryChecked(userId, params.id, parsed.data, parsed.data.kind !== current.kind),
-			params.id
+		const rows = await writeIfNameFree(() =>
+			updateCategoryChecked(userId, params.id, parsed.data, parsed.data.kind !== current.kind)
 		);
 		if (!rows)
 			return formFail(400, {
-				values: parsed.data,
+				values: parsed.values,
 				errors: { name: es.categories.errors.duplicateName }
 			});
 		if (rows === 'kind-locked')
 			return formFail(400, {
-				values: parsed.data,
+				values: parsed.values,
 				errors: { kind: es.categories.errors.kindLocked }
 			});
 		if (rows.length === 0) notFound();
@@ -88,7 +84,6 @@ export const actions: Actions = {
 	...archiveActions(setCategoryArchived, guards),
 	delete: deleteUnlessReferenced(
 		{
-			isReferenced: isCategoryReferenced,
 			remove: deleteCategory,
 			message: es.categories.errors.deleteReferenced,
 			redirectTo: '/categories'

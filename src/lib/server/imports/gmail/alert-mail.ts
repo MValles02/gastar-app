@@ -106,7 +106,7 @@ export const decodeEntities = (s: string) =>
 	});
 
 /** The decoded `text/html` part of the message, or null. */
-export function htmlOf(part: Record<string, unknown>): string | null {
+function htmlOf(part: Record<string, unknown>): string | null {
 	const data = obj(part.body).data;
 	if (part.mimeType === 'text/html' && typeof data === 'string') {
 		return Buffer.from(data, 'base64url').toString('utf8');

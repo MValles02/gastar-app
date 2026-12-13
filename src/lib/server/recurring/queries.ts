@@ -13,7 +13,7 @@ import type { MovementRow } from '../movements/form';
 export const ownRule = (userId: string, id: string) =>
 	and(eq(recurringMovements.id, id), canAccessOwn(userId, recurringMovements));
 
-export type RecurringInput = {
+type RecurringInput = {
 	type: 'income' | 'outcome';
 	description: string;
 	amount: number;
