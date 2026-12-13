@@ -1,3 +1,4 @@
+import { es } from '#lib/copy/es.ts';
 import { and, desc, eq, inArray, isNotNull, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import { db } from '../db';
 import {
@@ -169,13 +170,14 @@ export function upsertLimits(
 			.select({ id: spendingPlans.id })
 			.from(spendingPlans)
 			.where(and(eq(spendingPlans.id, planId), canAccessOwn(userId, spendingPlans)));
-		if (!plan) throw new PlanRejected('Plan no encontrado.');
+		if (!plan) throw new PlanRejected(es.plan.errors.notFound);
 		const ids = limits.map((l) => l.categoryId);
 		const owned = await tx
 			.select({ id: categories.id })
 			.from(categories)
 			.where(and(inArray(categories.id, ids), canAccessOwn(userId, categories)));
-		if (owned.length !== new Set(ids).size) throw new PlanRejected('Elegí una categoría válida.');
+		if (owned.length !== new Set(ids).size)
+			throw new PlanRejected(es.common.fields.pickValidCategory);
 		for (const l of limits)
 			await tx
 				.insert(planCategoryLimits)

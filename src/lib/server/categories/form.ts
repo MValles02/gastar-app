@@ -37,7 +37,7 @@ export function parseCategoryForm(
 	if (!CATEGORY_ICONS.some((i) => i.key === values.icon)) errors.icon = es.common.fields.pickIcon;
 	// '' (or a missing field) means both.
 	const kind = CATEGORY_KINDS.find((k) => k === values.kind) ?? null;
-	if (values.kind !== '' && !kind) errors.kind = 'Elegí un tipo.';
+	if (values.kind !== '' && !kind) errors.kind = es.common.fields.pickType;
 
 	if (Object.keys(errors).length > 0) return { ok: false, values, errors };
 	return {

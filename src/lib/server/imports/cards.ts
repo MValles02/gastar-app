@@ -122,9 +122,9 @@ export async function saveCard(
 	if (!(await getCard(userId, input.network, input.last4))) return { ok: false, errors: {} };
 	const errors: CardErrors = {};
 	if (creditOnly(input.network)) {
-		if (input.type !== 'credit') errors.type = 'Esta tarjeta solo puede ser de crédito.';
+		if (input.type !== 'credit') errors.type = es.profile.gmail.cardKindErrors.creditOnly;
 	} else if (input.type !== 'credit' && input.type !== 'debit') {
-		errors.type = 'Elegí crédito o débito.';
+		errors.type = es.profile.gmail.cardKindErrors.pick;
 	}
 	const { arsAccountId, usdAccountId } = input;
 	// A credit card's accounts are the Banco Galicia ones, so the pesos account is required for both types.

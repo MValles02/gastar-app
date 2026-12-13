@@ -93,7 +93,7 @@ function parseRecurringForm(fd: FormData): RecurringFormResult {
 	const values: RecurringFormValues = readFields(fd, FIELDS);
 	const errors: Partial<RecurringFormValues> = {};
 	const type = values.type === 'income' || values.type === 'outcome' ? values.type : null;
-	if (!type) errors.type = 'Elegí si es un ingreso o un pago.';
+	if (!type) errors.type = es.lifecycle.rule.pickType;
 	const { value: description, error: descriptionError } = descriptionField(values.description);
 	if (descriptionError) errors.description = descriptionError;
 	const amount = parseAmount(values.amount);
@@ -102,7 +102,7 @@ function parseRecurringForm(fd: FormData): RecurringFormResult {
 	if (!isUuid(values.categoryId)) errors.categoryId = es.movements.errors.category;
 	const day = Number(values.dayOfMonth);
 	if (!/^\d{1,2}$/.test(values.dayOfMonth) || day < 1 || day > MAX_DAY_OF_MONTH)
-		errors.dayOfMonth = `Elegí un día entre 1 y ${MAX_DAY_OF_MONTH}.`;
+		errors.dayOfMonth = es.lifecycle.rule.pickDay(MAX_DAY_OF_MONTH);
 	if (Object.keys(errors).length > 0) return { ok: false, values, errors };
 	return {
 		ok: true,
@@ -138,7 +138,7 @@ export async function readRecurringForm(
 	// An edit may keep the rule's own account/category even if archived since.
 	const keeps = (id: string, own?: string) => id === own;
 	if (!account || refError(account, { kept: keeps(account.id, current?.accountId) }))
-		errors.accountId = 'Elegí una cuenta activa.';
+		errors.accountId = es.common.fields.pickActiveAccount;
 	else {
 		const whole = amountFor(account.currency)(parsed.data.amount);
 		if (whole) errors.amount = whole;
@@ -151,7 +151,8 @@ export async function readRecurringForm(
 			kept: keptCategory,
 			kindFor: keptCategory ? undefined : parsed.data.type
 		});
-	if (!category || categoryError === 'archived') errors.categoryId = 'Elegí una categoría activa.';
+	if (!category || categoryError === 'archived')
+		errors.categoryId = es.common.fields.pickActiveCategory;
 	else if (categoryError === 'kind' && category.kind)
 		errors.categoryId = kindMismatchMessage(category.kind);
 	if (Object.keys(errors).length > 0)

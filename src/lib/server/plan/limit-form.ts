@@ -46,7 +46,7 @@ export async function createLimit(userId: string, planId: string, fd: FormData) 
 
 	if (!currency) return reject({ currency: es.common.fields.pickCurrency });
 	if (!(await limitCandidates(userId, planId)).some((c) => c.id === categoryId))
-		return reject({ categoryId: 'Elegí una categoría.' });
+		return reject({ categoryId: es.movements.errors.category });
 	return saveLimit(
 		userId,
 		planId,
