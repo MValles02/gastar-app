@@ -1,3 +1,4 @@
+import { DAY_MS } from '#lib/shared/runtime.js';
 import { and, eq, sql } from 'drizzle-orm';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import { db } from '../../db';
@@ -10,7 +11,7 @@ import { getChosenImportFrom } from '../settings';
 import { SOURCE } from '#lib/imports.ts';
 
 import { errorDetail, freshToken, leaseFree } from '../sync-kit';
-import { DAY_MS } from '#lib/dates.ts';
+
 import { apiJson, type Auth, fail, isAuthError, mpCode, type MpSyncError, str } from './client';
 import { getAccessToken, refreshConnection } from './oauth';
 import { syncPayments } from './payments';
@@ -196,7 +197,7 @@ async function execute(l: Lease, { from, report }: { from?: Date; report: boolea
 	await release(l, ok, code, end, from, autoApproved);
 }
 
-export type MpSyncOptions = {
+type MpSyncOptions = {
 	/** Also pull the release report; a function decides from the account's report cursor. */
 	report: boolean | ((syncedUntil: Date | null) => boolean);
 	/** "Traer movimientos desde": both windows start here; a report run still advances synced_until. */

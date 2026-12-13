@@ -59,7 +59,7 @@
 		<AuthForm
 			action="?/login"
 			submitLabel={es.auth.login.submit}
-			error={form?.formError ?? (!form ? googleError : undefined)}
+			error={form?.errors?.form ?? (!form ? googleError : undefined)}
 			onupdated={() => (password = '')}
 		>
 			<Group outlineErrors>
@@ -72,11 +72,11 @@
 						autocapitalize="none"
 						required
 						autocomplete="username"
-						value={form?.email ?? ''}
-						describedby={form?.passwordError ? 'password-error' : undefined}
+						value={form?.values?.email ?? ''}
+						describedby={form?.errors?.password ? 'password-error' : undefined}
 					/>
 				</li>
-				<li class:bad={!!form?.passwordError}>
+				<li class:bad={!!form?.errors?.password}>
 					<TextField
 						id="password"
 						name="password"
@@ -85,7 +85,7 @@
 						required
 						bind:value={password}
 						autocomplete="current-password"
-						error={form?.passwordError}
+						error={form?.errors?.password}
 					/>
 				</li>
 			</Group>

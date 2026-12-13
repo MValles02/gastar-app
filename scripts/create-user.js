@@ -1,8 +1,8 @@
-import { randomUUID } from 'node:crypto';
 import readline from 'node:readline';
 import { hashPassword } from 'better-auth/crypto';
 import postgres from 'postgres';
 import { PASSWORD_MIN_LENGTH } from '../src/lib/shared/runtime.js';
+import { insertPasswordUser } from './lib/users.js';
 
 const [, , rawEmail, rawName] = process.argv;
 const email = rawEmail?.trim().toLowerCase();
@@ -51,19 +51,8 @@ try {
 		console.error(`A user with email ${email} already exists.`);
 		process.exitCode = 1;
 	} else {
-		const userId = randomUUID();
 		const passwordHash = await hashPassword(password);
-
-		await sql.begin(async (tx) => {
-			await tx`
-				insert into "user" (id, name, email, email_verified, created_at, updated_at)
-				values (${userId}, ${name}, ${email}, true, now(), now())
-			`;
-			await tx`
-				insert into "account" (id, account_id, provider_id, user_id, password, created_at, updated_at)
-				values (${randomUUID()}, ${userId}, 'credential', ${userId}, ${passwordHash}, now(), now())
-			`;
-		});
+		await sql.begin((tx) => insertPasswordUser(tx, { name, email, passwordHash }));
 
 		console.log(`User created: ${email}`);
 	}

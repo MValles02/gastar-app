@@ -1,8 +1,8 @@
-import { type ActionFailure, fail, redirect, type RequestEvent } from '@sveltejs/kit';
+import { formFail } from '#lib/form.ts';
+import { redirect, type RequestEvent } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
 import { es } from '#lib/copy/es.ts';
 import { EMAIL_RE } from '#lib/fields.ts';
-import { formFail } from '#lib/form.ts';
 import { auth } from './auth';
 import { str } from './forms';
 import { isBlocked, rateLimited, record } from './rate-limit';
@@ -12,10 +12,14 @@ import { GOOGLE_PROVIDER_ID, reauthMode } from './reauth';
 export const VERIFY_EMAIL_PATH = '/verify-email';
 
 /** The posted email, trimmed, with the message to show when it is not one. */
-export function readEmail(fd: FormData): { email: string; emailError?: string } {
+export function readEmail(fd: FormData): { email: string; error?: string } {
 	const email = str(fd, 'email').trim();
-	return EMAIL_RE.test(email) ? { email } : { email, emailError: es.common.fields.invalidEmail };
+	return EMAIL_RE.test(email) ? { email } : { email, error: es.common.fields.invalidEmail };
 }
+
+/** The failure of a form whose one field is the email (typed loosely so it unions with fuller forms). */
+export const emailFail = (email: string, error: string) =>
+	formFail<Record<string, string>>(400, { values: { email }, errors: { email: error } });
 
 export const INVALID_PASSWORD = 'INVALID_PASSWORD';
 export const EMAIL_NOT_VERIFIED = 'EMAIL_NOT_VERIFIED';
@@ -34,7 +38,7 @@ export async function ignoreApiError(call: () => Promise<unknown>): Promise<void
 }
 
 type ReauthGate =
-	| { failure: ActionFailure<{ formError?: string; reauth?: true }> }
+	| { failure: ReturnType<typeof formFail> }
 	| {
 			mode: 'password' | 'recent';
 			/** Counts a wrong password against the action's rate limit (only failures count). */
@@ -53,11 +57,11 @@ export async function reauthGate(
 ): Promise<ReauthGate> {
 	// Rate limit policy (b): count only failures.
 	if (isBlocked(limit, userId)) {
-		return { failure: formFail(429, { formError: es.common.tooManyAttempts('rato') }) };
+		return { failure: formFail(429, { errors: { form: es.common.tooManyAttempts('rato') } }) };
 	}
 	const mode = await reauthMode(userId, session);
 	if (mode === 'stale') {
-		return { failure: fail(400, { formError: staleMessage, reauth: true as const }) };
+		return { failure: formFail(400, { errors: { form: staleMessage }, reauth: true }) };
 	}
 	return { mode, recordFailure: () => record(limit, userId) };
 }
@@ -138,8 +142,8 @@ export const googleReauthAction = (returnTo: '/profile/delete' | '/profile/passw
  */
 export async function resendAction({ request, getClientAddress }: RequestEvent) {
 	const ip = getClientAddress();
-	const { email, emailError } = readEmail(await request.formData());
-	if (emailError) return fail(400, { email, emailError });
+	const { email, error } = readEmail(await request.formData());
+	if (error) return emailFail(email, error);
 
 	if (!rateLimited('resend', ip)) {
 		await ignoreApiError(() =>

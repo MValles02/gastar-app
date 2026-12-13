@@ -1,8 +1,7 @@
-import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
+import { es } from '#lib/copy/es.ts';
 import type { Currency } from '#lib/money.ts';
-import { withBalances } from '../accounts/balance';
-import { accountOriginSums, accountTransfersIn, listAccounts } from '../accounts/queries';
+import { accountsWithBalances } from '../accounts/queries';
 import { PG_FOREIGN_KEY_VIOLATION, pgConstraint, pgErrorCode } from '../db/errors';
 import { notFoundHelpers } from '../guards';
 import { getRecurring } from '../recurring/queries';
@@ -57,14 +56,12 @@ export async function detailOf(userId: string, id: string) {
  * come most used first (ties by name).
  */
 export async function drawerPickers(userId: string) {
-	const [{ accounts, categories }, rows, sums, ins, usage] = await Promise.all([
+	const [{ accounts, categories }, rows, usage] = await Promise.all([
 		movementPickers(userId),
-		listAccounts(userId),
-		accountOriginSums(userId),
-		accountTransfersIn(userId),
+		accountsWithBalances(userId),
 		categoryUsage(userId)
 	]);
-	const balances = new Map(withBalances(rows, sums, ins).map((a) => [a.id, a.balance]));
+	const balances = new Map(rows.map((a) => [a.id, a.balance]));
 	const uses = new Map(usage.map((u) => [u.categoryId, u.uses]));
 	return {
 		accounts: accounts.map((a) => ({ ...a, balance: balances.get(a.id) ?? 0 })),

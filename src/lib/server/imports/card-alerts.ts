@@ -21,6 +21,13 @@ import {
 	type SourceId
 } from '#lib/imports.ts';
 
+/** Join condition: the card row of an alert (same user, network and last 4 digits). */
+export const cardOfAlert = and(
+	eq(importCards.userId, cardAlerts.userId),
+	eq(importCards.network, cardAlerts.network),
+	eq(importCards.last4, cardAlerts.last4)
+);
+
 /**
  * Turns the waiting alerts of the user's cards into pending items of the account for the alert currency (a
  * USD alert goes to the dollar account as it is), then links each alert to its item. A debit card's items
@@ -276,14 +283,7 @@ const waitingAlerts = (userId: string, fromFloor: SQL | undefined) =>
 			usdAccountId: importCards.usdAccountId
 		})
 		.from(cardAlerts)
-		.innerJoin(
-			importCards,
-			and(
-				eq(importCards.userId, cardAlerts.userId),
-				eq(importCards.network, cardAlerts.network),
-				eq(importCards.last4, cardAlerts.last4)
-			)
-		)
+		.innerJoin(importCards, cardOfAlert)
 		.where(
 			and(
 				canAccessOwn(userId, cardAlerts),

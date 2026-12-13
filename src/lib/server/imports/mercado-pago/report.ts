@@ -1,11 +1,11 @@
+import { DAY_MS } from '#lib/shared/runtime.js';
 import type { ImportRow } from '../ingest';
 import { obj } from '../json';
 import { payoutKey, yieldKey } from '../keys';
 import { backfillStart } from '../settings';
 import { KIND } from '#lib/imports.ts';
 
-import { DAY_MS } from '#lib/dates.ts';
-import { dayStart, localDay } from '../../month';
+import { dayStart, localDay } from '#lib/dates.ts';
 import {
 	api,
 	apiJson,

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formError } from '#lib/form.ts';
 	import Row from '#lib/components/base/Row.svelte';
 	import { toast } from 'svelte-sonner';
 	import { enhance } from '$app/forms';
@@ -94,10 +95,7 @@
 						undoToast(es.imports.inbox.approved, undo);
 						await update();
 					} else if (result.type === 'failure') {
-						toast.error(
-							(result.data as { message?: string } | undefined)?.message ??
-								es.imports.errors.approveFailed
-						);
+						toast.error(formError(result.data) ?? es.imports.errors.approveFailed);
 						await update();
 					} else {
 						toast.error(es.imports.errors.approveFailed);

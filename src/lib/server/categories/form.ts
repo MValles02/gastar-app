@@ -1,8 +1,7 @@
-import { NAME_MAX_LENGTH } from '#lib/constants.ts';
 import { es } from '#lib/copy/es.ts';
 import { CATEGORY_ICONS, SWATCHES, toCategoryIconKey, toSwatchKey } from '#lib/appearance.ts';
 import { CATEGORY_KINDS, type CategoryKind } from '#lib/movement.ts';
-import { readFields, requiredText } from '../forms';
+import { readFields, nameField, type FormParse } from '../forms';
 
 export const FIELDS = ['name', 'color', 'icon', 'kind'] as const;
 
@@ -12,15 +11,7 @@ export type CategoryData = {
 	icon: string;
 	kind: CategoryKind | null;
 };
-export type CategoryFormErrors = Partial<Record<keyof CategoryData, string>>;
-export type CategoryFormResult =
-	| { ok: true; data: CategoryData }
-	| { ok: false; values: Record<string, string>; errors: CategoryFormErrors };
-
-const nameField = requiredText(NAME_MAX_LENGTH, {
-	empty: es.common.fields.enterName,
-	long: es.common.fields.tooLong('El nombre', NAME_MAX_LENGTH)
-});
+type CategoryFormErrors = Partial<Record<keyof CategoryData, string>>;
 
 export const toFormValues = (c: {
 	name: string;
@@ -34,7 +25,9 @@ export const toFormValues = (c: {
 	kind: c.kind ?? ''
 });
 
-export function parseCategoryForm(fd: FormData): CategoryFormResult {
+export function parseCategoryForm(
+	fd: FormData
+): FormParse<CategoryData, Record<string, string>, CategoryFormErrors> {
 	const values = readFields(fd, FIELDS);
 	const errors: CategoryFormErrors = {};
 
@@ -44,11 +37,12 @@ export function parseCategoryForm(fd: FormData): CategoryFormResult {
 	if (!CATEGORY_ICONS.some((i) => i.key === values.icon)) errors.icon = es.common.fields.pickIcon;
 	// '' (or a missing field) means both.
 	const kind = CATEGORY_KINDS.find((k) => k === values.kind) ?? null;
-	if (values.kind !== '' && !kind) errors.kind = 'Elegí un tipo.';
+	if (values.kind !== '' && !kind) errors.kind = es.common.fields.pickType;
 
 	if (Object.keys(errors).length > 0) return { ok: false, values, errors };
 	return {
 		ok: true,
+		values,
 		data: { name: name.value, color: values.color, icon: values.icon, kind }
 	};
 }

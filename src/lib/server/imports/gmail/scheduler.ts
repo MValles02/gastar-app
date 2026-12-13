@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../../db';
 import { gmailConnections } from '../../db/schema';
 import { runEach, START_DELAY_MS } from '../sync-kit';
-import { gmailSyncIntervalMinutes } from './env';
+import * as env from '$app/env/private';
 import { gmailOauthEnabled } from './oauth';
 import { acquireGmailSync } from './sync';
 
@@ -26,7 +26,7 @@ const runAll = () =>
  */
 export function startGmailScheduler(): void {
 	if (!gmailOauthEnabled()) return;
-	const minutes = gmailSyncIntervalMinutes();
+	const minutes = env.GMAIL_SYNC_INTERVAL_MINUTES;
 	if (minutes === null) {
 		console.error('gmail sync scheduler: invalid GMAIL_SYNC_INTERVAL_MINUTES');
 		return;

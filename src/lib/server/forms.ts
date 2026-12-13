@@ -1,5 +1,12 @@
+import { NAME_MAX_LENGTH } from '#lib/constants.ts';
 import { es } from '#lib/copy/es.ts';
+import type { FormErrors } from '#lib/form.ts';
 import { type Currency, isWholeFor } from '#lib/money.ts';
+
+/** What every form parser returns: the posted `values` (to refill the form) and the parsed `data` or the `errors`. */
+export type FormParse<D, V = Record<string, string>, E = FormErrors> = { values: V } & (
+	{ ok: true; data: D } | { ok: false; errors: E }
+);
 
 /** A posted text field; a missing or file field reads as ''. */
 export const str = (fd: FormData, key: string) => {
@@ -18,6 +25,12 @@ export const requiredText =
 		if (value.length > max) return { value, error: msgs.long };
 		return { value };
 	};
+
+/** The name of an account or category. */
+export const nameField = requiredText(NAME_MAX_LENGTH, {
+	empty: es.common.fields.enterName,
+	long: es.common.fields.tooLong('El nombre', NAME_MAX_LENGTH)
+});
 
 export const amountFor = (currency: Currency) => (cents: number) =>
 	isWholeFor(cents, currency) ? undefined : es.common.amount.arsWhole;

@@ -1,5 +1,5 @@
-import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
+import { es } from '#lib/copy/es.ts';
 import { isCurrency, type Currency } from '#lib/money.ts';
 import { PLAN_CURRENCY } from '#lib/plan.ts';
 import { parseLimitAmount } from '#lib/plan-wizard.ts';
@@ -46,7 +46,7 @@ export async function createLimit(userId: string, planId: string, fd: FormData) 
 
 	if (!currency) return reject({ currency: es.common.fields.pickCurrency });
 	if (!(await limitCandidates(userId, planId)).some((c) => c.id === categoryId))
-		return reject({ categoryId: 'Elegí una categoría.' });
+		return reject({ categoryId: es.movements.errors.category });
 	return saveLimit(
 		userId,
 		planId,

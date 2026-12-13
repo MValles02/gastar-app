@@ -1,4 +1,4 @@
-import { MIN_DAY } from '#lib/dates.ts';
+import { MIN_DAY, dayStart, localDay } from '#lib/dates.ts';
 import { DESCRIPTION_MAX_LENGTH } from '#lib/constants.ts';
 import { es } from '#lib/copy/es.ts';
 import { type CategoryKind, MOVEMENT_TYPES, type MovementType, refError } from '#lib/movement.ts';
@@ -11,8 +11,7 @@ import {
 	RATE_CURRENCY
 } from '#lib/money.ts';
 import { isUuid } from '../db/util';
-import { amountFor, readFields, requiredText } from '../forms';
-import { dayStart, localDay } from '../month';
+import { amountFor, readFields, requiredText, type FormParse } from '../forms';
 
 export type MovementData = {
 	type: MovementType;
@@ -36,9 +35,7 @@ export const FIELDS = [
 ] as const;
 type MovementField = (typeof FIELDS)[number];
 type MovementFormErrors = Partial<Record<MovementField, string>>;
-type MovementFormResult =
-	| { ok: true; values: Record<string, string>; data: MovementData }
-	| { ok: false; values: Record<string, string>; errors: MovementFormErrors };
+type MovementFormResult = FormParse<MovementData, Record<string, string>, MovementFormErrors>;
 
 export type MovementRow = MovementData & { destinationAmount: number | null };
 type MovementResolveResult =

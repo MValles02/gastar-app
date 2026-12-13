@@ -11,7 +11,7 @@
 	let { form }: { form: ActionData } = $props();
 
 	// Never read the email from the URL: it would land in access logs and history.
-	const initialEmail = $derived(form?.email ?? '');
+	const initialEmail = $derived(form?.values?.email ?? '');
 </script>
 
 <svelte:head>
@@ -29,7 +29,7 @@
 	>
 		<AuthForm action="?/request" submitLabel={es.auth.forgot.submit}>
 			<Group outlineErrors>
-				<li class:bad={!!form?.emailError}>
+				<li class:bad={!!form?.errors?.email}>
 					<Field
 						id="email"
 						name="email"
@@ -39,7 +39,7 @@
 						required
 						autocomplete="username"
 						value={initialEmail}
-						error={form?.emailError}
+						error={form?.errors?.email}
 					/>
 				</li>
 			</Group>

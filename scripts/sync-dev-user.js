@@ -1,26 +1,17 @@
 // Copies one prod user's financial data over the same-email user on dev (daily, via a Dokploy Schedule).
-// Plain JS; shares only src/lib/shared/runtime.js with the app. Never prints error messages, URLs, emails or row values.
+// Plain JS; shares only src/lib/shared/ with the app. Never prints error messages, URLs, emails or row values.
 import postgres from 'postgres';
 import { ADVISORY_LOCK_ID, LOCAL_EMAIL_DOMAIN } from '../src/lib/shared/runtime.js';
+import { scopeWhere, USER_TABLES } from '../src/lib/shared/user-data.js';
 
 const LOCK_ID = ADVISORY_LOCK_ID; // same id as migrate.js
 const STALE = '15 minutes';
 
-// Parents first. Second item: the scope column; null = scoped through spending_plans.
-const TABLES = [
-	['financial_accounts', 'owner_id'],
-	['categories', 'user_id'],
-	['recurring_movements', 'user_id'],
-	['movements', 'user_id'],
-	['spending_plans', 'user_id'],
-	['plan_category_limits', null],
-	['import_rules', 'user_id'],
-	['import_items', 'user_id'],
-	['card_statements', 'user_id'],
-	['import_cards', 'user_id'],
-	['card_alerts', 'user_id'],
-	['import_settings', 'user_id']
-];
+// Parents first. Second item: the scope column; null = scoped through its parent.
+const TABLES = USER_TABLES.filter((t) => t.synced !== false).map(({ table, scope }) => [
+	table,
+	typeof scope === 'string' ? scope : null
+]);
 // [table, fk column, target table]: every copied FK must point at the dev user's own rows.
 const FKS = [
 	['recurring_movements', 'account_id', 'financial_accounts'],
@@ -40,7 +31,6 @@ const FKS = [
 	['import_cards', 'usd_account_id', 'financial_accounts'],
 	['card_alerts', 'import_item_id', 'import_items']
 ];
-const scopeOf = (t) => TABLES.find(([n]) => n === t)[1];
 
 const q = (n) => '"' + String(n).replace(/"/g, '""') + '"';
 const fail = (name) => Object.assign(new Error(name), { name });
@@ -86,16 +76,7 @@ const columnsOf = async (sql) => {
 	return Object.fromEntries(TABLES.map(([n]) => [n, rows.filter((r) => r.table_name === n)]));
 };
 
-const scopeWhere = (t, p) => {
-	const s = scopeOf(t);
-	return s ? `${q(s)} = ${p}` : `plan_id in (select id from spending_plans where user_id = ${p})`;
-};
-const notScopeWhere = (t, p) => {
-	const s = scopeOf(t);
-	return s
-		? `${q(s)} <> ${p}`
-		: `plan_id not in (select id from spending_plans where user_id = ${p})`;
-};
+const notScopeWhere = (t, p) => `not (${scopeWhere(t, p)})`;
 
 try {
 	stage = 'guard';

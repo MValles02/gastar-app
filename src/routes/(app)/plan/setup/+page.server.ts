@@ -1,10 +1,10 @@
-import { redirect } from '@sveltejs/kit';
+import { currentMonth } from '#lib/dates.ts';
 import { formFail } from '#lib/form.ts';
+import { redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { parseStep, setupStepHref, WIZARD_STEPS, wizardStep } from '#lib/plan-wizard.ts';
 import { PLAN_SAVED_HREF } from '#lib/toast-flags.ts';
 import { listAccounts } from '#lib/server/accounts/queries.ts';
-import { currentMonth } from '#lib/server/month.ts';
 import { updatePlan, upsertLimits } from '#lib/server/plan/queries.ts';
 import { requireWizardStep, toPlan } from '#lib/server/plan/guard.ts';
 import { requireUser } from '#lib/server/guards.ts';
@@ -27,7 +27,7 @@ export const actions: Actions = {
 	savings: async ({ locals, request }) => {
 		const userId = requireUser(locals).id;
 		const r = await saveSavings(userId, await request.formData(), 'upsert');
-		if (!r.ok) return formFail(400, { formError: r.message });
+		if (!r.ok) return formFail(400, { errors: { form: r.message } });
 		redirect(303, setupStepHref(wizardStep('limits')));
 	},
 	suggested: async ({ locals }) => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formError } from '#lib/form.ts';
 	import { CURRENCY_OPTIONS, type Currency } from '#lib/money.ts';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
@@ -26,7 +27,7 @@
 		return async ({ result, update }) => {
 			if (result.type === 'failure') {
 				// update() only applies the result on the action's own route, so keep it locally.
-				error = (result.data?.currencyError as string | undefined) ?? '';
+				error = formError(result.data) ?? '';
 			} else if (result.type === 'redirect') {
 				// Switching currency is not a new screen: overwrite the entry so back skips it.
 				await replaceGoto(result.location, { refreshAll: true, reset: false });

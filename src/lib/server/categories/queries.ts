@@ -1,8 +1,7 @@
-import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
-import type { PgSelectBase, PgSelectWithout, SelectedFields } from 'drizzle-orm/pg-core';
+import { and, asc, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { categories, financialAccounts, movements } from '../db/schema';
-import { canAccessMovement, canAccessOwn, userOwned } from '../access';
+import { canAccessOwn, ownedMovements, userOwned } from '../access';
 import { PG_UNIQUE_VIOLATION, pgErrorCode } from '../db/errors';
 import { escapeLike } from '../db/util';
 import { exists, inRange, isIncomeOrOutcome, sumOfType, type Range } from '../db/sql';
@@ -40,20 +39,16 @@ export function listCategories(
 
 /** The user's movements in the outer query's category (a correlated count, for picker ordering). */
 function usageCount(userId: string) {
-	return sql`(${db
-		.select({ n: count() })
-		.from(movements)
-		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
-		.where(and(eq(movements.categoryId, categories.id), canAccessMovement(userId)))})`;
+	return sql`(${ownedMovements(userId, { n: count() }).where(
+		eq(movements.categoryId, categories.id)
+	)})`;
 }
 
 /** Includes archived categories. */
 export function hasAnyCategory(userId: string) {
-	return db
-		.select({ id: categories.id })
-		.from(categories)
-		.where(canAccessOwn(userId, categories))
-		.limit(1);
+	return exists(
+		db.select({ id: categories.id }).from(categories).where(canAccessOwn(userId, categories))
+	);
 }
 
 export function getCategory(userId: string, id: string) {
@@ -74,32 +69,8 @@ export function isCategoryReferenced(userId: string, id: string) {
 	);
 }
 
-function categoryNameTaken(userId: string, name: string, exceptId?: string) {
-	return db
-		.select({ id: categories.id })
-		.from(categories)
-		.where(
-			and(
-				canAccessOwn(userId, categories),
-				sql`lower(${categories.name}) = lower(${name})`,
-				exceptId ? ne(categories.id, exceptId) : undefined
-			)
-		)
-		.limit(1);
-}
-
-/**
- * Runs `write` unless another of the user's categories already has this name (case-insensitive).
- * The unique index still catches a concurrent write that lands between the check and `write`.
- * Returns null when the name is taken.
- */
-export async function writeIfNameFree<T>(
-	userId: string,
-	name: string,
-	write: () => Promise<T>,
-	exceptId?: string
-): Promise<T | null> {
-	if ((await categoryNameTaken(userId, name, exceptId)).length > 0) return null;
+/** Runs `write`; null when another of the user's categories has the name (the case-insensitive unique index). */
+export async function writeIfNameFree<T>(write: () => Promise<T>): Promise<T | null> {
 	try {
 		return await write();
 	} catch (e) {
@@ -108,68 +79,44 @@ export async function writeIfNameFree<T>(
 	}
 }
 
-/**
- * Income/outcome movements in the user's own categories, with the origin account joined for
- * canAccessMovement. Callers pick the fields, add extra conditions and a groupBy.
- */
-export function categorizedMovements<T extends SelectedFields>(
-	userId: string,
-	fields: T,
-	...where: (SQL | undefined)[]
-) {
-	// Typed with the generic `fields` the builder's join methods do not resolve, so the query is built
-	// over plain SelectedFields and re-typed to the caller's `fields` (so rows keep their inferred type).
-	// `where` stays excluded: a second `.where()` would replace the ownership filter, not add to it.
-	return db
-		.select(fields as SelectedFields)
-		.from(movements)
-		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
-		.innerJoin(categories, eq(movements.categoryId, categories.id))
-		.where(
-			and(canAccessMovement(userId), canAccessOwn(userId, categories), isIncomeOrOutcome, ...where)
-		) as unknown as PgSelectWithout<
-		PgSelectBase<
-			'movements',
-			T,
-			'partial',
-			{ movements: 'not-null'; financial_accounts: 'not-null'; categories: 'not-null' }
-		>,
-		false,
-		'where'
-	>;
+/** Join condition for `categories` on owned movements: income/outcome movements in the user's own categories. */
+export function categorizedFlow(userId: string) {
+	return and(
+		eq(movements.categoryId, categories.id),
+		canAccessOwn(userId, categories),
+		isIncomeOrOutcome
+	);
 }
 
 export function categoryMonthNet(userId: string, id: string, range: Range) {
-	return categorizedMovements(
-		userId,
-		{
-			currency: financialAccounts.currency,
-			outcome: sumOfType('outcome'),
-			income: sumOfType('income')
-		},
-		eq(categories.id, id),
-		inRange(range)
-	).groupBy(financialAccounts.currency);
+	return ownedMovements(userId, {
+		currency: financialAccounts.currency,
+		outcome: sumOfType('outcome'),
+		income: sumOfType('income')
+	})
+		.innerJoin(categories, categorizedFlow(userId))
+		.where(and(eq(categories.id, id), inRange(range)))
+		.groupBy(financialAccounts.currency);
 }
 
 /** Income and outcome totals per category and currency for a range, never summed across currencies. */
 export function categoryMonthTotals(userId: string, range: Range) {
-	return categorizedMovements(
-		userId,
-		{
-			categoryId: movements.categoryId,
-			currency: financialAccounts.currency,
-			outcome: sumOfType('outcome'),
-			income: sumOfType('income')
-		},
-		inRange(range)
-	).groupBy(movements.categoryId, financialAccounts.currency);
+	return ownedMovements(userId, {
+		categoryId: movements.categoryId,
+		currency: financialAccounts.currency,
+		outcome: sumOfType('outcome'),
+		income: sumOfType('income')
+	})
+		.innerJoin(categories, categorizedFlow(userId))
+		.where(inRange(range))
+		.groupBy(movements.categoryId, financialAccounts.currency);
 }
 
-export function categoryMovementTypes(userId: string, id: string) {
-	return categorizedMovements(userId, { type: movements.type }, eq(categories.id, id)).groupBy(
-		movements.type
-	);
+function categoryMovementTypes(userId: string, id: string) {
+	return ownedMovements(userId, { type: movements.type })
+		.innerJoin(categories, categorizedFlow(userId))
+		.where(eq(categories.id, id))
+		.groupBy(movements.type);
 }
 
 /** Whether a kind is allowed for the category: only when every one of its movements fits it. */

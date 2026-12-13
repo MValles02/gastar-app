@@ -1,13 +1,12 @@
-import { and, eq } from 'drizzle-orm';
 import * as env from '$app/env/private';
 import { es } from '#lib/copy/es.ts';
 import { canAccessOwn, userOwned } from '../../access';
 import { db } from '../../db';
-import { account, gmailConnections } from '../../db/schema';
-import { GOOGLE_PROVIDER_ID } from '../../reauth';
+import { gmailConnections } from '../../db/schema';
+import { GOOGLE_PROVIDER_ID, hasProvider, idTokenClaims } from '../../reauth';
 import { callbackUrl, type OAuthLink, pkce } from '../oauth-link';
 import { requestToken as postToken, TOKEN_TIMEOUT_MS, tokenStore } from '../oauth-tokens';
-import { GMAIL_ENV, gmailApiBaseUrl, gmailAuthBaseUrl } from './env';
+import { GMAIL_VARS, gmailApiBaseUrl, gmailAuthBaseUrl } from './env';
 
 const SCOPE_READONLY = 'https://www.googleapis.com/auth/gmail.readonly';
 
@@ -16,20 +15,10 @@ const LINK_PATH = '/profile/gmail';
 
 /** The feature is on only when the client id, client secret and token key are all set. */
 export function gmailOauthEnabled(): boolean {
-	return GMAIL_ENV.vars.every((name) => !!env[name]);
+	return GMAIL_VARS.every((name) => !!env[name]);
 }
 
 const redirectUri = (origin: string) => callbackUrl(LINK_PATH, origin);
-
-/** True when the user also signs in with Google (Better Auth `account` row), so the email is a safe hint. */
-async function usesGoogleSignIn(userId: string): Promise<boolean> {
-	const [row] = await db
-		.select({ id: account.id })
-		.from(account)
-		.where(and(canAccessOwn(userId, account), eq(account.providerId, GOOGLE_PROVIDER_ID)))
-		.limit(1);
-	return !!row;
-}
 
 /** New PKCE verifier and CSRF state, plus the authorization URL for them. */
 async function startAuthorization(origin: string, user: { id: string; email: string }) {
@@ -46,7 +35,8 @@ async function startAuthorization(origin: string, user: { id: string; email: str
 		code_challenge: challenge,
 		code_challenge_method: 'S256'
 	});
-	if (await usesGoogleSignIn(user.id)) params.set('login_hint', user.email);
+	// A user who also signs in with Google gets their email as a safe hint.
+	if (await hasProvider(user.id, GOOGLE_PROVIDER_ID)) params.set('login_hint', user.email);
 	return { state, verifier, url: `${gmailAuthBaseUrl()}/o/oauth2/v2/auth?${params}` };
 }
 
@@ -94,15 +84,11 @@ async function revokeToken(token: string): Promise<void> {
 
 /** Google account id (`sub`) and email from the id_token payload, or null when malformed. */
 function readIdToken(idToken: string): { sub: string; email: string } | null {
-	try {
-		// No signature check: the token comes straight from Google's token endpoint over TLS.
-		const p = JSON.parse(Buffer.from(idToken.split('.')[1] ?? '', 'base64url').toString('utf8'));
-		return typeof p.sub === 'string' && p.sub && typeof p.email === 'string' && p.email
-			? { sub: p.sub, email: p.email }
-			: null;
-	} catch {
-		return null;
-	}
+	// No signature check: the token comes straight from Google's token endpoint over TLS.
+	const p = idTokenClaims(idToken);
+	return typeof p?.sub === 'string' && p.sub && typeof p.email === 'string' && p.email
+		? { sub: p.sub, email: p.email }
+		: null;
 }
 
 /**
@@ -192,7 +178,6 @@ export const GMAIL_LINK: OAuthLink<'scope'> = {
 	cookie: 'gmail_oauth',
 	enabled: gmailOauthEnabled,
 	flashes: es.profile.gmail.flashes,
-	limitStart: true,
 	start: startAuthorization,
 	exchange: exchangeCode,
 	unlink: unlinkGmail

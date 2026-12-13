@@ -129,7 +129,7 @@
 						onchange={() => themeForm.requestSubmit()}
 					/>
 
-					<FieldError message={form?.formError} />
+					<FieldError message={form?.errors?.form} />
 
 					<noscript><Button type="submit" variant="outline">{es.ui.save}</Button></noscript>
 				</form>

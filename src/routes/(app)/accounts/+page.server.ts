@@ -1,10 +1,5 @@
 import type { PageServerLoad } from './$types';
-import {
-	accountOriginSums,
-	accountTransfersIn,
-	hasAnyAccount,
-	listAccounts
-} from '#lib/server/accounts/queries.ts';
+import { accountsWithBalances, hasAnyAccount } from '#lib/server/accounts/queries.ts';
 import { accountList } from '#lib/server/accounts/view.ts';
 import { ACCOUNT_SEARCH_MAX_LENGTH } from '#lib/server/constants.ts';
 import { requireUser } from '#lib/server/guards.ts';
@@ -18,14 +13,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	});
 	const { q, archived, currency } = filters;
 
-	const [anyAccount, all, sums, ins] = await Promise.all([
+	const [anyAccount, all] = await Promise.all([
 		hasAnyAccount(userId),
-		listAccounts(userId, { archived: true }),
-		accountOriginSums(userId),
-		accountTransfersIn(userId)
+		accountsWithBalances(userId, { archived: true })
 	]);
-
-	const { facets, groups } = accountList(all, sums, ins, filters);
+	const { facets, groups } = accountList(all, filters);
 
 	return {
 		filters: { q, archived, currency },

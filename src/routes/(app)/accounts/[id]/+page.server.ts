@@ -1,6 +1,6 @@
+import { formFail } from '#lib/form.ts';
 import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
-import { formFail } from '#lib/form.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { editedForm, parseAccountForm, toFormValues } from '#lib/server/accounts/form.ts';
 import {
@@ -47,7 +47,6 @@ export const actions: Actions = {
 	...archiveActions(setArchived, guards),
 	delete: deleteUnlessReferenced(
 		{
-			isReferenced: isAccountReferenced,
 			remove: deleteAccount,
 			message: es.accounts.errors.deleteReferenced,
 			redirectTo: '/accounts'

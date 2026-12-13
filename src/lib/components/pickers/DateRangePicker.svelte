@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { APP_TZ } from '#lib/shared/runtime.js';
 	import { endOfMonth, startOfMonth, today } from '@internationalized/date';
 	import Button from '#lib/components/base/Button.svelte';
 	import { RangeCalendar } from '#lib/components/ui/range-calendar/index.js';
 	import { thisMonth, toCalendarDate } from '#lib/dates.ts';
-	import { APP_TZ, shortDay } from '#lib/locale.ts';
+	import { shortDay } from '#lib/locale.ts';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { es } from '#lib/copy/es.ts';
 	import OptionList from './OptionList.svelte';

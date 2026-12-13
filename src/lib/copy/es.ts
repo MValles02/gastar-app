@@ -31,7 +31,12 @@ const common = {
 		pickColor: 'Elegí un color.',
 		pickIcon: 'Elegí un ícono.',
 		pickCurrency: 'Elegí una moneda.',
-		pickAccount: 'Elegí la cuenta.'
+		invalidCurrency: 'Moneda inválida.',
+		pickAccount: 'Elegí la cuenta.',
+		pickType: 'Elegí un tipo.',
+		pickActiveAccount: 'Elegí una cuenta activa.',
+		pickActiveCategory: 'Elegí una categoría activa.',
+		pickValidCategory: 'Elegí una categoría válida.'
 	},
 	amount: {
 		arsWhole: 'Los montos en pesos van sin decimales.',
@@ -191,7 +196,8 @@ const accounts = {
 	archivedNote: 'No aparece al registrar movimientos.',
 	errors: {
 		notFound: 'Cuenta no encontrada.',
-		deleteReferenced: 'Esta cuenta tiene movimientos. Podés archivarla.'
+		deleteReferenced: 'Esta cuenta tiene movimientos. Podés archivarla.',
+		initialBalance: `Ingresá un monto válido ${common.amount.example}.`
 	}
 } as const;
 
@@ -250,6 +256,7 @@ const plan = {
 		body: 'Se borran el plan y sus límites. Tus ingresos y pagos fijos se mantienen.'
 	},
 	errors: {
+		notFound: 'Plan no encontrado.',
 		limitNotFound: 'Límite no encontrado.',
 		recurringNotFound: 'Movimiento fijo no encontrado.'
 	},
@@ -339,6 +346,16 @@ const notifications = {
 } as const;
 
 const imports = {
+	/** The title of an imported movement by kind (Mercado Pago). */
+	kindTitles: {
+		received: 'Transferencia recibida',
+		payment: 'Pago',
+		refund: 'Devolución',
+		yield: 'Rendimientos',
+		payout: 'Transferencia o retiro',
+		merchantPayout: 'Pago en comercio',
+		accountFund: 'Ingreso de dinero'
+	},
 	/** Pendientes (/imports). */
 	inbox: {
 		title: 'Pendientes',
@@ -537,6 +554,10 @@ const profile = {
 		disconnectNote:
 			'Dejamos de leer tus mails. Lo que ya importaste queda como está. También podés revocar el acceso desde tu cuenta de Google.',
 		cardKind: { credit: 'Crédito', debit: 'Débito' },
+		cardKindErrors: {
+			creditOnly: 'Esta tarjeta solo puede ser de crédito.',
+			pick: 'Elegí crédito o débito.'
+		},
 		card: {
 			docTitle: (network: string, last4: string) => `Tarjeta ${network} ••${last4}`,
 			type: 'Tipo de tarjeta',
@@ -597,6 +618,8 @@ const lifecycle = {
 	/** A recurring rule: `noun` is "ingreso" or "pago". */
 	rule: {
 		noun: { income: 'ingreso', outcome: 'pago' },
+		pickType: 'Elegí si es un ingreso o un pago.',
+		pickDay: (max: number) => `Elegí un día entre 1 y ${max}.`,
 		archive: 'Desactivar',
 		unarchive: 'Activar',
 		archiveTitle: (noun: string) => `¿Desactivar este ${noun} fijo?`,

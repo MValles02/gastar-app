@@ -1,3 +1,4 @@
+import { daysInMonth, elapsedDays } from '#lib/dates.ts';
 import { convertAmount, CURRENCIES, type Currency } from '#lib/money.ts';
 import {
 	isRecurringActive,
@@ -10,7 +11,6 @@ import {
 	type RuleState
 } from '#lib/plan.ts';
 import type { MovementType } from '#lib/movement.ts';
-import { daysInMonth, elapsedDays } from '../month';
 
 export function convertTo(
 	amount: number,
@@ -99,7 +99,7 @@ export function planSpent(
 	return { total: sum(net(all)), variable: sum(variable), byCategory };
 }
 
-export type PlanInput<L extends { amount: number; spent: number; currency: Currency }> = {
+type PlanInput<L extends { amount: number; spent: number; currency: Currency }> = {
 	recurringIncome: number;
 	/** Sum of active recurring outcomes. */
 	bills: number;

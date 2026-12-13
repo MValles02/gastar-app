@@ -11,7 +11,7 @@ import { accountSummary } from '../accounts/queries';
 import { memoPerRequest } from '../request-memo';
 import { monthPlan, type MonthPlan } from './month-plan';
 
-export type AlertItem = {
+type AlertItem = {
 	id: string;
 	kind: 'plan' | 'limit';
 	/** Short display name: "Plan" or the category name. */

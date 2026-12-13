@@ -63,8 +63,6 @@
 				deleteBody: lifecycle.deleteBody
 			}}
 			actions={{
-				archive: `${path}?/archive`,
-				unarchive: `${path}?/archive`,
 				delete: withWizard(`${path}?/delete`, data.wizard)
 			}}
 			note={data.cannotRegister}

@@ -1,4 +1,5 @@
-import { APP_TZ, LOCALE, shortDay } from '#lib/locale.ts';
+import { APP_TZ } from '#lib/shared/runtime.js';
+import { LOCALE, shortDay } from '#lib/locale.ts';
 import { roundToStep, type Currency } from '#lib/money.ts';
 import { kindFits, type MovementType } from '#lib/movement.ts';
 import { type Kind, type SourceId } from '#lib/imports.ts';

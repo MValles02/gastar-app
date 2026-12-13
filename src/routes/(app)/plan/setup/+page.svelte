@@ -139,7 +139,7 @@
 				currency={PLAN_CURRENCY}
 				income={data.income}
 				initial={data.savings}
-				error={form?.formError}
+				error={form?.errors?.form}
 			/>
 			{@render bar(es.plan.setup.next)}
 		</form>

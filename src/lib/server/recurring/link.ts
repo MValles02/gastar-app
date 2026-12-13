@@ -1,13 +1,12 @@
 import { and, eq, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm';
-import { dayOfMonth } from '#lib/dates.ts';
+import { dayOfMonth, daysInMonth, localDay, monthRange } from '#lib/dates.ts';
 import { roundToStep, type Currency } from '#lib/money.ts';
 import type { MovementType } from '#lib/movement.ts';
 import type { DbExecutor } from '../db';
 import { categories, financialAccounts, movements, recurringMovements } from '../db/schema';
 import { localMonth } from '../db/sql';
-import { canAccessAccount, canAccessMovement, canAccessOwn } from '../access';
+import { canAccessAccount, canAccessOwn, ownedMovements } from '../access';
 import { activeCategory } from '../categories/queries';
-import { daysInMonth, localDay, monthRange } from '../month';
 import { ownRule, paidRecurring } from './queries';
 
 /** Descriptions match ignoring case, accents and surrounding spaces (rule vs movement). */
@@ -18,7 +17,7 @@ const normalizeDescription = (s: string) =>
  * Pure: the amount a rule takes after a new linked charge (null = unchanged). The rule follows the
  * latest linked payment; an income (a salary paid in parts) never changes it.
  */
-export function ruleAmountFor(
+function ruleAmountFor(
 	m: { type: MovementType; amount: number },
 	currency: Currency,
 	rule: { amount: number },
@@ -41,17 +40,16 @@ async function latestLinkedMonth(
 	ruleId: string,
 	exceptMovementId?: string
 ): Promise<string | null> {
-	const [{ latest }] = await tx
-		.select({ latest: sql<string | null>`max(${localMonth})` })
-		.from(movements)
-		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
-		.where(
-			and(
-				eq(movements.recurringId, ruleId),
-				exceptMovementId ? ne(movements.id, exceptMovementId) : undefined,
-				canAccessMovement(userId)
-			)
-		);
+	const [{ latest }] = await ownedMovements(
+		userId,
+		{ latest: sql<string | null>`max(${localMonth})` },
+		tx
+	).where(
+		and(
+			eq(movements.recurringId, ruleId),
+			exceptMovementId ? ne(movements.id, exceptMovementId) : undefined
+		)
+	);
 	return latest;
 }
 
@@ -71,17 +69,17 @@ export async function lockRules(tx: DbExecutor, userId: string, ids: string[]) {
  * charge's amount and no other linked movement is as recent or more recent. Otherwise leaves the rule.
  */
 export async function unlinkRevert(tx: DbExecutor, userId: string, id: string) {
-	const [m] = await tx
-		.select({
+	const [m] = await ownedMovements(
+		userId,
+		{
 			recurringId: movements.recurringId,
 			type: movements.type,
 			amount: movements.amount,
 			occurredAt: movements.occurredAt,
 			currency: financialAccounts.currency
-		})
-		.from(movements)
-		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
-		.where(and(eq(movements.id, id), canAccessMovement(userId)));
+		},
+		tx
+	).where(eq(movements.id, id));
 	if (!m?.recurringId || m.type !== 'outcome') return;
 	const [rule] = await tx
 		.select({
@@ -96,13 +94,11 @@ export async function unlinkRevert(tx: DbExecutor, userId: string, id: string) {
 	const latest = await latestLinkedMonth(tx, userId, m.recurringId, id);
 	if (latest !== null && latest >= localDay(m.occurredAt).slice(0, 7)) return;
 	// Another linked charge with the same amount still backs the rule's current amount.
-	const others = await tx
-		.select({ amount: movements.amount, currency: financialAccounts.currency })
-		.from(movements)
-		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
-		.where(
-			and(eq(movements.recurringId, m.recurringId), ne(movements.id, id), canAccessMovement(userId))
-		);
+	const others = await ownedMovements(
+		userId,
+		{ amount: movements.amount, currency: financialAccounts.currency },
+		tx
+	).where(and(eq(movements.recurringId, m.recurringId), ne(movements.id, id)));
 	if (others.some((o) => roundToStep(o.amount, o.currency) === rule.amount)) return;
 	await tx
 		.update(recurringMovements)
