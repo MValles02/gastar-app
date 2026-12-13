@@ -2,6 +2,9 @@
 import { randomUUID } from 'node:crypto';
 import { hashPassword } from 'better-auth/crypto';
 import postgres from 'postgres';
+import { fromDate, toCalendarDate, toZoned } from '@internationalized/date';
+import { deleteUserData, USER_TABLES } from '../src/lib/shared/user-data.js';
+import { replacePasswordUser } from './lib/users.js';
 import { APP_TZ } from '../src/lib/shared/runtime.js';
 import {
 	ALERTS_B_EMAIL,
@@ -135,14 +138,7 @@ const rday = (m, lo = 1, hi = 28) => {
 	return between(m === 0 ? 1 : lo, h);
 };
 // Buenos Aires local midnight of the date's Buenos Aires day (movements are date-only).
-function dayStartBA(d) {
-	const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: APP_TZ }).format(d);
-	const offset = new Intl.DateTimeFormat('en-US', { timeZone: APP_TZ, timeZoneName: 'longOffset' })
-		.formatToParts(d)
-		.find((p) => p.type === 'timeZoneName')
-		.value.slice(3);
-	return new Date(`${ymd}T00:00:00${offset}`);
-}
+const dayStartBA = (d) => toZoned(toCalendarDate(fromDate(d, APP_TZ)), APP_TZ).toDate();
 
 function add(monthsAgo, day, hour, row) {
 	let occurredAt = new Date(
@@ -300,31 +296,6 @@ const cols = [
 	'recurring_id'
 ];
 
-async function deleteAppData(tx, id) {
-	await tx`delete from movements where user_id = ${id}`;
-	await tx`delete from plan_category_limits where plan_id in (select id from spending_plans where user_id = ${id})`;
-	await tx`delete from spending_plans where user_id = ${id}`;
-	await tx`delete from recurring_movements where user_id = ${id}`;
-	await tx`delete from categories where user_id = ${id}`;
-	await tx`delete from galicia_connections where user_id = ${id}`;
-	await tx`delete from card_statements where user_id = ${id}`;
-	await tx`delete from card_alerts where user_id = ${id}`;
-	await tx`delete from import_items where user_id = ${id}`;
-	await tx`delete from import_cards where user_id = ${id}`;
-	await tx`delete from gmail_connections where user_id = ${id}`;
-	await tx`delete from import_rules where user_id = ${id}`;
-	await tx`delete from import_settings where user_id = ${id}`;
-	await tx`delete from mp_sync_state where account_id in (select id from financial_accounts where owner_id = ${id})`;
-	await tx`delete from financial_accounts where owner_id = ${id}`;
-}
-
-async function deleteUserData(tx, id) {
-	await deleteAppData(tx, id);
-	await tx`delete from session where user_id = ${id}`;
-	await tx`delete from "account" where user_id = ${id}`;
-	await tx`delete from "user" where id = ${id}`;
-}
-
 const sql = postgres(databaseUrl, { max: 1 });
 
 try {
@@ -335,18 +306,11 @@ try {
 			if (!found) throw new Error(`SEED_EXISTING_USER: no user with email "${existingEmail}"`);
 			userId = found.id;
 			for (const mv of movements) mv.user_id = userId;
-			await deleteAppData(tx, userId);
+			// Login and the Mercado Pago link stay.
+			const tables = USER_TABLES.map((t) => t.table).filter((t) => t !== 'mp_connections');
+			await deleteUserData((q, p) => tx.unsafe(q, p), userId, { tables });
 		} else {
-			const [existing] = await tx`select id from "user" where email = ${email}`;
-			if (existing) await deleteUserData(tx, existing.id);
-			await tx`
-				insert into "user" (id, name, email, email_verified, created_at, updated_at)
-				values (${userId}, 'Demo', ${email}, true, now(), now())
-			`;
-			await tx`
-				insert into "account" (id, account_id, provider_id, user_id, password, created_at, updated_at)
-				values (${randomUUID()}, ${userId}, 'credential', ${userId}, ${passwordHash}, now(), now())
-			`;
+			await replacePasswordUser(tx, { id: userId, name: 'Demo', email, passwordHash });
 		}
 		await tx`insert into financial_accounts ${tx(
 			Object.values(acc).map((a) => ({
@@ -455,19 +419,13 @@ try {
 
 		// Second user with USD data of its own, for the cross-user (foreign id) e2e tests.
 		const otherEmail = OTHER_EMAIL;
-		const [other] = await tx`select id from "user" where email = ${otherEmail}`;
-		if (other) await deleteUserData(tx, other.id);
-		const otherId = randomUUID();
+		const otherId = await replacePasswordUser(tx, {
+			name: 'Otro',
+			email: otherEmail,
+			passwordHash
+		});
 		const otherAccountId = randomUUID();
 		const otherCategoryId = randomUUID();
-		await tx`
-			insert into "user" (id, name, email, email_verified, created_at, updated_at)
-			values (${otherId}, 'Otro', ${otherEmail}, true, now(), now())
-		`;
-		await tx`
-			insert into "account" (id, account_id, provider_id, user_id, password, created_at, updated_at)
-			values (${randomUUID()}, ${otherId}, 'credential', ${otherId}, ${passwordHash}, now(), now())
-		`;
 		await tx`
 			insert into financial_accounts (id, owner_id, name, currency, initial_balance, icon, color)
 			values (${otherAccountId}, ${otherId}, 'Otra cuenta', 'USD', ${500_00}, 'dollar', 'green')
@@ -487,17 +445,11 @@ try {
 
 		// Third user owning the Mercado Pago account the E2E links through the UI (fixed id kept stable across seeds).
 		const importEmail = IMPORT_EMAIL;
-		const [importer] = await tx`select id from "user" where email = ${importEmail}`;
-		if (importer) await deleteUserData(tx, importer.id);
-		const importerId = randomUUID();
-		await tx`
-			insert into "user" (id, name, email, email_verified, created_at, updated_at)
-			values (${importerId}, 'Importa', ${importEmail}, true, now(), now())
-		`;
-		await tx`
-			insert into "account" (id, account_id, provider_id, user_id, password, created_at, updated_at)
-			values (${randomUUID()}, ${importerId}, 'credential', ${importerId}, ${passwordHash}, now(), now())
-		`;
+		const importerId = await replacePasswordUser(tx, {
+			name: 'Importa',
+			email: importEmail,
+			passwordHash
+		});
 		await tx`
 			insert into financial_accounts (id, owner_id, name, currency, initial_balance, icon, color)
 			values ('00000000-0000-4000-8000-00000000a001', ${importerId}, 'Mercado Pago', 'ARS', ${50_000_00}, 'phone', 'blue')
@@ -505,17 +457,11 @@ try {
 
 		// Fourth user for the Banco Galicia statement E2E: one pesos and one dollar account, no connection yet.
 		const galiciaEmail = GALICIA_EMAIL;
-		const [cardholder] = await tx`select id from "user" where email = ${galiciaEmail}`;
-		if (cardholder) await deleteUserData(tx, cardholder.id);
-		const cardholderId = randomUUID();
-		await tx`
-			insert into "user" (id, name, email, email_verified, created_at, updated_at)
-			values (${cardholderId}, 'Galicia', ${galiciaEmail}, true, now(), now())
-		`;
-		await tx`
-			insert into "account" (id, account_id, provider_id, user_id, password, created_at, updated_at)
-			values (${randomUUID()}, ${cardholderId}, 'credential', ${cardholderId}, ${passwordHash}, now(), now())
-		`;
+		const cardholderId = await replacePasswordUser(tx, {
+			name: 'Galicia',
+			email: galiciaEmail,
+			passwordHash
+		});
 		await tx`
 			insert into financial_accounts (id, owner_id, name, currency, initial_balance, icon, color)
 			values (${randomUUID()}, ${cardholderId}, 'Caja pesos', 'ARS', ${1_000_000_00}, 'bank', 'blue'),
@@ -543,17 +489,7 @@ try {
 				]
 			]
 		]) {
-			const [old] = await tx`select id from "user" where email = ${alertEmail}`;
-			if (old) await deleteUserData(tx, old.id);
-			const alertId = randomUUID();
-			await tx`
-				insert into "user" (id, name, email, email_verified, created_at, updated_at)
-				values (${alertId}, ${name}, ${alertEmail}, true, now(), now())
-			`;
-			await tx`
-				insert into "account" (id, account_id, provider_id, user_id, password, created_at, updated_at)
-				values (${randomUUID()}, ${alertId}, 'credential', ${alertId}, ${passwordHash}, now(), now())
-			`;
+			const alertId = await replacePasswordUser(tx, { name, email: alertEmail, passwordHash });
 			for (const [accountName, currency, icon, color] of accounts) {
 				await tx`
 					insert into financial_accounts (id, owner_id, name, currency, initial_balance, icon, color)

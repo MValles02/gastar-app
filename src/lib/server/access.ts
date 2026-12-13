@@ -48,11 +48,6 @@ export function ownedMovements<T extends SelectedFields>(
 /** For updates and deletes: `inArray(movements.id, ownedMovementIds(userId))`. */
 export const ownedMovementIds = (userId: string) => ownedMovements(userId, { id: movements.id });
 
-/** The single path for bulk operations over every movement a user owns (account deletion). */
-export function allMovementsOf(userId: string): SQL {
-	return eq(movements.userId, userId);
-}
-
 /**
  * The single ownership check for every other user-owned table (categories, recurring rules, plans,
  * Mercado Pago and Banco Galicia rows). Category limits are reached only by joining their plan.

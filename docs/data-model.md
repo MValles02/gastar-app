@@ -35,7 +35,6 @@ Every query is scoped to the signed-in user through the helpers in `src/lib/serv
 - `canAccessAccount(userId)`: accounts, by `owner_id`.
 - `ownedMovements(userId, fields)`: the base of every movement query. Its origin account join (`ownedOrigin(userId)`, used directly by queries that start from import items) requires the movement's `user_id` and the account's owner to both be the user; being the join condition, a later `.where()` cannot drop it. Updates and deletes filter on `ownedMovementIds(userId)`.
 - `ownedDestination(userId)`: the join to a transfer's destination account.
-- `allMovementsOf(userId)`: bulk operations (account deletion only).
 - `canAccessOwn(userId, table)`: every other user-owned table (categories, rules, plans, imports, connections). Plan limits are reached only through their plan.
 - `ownedBy` / `userOwned`: set the owner on insert.
 
@@ -50,7 +49,7 @@ Every query is scoped to the signed-in user through the helpers in `src/lib/serv
 7. A user has at most one spending plan per currency, and the app uses only ARS; a category has at most one limit per plan.
 8. Imported items are unique per user and external key (and alias key, for an alert and statement line of one purchase), so re-syncs and re-uploads never duplicate them. Nothing touches balances until an item is approved into a movement.
 9. Provider tokens (Mercado Pago, Gmail) are stored encrypted (`src/lib/server/imports/token-crypto.ts`) and never sent to the client.
-10. Deleting a user removes all their data in one transaction (`src/lib/server/delete-user.ts`).
+10. Deleting a user removes all their data in one transaction (`src/lib/server/delete-user.ts`). The tables and their FK-safe order are listed once, in `src/lib/shared/user-data.js`, which the seed and dev-sync scripts also use.
 
 ## Tables
 
