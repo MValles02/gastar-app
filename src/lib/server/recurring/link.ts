@@ -1,5 +1,5 @@
 import { and, eq, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm';
-import { dayOfMonth } from '#lib/dates.ts';
+import { dayOfMonth, daysInMonth, localDay, monthRange } from '#lib/dates.ts';
 import { roundToStep, type Currency } from '#lib/money.ts';
 import type { MovementType } from '#lib/movement.ts';
 import type { DbExecutor } from '../db';
@@ -7,7 +7,6 @@ import { categories, financialAccounts, movements, recurringMovements } from '..
 import { localMonth } from '../db/sql';
 import { canAccessAccount, canAccessOwn, ownedMovements } from '../access';
 import { activeCategory } from '../categories/queries';
-import { daysInMonth, localDay, monthRange } from '../month';
 import { ownRule, paidRecurring } from './queries';
 
 /** Descriptions match ignoring case, accents and surrounding spaces (rule vs movement). */

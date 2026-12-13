@@ -1,7 +1,6 @@
-import { dayOfMonth } from '#lib/dates.ts';
+import { dayOfMonth, localDay } from '#lib/dates.ts';
 import { NEW_MOVEMENT_PATH } from '#lib/movement.ts';
 import { TOAST_FLAGS, withSavedMovement } from '#lib/toast-flags.ts';
-import { localDay } from '../month';
 import { createMovementWithRule } from '../recurring/queries';
 import type { MovementRow } from './form';
 import { createMovement } from './queries';

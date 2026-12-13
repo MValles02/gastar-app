@@ -1,7 +1,8 @@
+import { localDay } from '#lib/dates.ts';
 import { categoryLook } from '#lib/appearance.ts';
 import type { Currency } from '#lib/money.ts';
 import { signOf, type MovementType } from '#lib/movement.ts';
-import { dayHeading, localDay, monthHeading } from '../month';
+import { dayHeading, monthHeading } from '../month';
 import { MOVEMENTS_PAGE_SIZE } from '#lib/server/constants.ts';
 
 export type RecentRow = {

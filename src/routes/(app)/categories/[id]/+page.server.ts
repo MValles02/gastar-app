@@ -1,3 +1,4 @@
+import { monthRange } from '#lib/dates.ts';
 import { formFail } from '#lib/form.ts';
 import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
@@ -15,7 +16,7 @@ import {
 } from '#lib/server/categories/queries.ts';
 import { toCurrencyNets } from '#lib/server/categories/view.ts';
 import { archiveActions, deleteUnlessReferenced, lifecycleState } from '#lib/server/lifecycle.ts';
-import { monthNav, monthParam, monthRange } from '#lib/server/month.ts';
+import { monthNav, monthParam } from '#lib/server/month.ts';
 import { notFoundHelpers, requireUser } from '#lib/server/guards.ts';
 import { CATEGORY_KINDS } from '#lib/movement.ts';
 

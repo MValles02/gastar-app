@@ -1,10 +1,10 @@
+import { DAY_MS } from '#lib/shared/runtime.js';
 import { and, eq, inArray, isNotNull, isNull, like, gte, lt, or, type SQL } from 'drizzle-orm';
-import { DAY_MS } from '#lib/dates.ts';
+import { addDays, dayStart, localDay } from '#lib/dates.ts';
 import type { Currency } from '#lib/money.ts';
 import { canAccessAccount, canAccessOwn } from '../../access';
 import { db } from '../../db';
 import { cardAlerts, financialAccounts, importItems, recurringMovements } from '../../db/schema';
-import { dayStart, localDay } from '../../month';
 import { batches, type ImportRow } from '../ingest';
 import { ALERT_KEYS, alertKey, diffKey, STATEMENT_KEYS, statementPurchaseDay } from '../keys';
 import { KIND, type SourceId } from '#lib/imports.ts';
@@ -29,8 +29,6 @@ export const UNMATCHED_AFTER_STATEMENTS = 2;
 export const MATCHABLE_ALERT_KINDS = [KIND.cardPurchase];
 
 const dayNumber = (ymd: string) => Date.parse(`${ymd}T00:00:00Z`) / DAY_MS;
-const shiftDay = (ymd: string, days: number) =>
-	new Date((dayNumber(ymd) + days) * DAY_MS).toISOString().slice(0, 10);
 
 type Side = {
 	/** The local day: the alert's day, or the line's purchase day. */
@@ -162,8 +160,8 @@ export async function matchStatement(
 	const matched = new Set<string>();
 	if (open.length > 0) {
 		const days = open.map((l) => l.line.date).sort();
-		const from = dayStart(shiftDay(days[0], -MATCH_DAYS_BEFORE))!;
-		const to = dayStart(shiftDay(days[days.length - 1], MATCH_DAYS_AFTER + 1))!;
+		const from = dayStart(addDays(days[0], -MATCH_DAYS_BEFORE))!;
+		const to = dayStart(addDays(days[days.length - 1], MATCH_DAYS_AFTER + 1))!;
 		const rows = await db
 			.select({
 				id: importItems.id,
@@ -332,7 +330,7 @@ export async function matchWaitingAlerts(
 				inArray(importItems.kind, [KIND.cardPurchase, KIND.cardInstallment]),
 				eq(importItems.isCredit, false),
 				isNull(importItems.aliasKey),
-				gte(importItems.occurredAt, dayStart(shiftDay(earliest, -MATCH_DAYS_BEFORE))!)
+				gte(importItems.occurredAt, dayStart(addDays(earliest, -MATCH_DAYS_BEFORE))!)
 			)
 		);
 	let pool = rows.map((r) => ({

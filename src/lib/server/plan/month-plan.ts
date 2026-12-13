@@ -1,3 +1,4 @@
+import { currentMonth, localDay, monthRange } from '#lib/dates.ts';
 import { toCategoryIconKey, toSwatchKey } from '#lib/appearance.ts';
 import { DESCRIPTION_MAX_LENGTH } from '#lib/constants.ts';
 import { CURRENCIES, formatAmountInput, roundToStep, type Currency } from '#lib/money.ts';
@@ -14,7 +15,7 @@ import { listAccounts } from '../accounts/queries';
 import { listCategories } from '../categories/queries';
 import { memoPerRequest } from '../request-memo';
 import { HISTORY_MONTHS } from '#lib/server/constants.ts';
-import { currentMonth, lastFullMonths, localDay, monthLabel, monthRange } from '../month';
+import { lastFullMonths, monthLabel } from '../month';
 import {
 	listRecurring,
 	paidRecurring,

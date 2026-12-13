@@ -26,7 +26,7 @@ Nothing below is stored; it is computed at read time.
 | Fixed payment paid        | a movement linked to the rule (`movements.recurring_id`) exists in the current Buenos Aires month                                                                   | `src/lib/server/plan/month-plan.ts`                        |
 | Alerts (Avisos)           | worked out from the plan figures on each request                                                                                                                    | `src/lib/server/plan/alerts.ts`                            |
 
-Month boundaries and "today" are in `America/Argentina/Buenos_Aires` (`src/lib/server/month.ts`).
+Month boundaries and "today" are in `America/Argentina/Buenos_Aires` (`src/lib/dates.ts`, on `@internationalized/date`).
 
 ## Ownership
 

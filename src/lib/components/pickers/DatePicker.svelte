@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { APP_TZ } from '#lib/shared/runtime.js';
 	import FieldError from '#lib/components/base/FieldError.svelte';
 	import { today } from '@internationalized/date';
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import { calendarFloor, toCalendarDate } from '#lib/dates.ts';
-	import { APP_TZ, shortDay } from '#lib/locale.ts';
+	import { shortDay } from '#lib/locale.ts';
 	import type { IconName } from '#lib/components/Icon.svelte';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import OptionList from './OptionList.svelte';

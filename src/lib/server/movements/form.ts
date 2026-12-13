@@ -1,4 +1,4 @@
-import { MIN_DAY } from '#lib/dates.ts';
+import { MIN_DAY, dayStart, localDay } from '#lib/dates.ts';
 import { DESCRIPTION_MAX_LENGTH } from '#lib/constants.ts';
 import { es } from '#lib/copy/es.ts';
 import { type CategoryKind, MOVEMENT_TYPES, type MovementType, refError } from '#lib/movement.ts';
@@ -12,7 +12,6 @@ import {
 } from '#lib/money.ts';
 import { isUuid } from '../db/util';
 import { amountFor, readFields, requiredText, type FormParse } from '../forms';
-import { dayStart, localDay } from '../month';
 
 export type MovementData = {
 	type: MovementType;

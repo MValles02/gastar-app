@@ -1,8 +1,8 @@
+import { dayStart } from '#lib/dates.ts';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { es } from '#lib/copy/es.ts';
 import { canAccessOwn, userOwned } from '../../access';
 import { db } from '../../db';
-import { dayStart } from '../../month';
 import { cardAlerts, gmailConnections } from '../../db/schema';
 import { batches } from '../ingest';
 import { getImportFromDay } from '../settings';

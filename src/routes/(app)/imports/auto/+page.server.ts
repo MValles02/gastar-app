@@ -1,8 +1,8 @@
+import { localDay } from '#lib/dates.ts';
 import { undoApprovalAction } from '#lib/server/imports/actions.ts';
 import { importTitle } from '#lib/server/imports/rules.ts';
 import { listAutoApproved } from '#lib/server/imports/store.ts';
 import { shortDay } from '#lib/locale.ts';
-import { localDay } from '#lib/server/month.ts';
 import { requireUser } from '#lib/server/guards.ts';
 import type { Actions, PageServerLoad } from './$types';
 

@@ -1,3 +1,4 @@
+import { localDay } from '#lib/dates.ts';
 import { formFail } from '#lib/form.ts';
 import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
@@ -22,7 +23,7 @@ import { listUnknownCards } from '#lib/server/imports/cards.ts';
 import { importPrefill, importTitle, installmentAmounts } from '#lib/server/imports/rules.ts';
 import { importSource } from '#lib/server/imports/sources.ts';
 import { getImport, listAutoApproved, listPendingImports } from '#lib/server/imports/store.ts';
-import { dayHeading, localDay } from '#lib/server/month.ts';
+import { dayHeading } from '#lib/server/month.ts';
 import { isUuid } from '#lib/server/db/util.ts';
 import { pgErrorCode } from '#lib/server/db/errors.ts';
 import { requireUser } from '#lib/server/guards.ts';

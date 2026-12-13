@@ -1,3 +1,4 @@
+import { currentMonth, localDay, monthRange } from '#lib/dates.ts';
 import { categoryLook, type CategoryIconKey, type SwatchKey } from '#lib/appearance.ts';
 import { CURRENCY_NAME, type Currency } from '#lib/money.ts';
 import { HOME_TOP_CATEGORIES } from '#lib/server/constants.ts';
@@ -7,7 +8,7 @@ import { rankSpending } from '../categories/spending';
 import { toRecentItem } from '../movements/recent';
 import { categorySums } from './queries';
 import { recentMovements } from '../movements/queries';
-import { currentMonth, dayHeading, localDay, monthLabel, monthRange } from '../month';
+import { dayHeading, monthLabel } from '../month';
 import { planPace, planView, upcomingBills } from '../plan/month-plan';
 
 export function topCategories(

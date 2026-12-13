@@ -1,3 +1,4 @@
+import { dayStart, addDays } from '#lib/dates.ts';
 import { and, desc, eq, gte, ilike, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
 import type { Currency } from '#lib/money.ts';
 import { db, type Tx } from '../db';
@@ -14,7 +15,6 @@ import { categoryFields } from '../categories/queries';
 import { linkRuleFor, lockRules, unlinkRevert } from '../recurring/link';
 import { escapeLike } from '../db/util';
 import { MOVEMENTS_PAGE_SIZE, RECENT_MOVEMENTS_LIMIT } from '#lib/server/constants.ts';
-import { dayStart, nextDay } from '../month';
 import type { MovementFilterQuery } from './filters';
 import type { MovementRow } from './form';
 
@@ -91,7 +91,7 @@ export function categoryUsage(userId: string) {
 function filterWhere(userId: string, query: MovementFilterQuery) {
 	const { q, from, to, type, account, category, currency } = query;
 	const fromStart = from ? dayStart(from) : null;
-	const toEnd = to ? dayStart(nextDay(to)) : null;
+	const toEnd = to ? dayStart(addDays(to, 1)) : null;
 	return and(
 		q ? ilike(movements.description, `%${escapeLike(q)}%`) : undefined,
 		fromStart ? gte(movements.occurredAt, fromStart) : undefined,
@@ -230,7 +230,7 @@ export function dayNet(userId: string, query: MovementFilterQuery, from: string,
 				filterWhere(userId, query),
 				inArray(movements.type, ['income', 'outcome']),
 				gte(movements.occurredAt, dayStart(from)!),
-				lt(movements.occurredAt, dayStart(nextDay(to))!)
+				lt(movements.occurredAt, dayStart(addDays(to, 1))!)
 			)
 		)
 		.groupBy(localDate, financialAccounts.currency);

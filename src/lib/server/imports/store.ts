@@ -13,8 +13,7 @@ import {
 	importRules,
 	recurringMovements
 } from '../db/schema';
-import { dayOfMonth } from '#lib/dates.ts';
-import { localDay } from '../month';
+import { dayOfMonth, localDay } from '#lib/dates.ts';
 import { ownRule } from '../recurring/queries';
 import { alertKeySql, ALERT_KEYS, statementPurchaseDay } from './keys';
 import { canAccessAccount, canAccessOwn, ownedMovements, ownedOrigin, userOwned } from '../access';

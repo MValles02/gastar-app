@@ -1,3 +1,4 @@
+import { daysInMonth, elapsedDays } from '#lib/dates.ts';
 import { convertAmount, CURRENCIES, type Currency } from '#lib/money.ts';
 import {
 	isRecurringActive,
@@ -10,7 +11,6 @@ import {
 	type RuleState
 } from '#lib/plan.ts';
 import type { MovementType } from '#lib/movement.ts';
-import { daysInMonth, elapsedDays } from '../month';
 
 export function convertTo(
 	amount: number,

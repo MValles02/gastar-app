@@ -1,3 +1,4 @@
+import { DAY_MS } from '#lib/shared/runtime.js';
 import { and, eq, sql } from 'drizzle-orm';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import { db } from '../../db';
@@ -10,7 +11,7 @@ import { getChosenImportFrom } from '../settings';
 import { SOURCE } from '#lib/imports.ts';
 
 import { errorDetail, freshToken, leaseFree } from '../sync-kit';
-import { DAY_MS } from '#lib/dates.ts';
+
 import { apiJson, type Auth, fail, isAuthError, mpCode, type MpSyncError, str } from './client';
 import { getAccessToken, refreshConnection } from './oauth';
 import { syncPayments } from './payments';

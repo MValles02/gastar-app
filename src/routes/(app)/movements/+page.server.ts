@@ -1,8 +1,8 @@
+import { localDay } from '#lib/dates.ts';
 import type { PageServerLoad } from './$types';
 import { listAccounts } from '#lib/server/accounts/queries.ts';
 import { listCategories } from '#lib/server/categories/queries.ts';
 import { movementPage } from '#lib/server/movements/recent.ts';
-import { localDay } from '#lib/server/month.ts';
 import {
 	countMovements,
 	filterCurrency,

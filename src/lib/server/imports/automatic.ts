@@ -1,7 +1,7 @@
+import { dayStart, localDay } from '#lib/dates.ts';
 import { es } from '#lib/copy/es.ts';
 import type { SyncPhase } from '#lib/imports.ts';
 import { MAX_BACKFILL_DAYS } from '#lib/server/constants.ts';
-import { dayStart, localDay } from '../month';
 import { gmailConnection, gmailOauthEnabled, revokeGmail } from './gmail/oauth';
 import { startGmailScheduler } from './gmail/scheduler';
 import { acquireGmailSync, gmailErrorLabel } from './gmail/sync';

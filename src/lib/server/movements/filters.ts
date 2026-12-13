@@ -1,9 +1,9 @@
+import { localDay, thisMonth } from '#lib/dates.ts';
 import { DESCRIPTION_MAX_LENGTH } from '#lib/constants.ts';
 import { FILTER_PARAMS, MOVEMENT_TYPES, type MovementType } from '#lib/movement.ts';
 import { CURRENCIES, type Currency } from '#lib/money.ts';
 import { MOVEMENTS_MAX_PAGE } from '#lib/server/constants.ts';
 import { isUuid } from '../db/util';
-import { localDay } from '../month';
 import { validDay } from './form';
 import { summarizeMovements } from './queries';
 
@@ -66,7 +66,7 @@ export function applyDefaultRange(
 	sp: URLSearchParams,
 	today = localDay(new Date())
 ) {
-	const monthStart = `${today.slice(0, 7)}-01`;
+	const [monthStart] = thisMonth(today);
 	const noDates = !query.from && !query.to;
 	const allDates = noDates && sp.get('all') === '1';
 	return {

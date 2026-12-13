@@ -1,6 +1,6 @@
-import { DAY_MS } from '#lib/dates.ts';
-import { APP_TZ } from '#lib/locale.ts';
-import { dayStart, localDay } from '../../month';
+import { APP_TZ, DAY_MS } from '#lib/shared/runtime.js';
+import { dayStart, localDay } from '#lib/dates.ts';
+
 import { runEach, START_DELAY_MS } from '../sync-kit';
 import { syncIntervalHours } from './env';
 import { listUsableConnections, mpOauthEnabled } from './oauth';

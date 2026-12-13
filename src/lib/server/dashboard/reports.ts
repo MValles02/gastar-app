@@ -1,8 +1,9 @@
+import { lastMonths, monthRange } from '#lib/dates.ts';
 import type { Currency } from '#lib/money.ts';
 import { REPORTS_FLOW_MONTHS } from '#lib/server/constants.ts';
 import { hasAnyAccount } from '../accounts/queries';
 import { categorySums, monthlyFlows } from './queries';
-import { lastMonths, monthRange, shortMonth } from '../month';
+import { shortMonth } from '../month';
 import { categorySlices } from '../categories/spending';
 
 /** The reports page data for one currency and month (everything but `currency` and `nav`). */

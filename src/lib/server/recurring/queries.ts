@@ -1,3 +1,4 @@
+import { currentMonth } from '#lib/dates.ts';
 import { and, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Currency } from '#lib/money.ts';
@@ -7,7 +8,6 @@ import { appTz, inRange, localMonth, type Range } from '../db/sql';
 import { canAccessAccount, canAccessOwn, ownedMovements, ownedOrigin, userOwned } from '../access';
 import { categoryFields } from '../categories/queries';
 import { HISTORY_MONTHS } from '#lib/server/constants.ts';
-import { currentMonth } from '../month';
 import type { MovementRow } from '../movements/form';
 
 export const ownRule = (userId: string, id: string) =>
