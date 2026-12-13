@@ -5,7 +5,7 @@ import { HISTORY_MONTHS } from '#lib/server/constants.ts';
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function parseMonth(raw: string | null, now: Date): string {
+function parseMonth(raw: string | null, now: Date): string {
 	const current = currentMonth(now);
 	return raw !== null && MONTH_RE.test(raw) ? raw : current;
 }

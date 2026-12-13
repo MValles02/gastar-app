@@ -17,7 +17,7 @@ const normalizeDescription = (s: string) =>
  * Pure: the amount a rule takes after a new linked charge (null = unchanged). The rule follows the
  * latest linked payment; an income (a salary paid in parts) never changes it.
  */
-export function ruleAmountFor(
+function ruleAmountFor(
 	m: { type: MovementType; amount: number },
 	currency: Currency,
 	rule: { amount: number },

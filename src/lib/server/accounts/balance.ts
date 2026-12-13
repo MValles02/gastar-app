@@ -1,7 +1,7 @@
 import type { Currency } from '#lib/money.ts';
 import type { MovementType } from '#lib/movement.ts';
 
-export type TypeSum = { type: MovementType; amount: number };
+type TypeSum = { type: MovementType; amount: number };
 
 export const hasAccounts = (
 	summary: { currency: Currency; count: number }[],

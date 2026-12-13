@@ -99,7 +99,7 @@ export function planSpent(
 	return { total: sum(net(all)), variable: sum(variable), byCategory };
 }
 
-export type PlanInput<L extends { amount: number; spent: number; currency: Currency }> = {
+type PlanInput<L extends { amount: number; spent: number; currency: Currency }> = {
 	recurringIncome: number;
 	/** Sum of active recurring outcomes. */
 	bills: number;

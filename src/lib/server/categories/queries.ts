@@ -112,7 +112,7 @@ export function categoryMonthTotals(userId: string, range: Range) {
 		.groupBy(movements.categoryId, financialAccounts.currency);
 }
 
-export function categoryMovementTypes(userId: string, id: string) {
+function categoryMovementTypes(userId: string, id: string) {
 	return ownedMovements(userId, { type: movements.type })
 		.innerJoin(categories, categorizedFlow(userId))
 		.where(eq(categories.id, id))

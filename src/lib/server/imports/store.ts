@@ -46,7 +46,7 @@ const itemColumns = {
 	installmentTotal: sql<
 		number | null
 	>`(select ${cardAlerts.amount} from ${cardAlerts} where ${cardAlerts.userId} = ${importItems.userId} and ${alertKeySql(cardAlerts.gmailMessageId)} in (${importItems.externalKey}, ${importItems.aliasKey}) limit 1)`.mapWith(
-		(v) => (v === null ? null : Number(v))
+		Number
 	),
 	status: importItems.status,
 	kind: itemKind,

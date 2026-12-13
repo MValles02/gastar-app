@@ -89,7 +89,7 @@ type RecurringFormResult = FormParse<
  * Pure: validates the recurring income/payment form (ownership is checked by the caller).
  * The currency is unknown here, so the ARS whole-peso check (`amountFor`) is the actions' job.
  */
-export function parseRecurringForm(fd: FormData): RecurringFormResult {
+function parseRecurringForm(fd: FormData): RecurringFormResult {
 	const values: RecurringFormValues = readFields(fd, FIELDS);
 	const errors: Partial<RecurringFormValues> = {};
 	const type = values.type === 'income' || values.type === 'outcome' ? values.type : null;

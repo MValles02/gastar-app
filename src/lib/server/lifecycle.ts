@@ -18,7 +18,7 @@ export const lifecycleState = ({
 	canUnarchive: archived
 });
 
-export async function catchForeignKey<T>(write: () => Promise<T>): Promise<T | null> {
+async function catchForeignKey<T>(write: () => Promise<T>): Promise<T | null> {
 	try {
 		return await write();
 	} catch (e) {

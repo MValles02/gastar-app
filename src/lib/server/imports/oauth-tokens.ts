@@ -13,7 +13,7 @@ type TokenGrant<E> = {
 } & E;
 
 // 'rejected': the provider refused the grant. 'unavailable': network error, timeout, 5xx or a malformed answer.
-export type TokenResult<E> =
+type TokenResult<E> =
 	{ ok: true; grant: TokenGrant<E> } | { ok: false; reason: 'rejected' | 'unavailable' };
 
 /**

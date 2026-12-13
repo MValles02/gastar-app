@@ -178,7 +178,6 @@ export const GMAIL_LINK: OAuthLink<'scope'> = {
 	cookie: 'gmail_oauth',
 	enabled: gmailOauthEnabled,
 	flashes: es.profile.gmail.flashes,
-	limitStart: true,
 	start: startAuthorization,
 	exchange: exchangeCode,
 	unlink: unlinkGmail

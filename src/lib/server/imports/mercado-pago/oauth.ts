@@ -129,7 +129,6 @@ export const MP_LINK: OAuthLink<never> = {
 	cookie: 'mp_oauth',
 	enabled: mpOauthEnabled,
 	flashes: es.profile.mercadoPago.flashes,
-	limitStart: true,
 	start: async (origin) => startAuthorization(origin),
 	exchange: exchangeCode,
 	unlink: deleteConnection

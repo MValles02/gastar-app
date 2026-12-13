@@ -15,8 +15,6 @@ export type OAuthLink<Code extends string = string> = {
 	cookie: string;
 	enabled: () => boolean;
 	flashes: Record<Code | 'exchange', string>;
-	/** Rate-limits starting the link (and its callback) per user. */
-	limitStart: boolean;
 	start: (
 		origin: string,
 		user: { id: string; email: string }
@@ -49,7 +47,7 @@ export const callbackUrl = (path: string, origin: string) => `${origin}${path}/c
 export function linkFlash(link: OAuthLink, url: URL) {
 	const flashes: Record<string, string> = {
 		...es.profile.link,
-		...(link.limitStart ? { rate: es.common.tooManyAttempts('minuto') } : {}),
+		rate: es.common.tooManyAttempts('minuto'),
 		...link.flashes
 	};
 	const code = url.searchParams.get('error');
@@ -64,10 +62,8 @@ export function connectAction(link: OAuthLink) {
 	return async ({ locals, cookies, url }: RequestEvent) => {
 		if (!link.enabled()) error(404);
 		const user = requireUser(locals);
-		if (link.limitStart) {
-			if (isBlocked('oauthStart', user.id)) redirect(303, `${link.path}?error=rate`);
-			record('oauthStart', user.id);
-		}
+		if (isBlocked('oauthStart', user.id)) redirect(303, `${link.path}?error=rate`);
+		record('oauthStart', user.id);
 		const { state, verifier, url: authorizeUrl } = await link.start(url.origin, user);
 		cookies.set(link.cookie, JSON.stringify({ userId: user.id, state, verifier }), {
 			path: link.path,
@@ -99,7 +95,7 @@ export function callbackHandler(link: OAuthLink) {
 			redirect(303, `${link.path}?${query}`);
 		}
 		const userId = requireUser(locals).id;
-		if (link.limitStart && isBlocked('oauthStart', userId)) back('error=rate');
+		if (isBlocked('oauthStart', userId)) back('error=rate');
 
 		let saved: { userId?: unknown; state?: unknown; verifier?: unknown } = {};
 		try {

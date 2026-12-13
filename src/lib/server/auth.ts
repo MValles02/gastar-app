@@ -3,7 +3,7 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { genericOAuth } from 'better-auth/plugins';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
-import { requestEvent } from './request-memo';
+import { getRequestEvent } from '$app/server';
 import * as env from '$app/env/private';
 import { existingAccount, resetPassword, verifyEmail } from './auth-emails';
 import { db } from './db';
@@ -128,6 +128,6 @@ export const auth = betterAuth({
 					})
 				]
 			: []),
-		sveltekitCookies(requestEvent)
+		sveltekitCookies(getRequestEvent)
 	]
 });

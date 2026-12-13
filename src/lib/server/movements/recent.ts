@@ -5,7 +5,7 @@ import { signOf, type MovementType } from '#lib/movement.ts';
 import { dayHeading, monthHeading } from '../month';
 import { MOVEMENTS_PAGE_SIZE } from '#lib/server/constants.ts';
 
-export type RecentRow = {
+type RecentRow = {
 	id: string;
 	type: MovementType;
 	description: string;
@@ -49,11 +49,7 @@ type Item = ReturnType<typeof toRecentItem> & {
 	currency: Currency;
 };
 
-export function groupByMonthDay(
-	rows: RecentRow[],
-	today: string,
-	filterCurrency: Currency | undefined
-) {
+function groupByMonthDay(rows: RecentRow[], today: string, filterCurrency: Currency | undefined) {
 	const months: {
 		ym: string;
 		label: string;
