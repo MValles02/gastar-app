@@ -33,7 +33,7 @@ Month boundaries and "today" are in `America/Argentina/Buenos_Aires` (`src/lib/s
 Every query is scoped to the signed-in user through the helpers in `src/lib/server/access.ts`, and no other code checks ownership:
 
 - `canAccessAccount(userId)`: accounts, by `owner_id`.
-- `canAccessMovement(userId)`: a movement's `user_id` and its origin account's owner must both be the user; the caller inner-joins the origin account, so a missing join fails instead of widening the query.
+- `ownedMovements(userId, fields)`: the base of every movement query. Its origin account join (`ownedOrigin(userId)`, used directly by queries that start from import items) requires the movement's `user_id` and the account's owner to both be the user; being the join condition, a later `.where()` cannot drop it. Updates and deletes filter on `ownedMovementIds(userId)`.
 - `ownedDestination(userId)`: the join to a transfer's destination account.
 - `allMovementsOf(userId)`: bulk operations (account deletion only).
 - `canAccessOwn(userId, table)`: every other user-owned table (categories, rules, plans, imports, connections). Plan limits are reached only through their plan.

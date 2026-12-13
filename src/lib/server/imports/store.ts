@@ -20,8 +20,9 @@ import { alertKeySql, ALERT_KEYS, statementPurchaseDay } from './keys';
 import {
 	allMovementsOf,
 	canAccessAccount,
-	canAccessMovement,
 	canAccessOwn,
+	ownedMovements,
+	ownedOrigin,
 	userOwned
 } from '../access';
 import type { MovementType } from '#lib/movement.ts';
@@ -273,11 +274,12 @@ export function undoApproval(userId: string, id: string): Promise<'undone' | 'ch
 			.limit(1);
 		if (!item?.movementId) return 'stale';
 
-		const [movement] = await tx
-			.select({ createdAt: movements.createdAt, updatedAt: movements.updatedAt })
-			.from(movements)
-			.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
-			.where(and(eq(movements.id, item.movementId), canAccessMovement(userId)))
+		const [movement] = await ownedMovements(
+			userId,
+			{ createdAt: movements.createdAt, updatedAt: movements.updatedAt },
+			tx
+		)
+			.where(eq(movements.id, item.movementId))
 			.for('update', { of: movements })
 			.limit(1);
 		if (!movement) return 'stale';
@@ -327,6 +329,7 @@ export function listAutoApproved(userId: string) {
 	return db
 		.select({
 			id: importItems.id,
+			description: movements.description,
 			source: itemSource,
 			kind: itemKind,
 			isCredit: importItems.isCredit,
@@ -345,7 +348,7 @@ export function listAutoApproved(userId: string) {
 		})
 		.from(importItems)
 		.innerJoin(movements, eq(movements.id, importItems.movementId))
-		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
+		.innerJoin(financialAccounts, ownedOrigin(userId))
 		.innerJoin(itemAccount, eq(itemAccount.id, importItems.accountId))
 		.leftJoin(categories, eq(categories.id, movements.categoryId))
 		.leftJoin(
@@ -358,7 +361,6 @@ export function listAutoApproved(userId: string) {
 		.where(
 			and(
 				canAccessOwn(userId, importItems),
-				canAccessMovement(userId),
 				canAccessAccount(userId, itemAccount),
 				eq(importItems.status, 'approved'),
 				isNotNull(importItems.autoApprovedAt),

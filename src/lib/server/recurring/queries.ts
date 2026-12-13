@@ -4,7 +4,7 @@ import type { Currency } from '#lib/money.ts';
 import { db, type DbExecutor } from '../db';
 import { categories, financialAccounts, movements, recurringMovements } from '../db/schema';
 import { appTz, inRange, localMonth, type Range } from '../db/sql';
-import { canAccessAccount, canAccessMovement, canAccessOwn, userOwned } from '../access';
+import { canAccessAccount, canAccessOwn, ownedMovements, ownedOrigin, userOwned } from '../access';
 import { categoryFields } from '../categories/queries';
 import { HISTORY_MONTHS } from '#lib/server/constants.ts';
 import { currentMonth } from '../month';
@@ -77,12 +77,11 @@ export function paidRecurring(userId: string, range: Range, executor: DbExecutor
 	return executor
 		.selectDistinct({ recurringId: movements.recurringId })
 		.from(movements)
-		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
+		.innerJoin(financialAccounts, ownedOrigin(userId))
 		.innerJoin(recurringMovements, eq(movements.recurringId, recurringMovements.id))
 		.innerJoin(ruleAccount, eq(recurringMovements.accountId, ruleAccount.id))
 		.where(
 			and(
-				canAccessMovement(userId),
 				inRange(range),
 				eq(movements.type, recurringMovements.type),
 				eq(financialAccounts.currency, ruleAccount.currency)
@@ -148,27 +147,23 @@ export function deleteRecurring(userId: string, id: string) {
  * description, account and category: likely recurring. `id` is the group's most recent movement.
  */
 export function recurringCandidates(userId: string, range: Range) {
-	return db
-		.select({
-			currency: financialAccounts.currency,
-			id: sql<string>`(array_agg(${movements.id} order by ${movements.occurredAt} desc))[1]`,
-			description: sql<string>`min(trim(${movements.description}))`,
-			amount:
-				sql<number>`round(sum(${movements.amount})::numeric / count(distinct ${localMonth}))`.mapWith(
-					Number
-				),
-			dayOfMonth:
-				sql<number>`extract(day from max(${movements.occurredAt}) at time zone ${appTz})`.mapWith(
-					Number
-				),
-			accountId: movements.accountId,
-			categoryId: movements.categoryId
-		})
-		.from(movements)
-		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
+	return ownedMovements(userId, {
+		currency: financialAccounts.currency,
+		id: sql<string>`(array_agg(${movements.id} order by ${movements.occurredAt} desc))[1]`,
+		description: sql<string>`min(trim(${movements.description}))`,
+		amount:
+			sql<number>`round(sum(${movements.amount})::numeric / count(distinct ${localMonth}))`.mapWith(
+				Number
+			),
+		dayOfMonth:
+			sql<number>`extract(day from max(${movements.occurredAt}) at time zone ${appTz})`.mapWith(
+				Number
+			),
+		accountId: movements.accountId,
+		categoryId: movements.categoryId
+	})
 		.where(
 			and(
-				canAccessMovement(userId),
 				isNull(financialAccounts.archivedAt),
 				isNull(movements.recurringId),
 				eq(movements.type, 'outcome'),

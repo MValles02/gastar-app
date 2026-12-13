@@ -5,7 +5,7 @@ import { db } from '../db';
 import { financialAccounts, movements } from '../db/schema';
 import { dest, exists, inRange, total, type Range } from '../db/sql';
 import { hasAccounts } from './balance';
-import { canAccessAccount, canAccessMovement, ownedBy, ownedDestination } from '../access';
+import { canAccessAccount, ownedBy, ownedDestination, ownedMovements } from '../access';
 import { memoPerRequest } from '../request-memo';
 import type { AccountData } from './form';
 import { escapeLike } from '../db/util';
@@ -70,17 +70,13 @@ export function accountOriginSums(
 	userId: string,
 	opts: { id?: string; currency?: Currency; range?: Range } = {}
 ) {
-	return db
-		.select({
-			accountId: movements.accountId,
-			type: movements.type,
-			amount: total(movements.amount)
-		})
-		.from(movements)
-		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
+	return ownedMovements(userId, {
+		accountId: movements.accountId,
+		type: movements.type,
+		amount: total(movements.amount)
+	})
 		.where(
 			and(
-				canAccessMovement(userId),
 				opts.id ? eq(movements.accountId, opts.id) : undefined,
 				opts.currency ? eq(financialAccounts.currency, opts.currency) : undefined,
 				inRange(opts.range)
@@ -93,17 +89,13 @@ export function accountTransfersIn(
 	userId: string,
 	opts: { id?: string; currency?: Currency } = {}
 ) {
-	return db
-		.select({
-			accountId: movements.destinationAccountId,
-			amount: total(movements.destinationAmount)
-		})
-		.from(movements)
-		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
+	return ownedMovements(userId, {
+		accountId: movements.destinationAccountId,
+		amount: total(movements.destinationAmount)
+	})
 		.innerJoin(dest, ownedDestination(userId))
 		.where(
 			and(
-				canAccessMovement(userId),
 				opts.id ? eq(movements.destinationAccountId, opts.id) : undefined,
 				opts.currency ? eq(dest.currency, opts.currency) : undefined
 			)
