@@ -4,7 +4,7 @@ import { and, asc, eq, ilike, isNull, notExists, or, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { financialAccounts, movements } from '../db/schema';
 import { dest, exists, inRange, total, type Range } from '../db/sql';
-import { hasAccounts } from './balance';
+import { hasAccounts, totalBalance } from './balance';
 import { canAccessAccount, ownedBy, ownedDestination, ownedMovements } from '../access';
 import { memoPerRequest } from '../request-memo';
 import type { AccountData } from './form';
@@ -85,22 +85,37 @@ export function accountOriginSums(
 		.groupBy(movements.accountId, movements.type);
 }
 
-export function accountTransfersIn(
-	userId: string,
-	opts: { id?: string; currency?: Currency } = {}
-) {
+function accountTransfersIn(userId: string, id?: string) {
 	return ownedMovements(userId, {
 		accountId: movements.destinationAccountId,
 		amount: total(movements.destinationAmount)
 	})
 		.innerJoin(dest, ownedDestination(userId))
-		.where(
-			and(
-				opts.id ? eq(movements.destinationAccountId, opts.id) : undefined,
-				opts.currency ? eq(dest.currency, opts.currency) : undefined
-			)
-		)
+		.where(and(id ? eq(movements.destinationAccountId, id) : undefined))
 		.groupBy(movements.destinationAccountId);
+}
+
+/**
+ * The user's accounts (`id`: just that one; else `listAccounts` with `opts`), each with its balance:
+ * the same formula as the dashboard total, over all its movements.
+ */
+export async function accountsWithBalances(
+	userId: string,
+	opts: { id?: string } & Parameters<typeof listAccounts>[1] = {}
+) {
+	const [accounts, sums, ins] = await Promise.all([
+		opts.id ? getAccount(userId, opts.id) : listAccounts(userId, opts),
+		accountOriginSums(userId, { id: opts.id }),
+		accountTransfersIn(userId, opts.id)
+	]);
+	return accounts.map((a) => ({
+		...a,
+		balance: totalBalance(
+			a.initialBalance,
+			sums.filter((s) => s.accountId === a.id),
+			ins.filter((t) => t.accountId === a.id).reduce((n, t) => n + t.amount, 0)
+		)
+	}));
 }
 
 export function isAccountReferenced(userId: string, id: string) {

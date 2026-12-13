@@ -2,9 +2,8 @@ import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
 import { CURRENCY_NAME } from '#lib/money.ts';
-import { accountOption } from '#lib/server/accounts/queries.ts';
+import { accountOption, listAccounts } from '#lib/server/accounts/queries.ts';
 import { str } from '#lib/server/forms.ts';
-import { activeAccountsIn } from '#lib/server/imports/connections.ts';
 import { MP_LINK, mpConnection } from '#lib/server/imports/mercado-pago/oauth.ts';
 import { connectAction, disconnectAction, linkFlash } from '#lib/server/imports/oauth-link.ts';
 import { MP_CURRENCY, setReceivingAccount } from '#lib/server/imports/mercado-pago/settings.ts';
@@ -16,7 +15,7 @@ export const load = whenLinkEnabled(MP_LINK, (async ({ locals, url }) => {
 	const userId = requireUser(locals).id;
 	return {
 		connection: await mpConnection(userId),
-		accounts: (await activeAccountsIn(userId, MP_CURRENCY)).map(accountOption),
+		accounts: (await listAccounts(userId, { currency: MP_CURRENCY })).map(accountOption),
 		...linkFlash(MP_LINK, url)
 	};
 }) satisfies PageServerLoad);

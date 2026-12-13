@@ -1,44 +1,19 @@
-import { and, eq, isNull } from 'drizzle-orm';
 import type { Currency } from '#lib/money.ts';
-import { canAccessAccount, canAccessOwn } from '../access';
-import { accountOption } from '../accounts/queries';
+import { canAccessOwn } from '../access';
+import { accountOption, getAccount, listAccounts } from '../accounts/queries';
 import { db } from '../db';
 import { isUuid } from '../db/util';
-import { financialAccounts, importCards } from '../db/schema';
+import { importCards } from '../db/schema';
+import { exists } from '../db/sql';
 import { sourceStatus } from './automatic';
 import { getGaliciaConnection } from './galicia/connection';
 import { pendingImportCount } from './store';
 
-/** The user's active accounts of one currency, by name: the only ones an import source can feed. */
-export function activeAccountsIn(userId: string, currency: Currency) {
-	return db
-		.select({
-			id: financialAccounts.id,
-			name: financialAccounts.name,
-			icon: financialAccounts.icon,
-			color: financialAccounts.color
-		})
-		.from(financialAccounts)
-		.where(activeIn(userId, currency))
-		.orderBy(financialAccounts.name);
-}
-
-const activeIn = (userId: string, currency: Currency) =>
-	and(
-		canAccessAccount(userId),
-		eq(financialAccounts.currency, currency),
-		isNull(financialAccounts.archivedAt)
-	);
-
-/** True when `accountId` is one of the user's active accounts of that currency. */
+/** True when `accountId` is one of the user's active accounts of that currency: the only ones an import source can feed. */
 export async function isActiveAccountIn(userId: string, currency: Currency, accountId: string) {
 	if (!isUuid(accountId)) return false;
-	const [row] = await db
-		.select({ id: financialAccounts.id })
-		.from(financialAccounts)
-		.where(and(eq(financialAccounts.id, accountId), activeIn(userId, currency)))
-		.limit(1);
-	return !!row;
+	const [a] = await getAccount(userId, accountId);
+	return a?.currency === currency && a.archivedAt === null;
 }
 
 /**
@@ -67,17 +42,13 @@ export const linkedSources = (
 /** The user's active pesos and dollar accounts as picker options. */
 export async function currencyAccountOptions(userId: string) {
 	const [ars, usd] = await Promise.all([
-		activeAccountsIn(userId, 'ARS'),
-		activeAccountsIn(userId, 'USD')
+		listAccounts(userId, { currency: 'ARS' }),
+		listAccounts(userId, { currency: 'USD' })
 	]);
 	return { arsAccounts: ars.map(accountOption), usdAccounts: usd.map(accountOption) };
 }
 
-async function hasGmailCards(userId: string) {
-	const [card] = await db
-		.select({ id: importCards.id })
-		.from(importCards)
-		.where(canAccessOwn(userId, importCards))
-		.limit(1);
-	return !!card;
-}
+const hasGmailCards = (userId: string) =>
+	exists(
+		db.select({ id: importCards.id }).from(importCards).where(canAccessOwn(userId, importCards))
+	);

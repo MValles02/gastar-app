@@ -2,8 +2,8 @@ import { currentMonth, localDay, monthRange } from '#lib/dates.ts';
 import { categoryLook, type CategoryIconKey, type SwatchKey } from '#lib/appearance.ts';
 import { CURRENCY_NAME, type Currency } from '#lib/money.ts';
 import { HOME_TOP_CATEGORIES } from '#lib/server/constants.ts';
-import { accountOriginSums, accountSummary, accountTransfersIn } from '../accounts/queries';
-import { hasAccounts, monthNet, totalBalance } from '../accounts/balance';
+import { accountOriginSums, accountSummary, accountsWithBalances } from '../accounts/queries';
+import { hasAccounts, monthNet } from '../accounts/balance';
 import { rankSpending } from '../categories/spending';
 import { toRecentItem } from '../movements/recent';
 import { categorySums } from './queries';
@@ -28,7 +28,6 @@ export async function homeView(userId: string, currency: Currency, now: Date) {
 	const range = monthRange(value);
 	const summary = await accountSummary(userId);
 	const hasAnyAccount = hasAccounts(summary);
-	const row = summary.find((s) => s.currency === currency);
 	const hasCurrencyAccount = hasAccounts(summary, currency);
 	const base = {
 		currency,
@@ -50,9 +49,8 @@ export async function homeView(userId: string, currency: Currency, now: Date) {
 		};
 	}
 
-	const [allSums, inSum, monthSums, cats, recent, plan, pace, bills] = await Promise.all([
-		accountOriginSums(userId, { currency }),
-		accountTransfersIn(userId, { currency }),
+	const [accounts, monthSums, cats, recent, plan, pace, bills] = await Promise.all([
+		accountsWithBalances(userId, { currency, archived: true }),
 		accountOriginSums(userId, { currency, range }),
 		categorySums(userId, currency, range),
 		recentMovements(userId, currency),
@@ -65,11 +63,7 @@ export async function homeView(userId: string, currency: Currency, now: Date) {
 
 	return {
 		...base,
-		balance: totalBalance(
-			row?.initial ?? 0,
-			allSums,
-			inSum.reduce((n, t) => n + t.amount, 0)
-		),
+		balance: accounts.reduce((n, a) => n + a.balance, 0),
 		monthNet: monthNet(monthSums),
 		plan: {
 			pace: pace && {
