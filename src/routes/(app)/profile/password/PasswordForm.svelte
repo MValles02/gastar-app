@@ -21,22 +21,22 @@
 	let current = $state('');
 	let next = $state('');
 	// The drawer's post reports failures here; the drawer unmounts on close, so they never outlive it.
-	let posted = $state<{ errors: Errors; formError?: string; reauth?: boolean }>({ errors: {} });
+	let posted = $state<{ errors: Errors & { form?: string }; reauth?: boolean }>({ errors: {} });
 	const hasPassword = $derived(reauthMode === 'password');
 	const needsGoogle = $derived(needsGoogleReauth(reauthMode, !!posted.reauth));
 </script>
 
 {#if needsGoogle}
 	<div class="reauth">
-		<GoogleReauth action="/profile/password?/google" message={posted.formError}>
+		<GoogleReauth action="/profile/password?/google" message={posted.errors.form}>
 			<p>{es.profile.password.googleConfirm}</p>
 		</GoogleReauth>
 	</div>
 {:else}
 	<FormShell
 		action="/profile/password?/save"
-		onfailure={(data: { errors?: Errors; formError?: string; reauth?: boolean }) =>
-			(posted = { errors: data.errors ?? {}, formError: data.formError, reauth: data.reauth })}
+		onfailure={(data: { errors?: Errors & { form?: string }; reauth?: boolean }) =>
+			(posted = { errors: data.errors ?? {}, reauth: data.reauth })}
 		canSave={(!hasPassword || !!current) && !!next}
 		cancel={false}
 		style="--form-gap: var(--space-3)"
@@ -73,7 +73,7 @@
 				/>
 			</li>
 		</Group>
-		<FieldError message={posted.formError} />
+		<FieldError message={posted.errors.form} />
 	</FormShell>
 {/if}
 

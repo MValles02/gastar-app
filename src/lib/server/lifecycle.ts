@@ -1,5 +1,5 @@
-import { redirect } from '@sveltejs/kit';
 import { formFail } from '#lib/form.ts';
+import { redirect } from '@sveltejs/kit';
 import { PG_FOREIGN_KEY_VIOLATION, pgErrorCode } from './db/errors';
 import { requireUser, type Guards } from './guards';
 
@@ -65,9 +65,9 @@ export function deleteUnlessReferenced(
 	return async ({ locals, params }: IdEvent) => {
 		const userId = requireUser(locals).id;
 		requireId(params.id);
-		if (await isReferenced(userId, params.id)) return formFail(409, { formError: message });
+		if (await isReferenced(userId, params.id)) return formFail(409, { errors: { form: message } });
 		const rows = await catchForeignKey(() => remove(userId, params.id));
-		if (!rows) return formFail(409, { formError: message });
+		if (!rows) return formFail(409, { errors: { form: message } });
 		if (rows.length === 0) notFound();
 		redirect(303, redirectTo);
 	};

@@ -1,5 +1,5 @@
-import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
+import { es } from '#lib/copy/es.ts';
 import type { Currency } from '#lib/money.ts';
 import { withBalances } from '../accounts/balance';
 import { accountOriginSums, accountTransfersIn, listAccounts } from '../accounts/queries';

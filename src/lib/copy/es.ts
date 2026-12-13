@@ -31,6 +31,7 @@ const common = {
 		pickColor: 'Elegí un color.',
 		pickIcon: 'Elegí un ícono.',
 		pickCurrency: 'Elegí una moneda.',
+		invalidCurrency: 'Moneda inválida.',
 		pickAccount: 'Elegí la cuenta.'
 	},
 	amount: {

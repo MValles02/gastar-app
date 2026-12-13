@@ -1,4 +1,5 @@
-import { fail, redirect } from '@sveltejs/kit';
+import { formFail } from '#lib/form.ts';
+import { redirect } from '@sveltejs/kit';
 import { CURRENCY_NAME } from '#lib/money.ts';
 import { es } from '#lib/copy/es.ts';
 import { isUuid } from '#lib/server/db/util.ts';
@@ -129,7 +130,7 @@ export const actions: Actions = {
 			if (!rules.some((r) => r.id === values.recurringId))
 				errors.recurringId = es.movements.errors.recurringInvalid;
 		}
-		if (Object.keys(errors).length > 0) return fail(400, { values, errors });
+		if (Object.keys(errors).length > 0) return formFail(400, { values, errors });
 
 		let approved;
 		try {
@@ -150,7 +151,7 @@ export const actions: Actions = {
 			// The pickers were checked above, so only races reach here: category errors show on the
 			// category row, anything else (account, amount, rate) as one form-level message.
 			const { categoryId, ...rest } = approved.errors;
-			return fail(400, { values, errors: { categoryId, form: Object.values(rest)[0] } });
+			return formFail(400, { values, errors: { categoryId, form: Object.values(rest)[0] } });
 		}
 		redirect(303, importDoneHref(approved.result));
 	},

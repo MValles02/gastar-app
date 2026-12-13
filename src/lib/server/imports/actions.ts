@@ -1,4 +1,5 @@
-import { fail, type RequestEvent } from '@sveltejs/kit';
+import { formFail } from '#lib/form.ts';
+import { type RequestEvent } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
 import { isUuid } from '../db/util';
 import { requireUser } from '../guards';
@@ -11,11 +12,11 @@ import { undoApproval } from './store';
 export async function undoApprovalAction({ locals, request }: RequestEvent) {
 	const userId = requireUser(locals).id;
 	const id = String((await request.formData()).get('id') ?? '');
-	if (!isUuid(id)) return fail(400, { message: es.imports.errors.undoFailed });
+	if (!isUuid(id)) return formFail(400, { errors: { form: es.imports.errors.undoFailed } });
 	const result = await undoApproval(userId, id);
 	if (result === 'changed') {
-		return fail(409, { message: es.imports.errors.undoChanged });
+		return formFail(409, { errors: { form: es.imports.errors.undoChanged } });
 	}
-	if (result === 'stale') return fail(409, { message: es.imports.errors.undoFailed });
+	if (result === 'stale') return formFail(409, { errors: { form: es.imports.errors.undoFailed } });
 	return { undoneId: id };
 }

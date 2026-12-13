@@ -85,11 +85,11 @@
 				name="statement"
 				accept="application/pdf,.pdf"
 				required
-				aria-describedby={form?.upload ? 'upload-error' : undefined}
+				aria-describedby={form?.errors?.upload ? 'upload-error' : undefined}
 				onchange={(e) => (fileName = e.currentTarget.files?.[0]?.name ?? '')}
 			/>
 		</label>
-		<FieldError id="upload-error" message={form && 'upload' in form ? form.upload : null} />
+		<FieldError id="upload-error" message={form?.errors?.upload} />
 		<Button type="submit" class="w-full" disabled={!data.arsAccountId || uploading}>
 			{uploading ? es.profile.galicia.uploading : es.profile.galicia.upload}
 		</Button>

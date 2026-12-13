@@ -1,4 +1,5 @@
-import { fail, redirect } from '@sveltejs/kit';
+import { formFail } from '#lib/form.ts';
+import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
 import { isValidPasswordLength } from '#lib/fields.ts';
 import { auth } from '#lib/server/auth.ts';
@@ -17,9 +18,9 @@ export const actions: Actions = {
 		const token = str(data, 'token');
 		const password = str(data, 'password');
 
-		if (!token) return fail(400, { expired: true });
+		if (!token) return formFail(400, { errors: { token: es.auth.expired.reset } });
 		if (!isValidPasswordLength(password)) {
-			return fail(400, { passwordError: es.common.fields.passwordMin });
+			return formFail(400, { errors: { password: es.common.fields.passwordMin } });
 		}
 
 		try {
@@ -27,7 +28,7 @@ export const actions: Actions = {
 		} catch (err) {
 			if (!isApiError(err)) throw err;
 			// Invalid, expired or already used token.
-			return fail(400, { expired: true });
+			return formFail(400, { errors: { token: es.auth.expired.reset } });
 		}
 		redirect(303, '/login?reset=1');
 	}

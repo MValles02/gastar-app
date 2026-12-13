@@ -1,6 +1,6 @@
+import { formFail } from '#lib/form.ts';
 import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
-import { formFail } from '#lib/form.ts';
 import { auth } from '#lib/server/auth.ts';
 import {
 	googleReauthAction,
@@ -34,14 +34,14 @@ export const actions: Actions = {
 
 		if (gate.mode === 'password') {
 			const password = str(await request.formData(), 'password');
-			if (!password) return formFail(400, { formError: es.profile.errors.passwordRequired });
+			if (!password) return formFail(400, { errors: { form: es.profile.errors.passwordRequired } });
 
 			try {
 				await auth.api.verifyPassword({ body: { password }, headers: request.headers });
 			} catch (err) {
 				if (!isApiError(err)) throw err;
 				gate.recordFailure();
-				return formFail(400, { formError: es.profile.errors.passwordWrong });
+				return formFail(400, { errors: { form: es.profile.errors.passwordWrong } });
 			}
 		}
 

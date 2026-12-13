@@ -1,5 +1,5 @@
-import { error, redirect } from '@sveltejs/kit';
 import { formFail } from '#lib/form.ts';
+import { error, redirect } from '@sveltejs/kit';
 import { automaticEnabled, changeImportFrom, sourceStatus } from '#lib/server/imports/automatic.ts';
 import { str } from '#lib/server/forms.ts';
 import { getGaliciaConnection } from '#lib/server/imports/galicia/connection.ts';

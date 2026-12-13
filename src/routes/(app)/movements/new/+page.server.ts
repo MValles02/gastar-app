@@ -1,5 +1,5 @@
-import { redirect } from '@sveltejs/kit';
 import { formFail } from '#lib/form.ts';
+import { redirect } from '@sveltejs/kit';
 import { PREFERENCE_COOKIE_OPTIONS } from '#lib/server/cookies.ts';
 import { preferredCurrency } from '#lib/server/currency-pref.ts';
 import type { Actions, PageServerLoad } from './$types';

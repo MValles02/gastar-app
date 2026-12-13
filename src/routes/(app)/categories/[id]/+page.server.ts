@@ -1,6 +1,6 @@
+import { formFail } from '#lib/form.ts';
 import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
-import { formFail } from '#lib/form.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { parseCategoryForm, toFormValues } from '#lib/server/categories/form.ts';
 import {

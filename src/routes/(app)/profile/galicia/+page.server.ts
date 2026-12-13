@@ -1,6 +1,6 @@
-import { fail, redirect } from '@sveltejs/kit';
-import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
+import { redirect } from '@sveltejs/kit';
+import { es } from '#lib/copy/es.ts';
 import { CURRENCY_NAME } from '#lib/money.ts';
 import { str } from '#lib/server/forms.ts';
 import { chooseGaliciaAccount } from '#lib/server/imports/cards.ts';
@@ -51,28 +51,31 @@ export const actions: Actions = {
 	upload: async ({ locals, request }) => {
 		const userId = requireUser(locals).id;
 		if (isBlocked('statementUpload', userId)) {
-			return fail(429, { upload: es.profile.galicia.rateLimited });
+			return formFail(429, { errors: { upload: es.profile.galicia.rateLimited } });
 		}
 		const file = (await request.formData()).get('statement');
 		const fileError = checkStatementFile(file);
-		if (fileError) return fail(400, { upload: fileError });
+		if (fileError) return formFail(400, { errors: { upload: fileError } });
 		// Counts uploads that pass the size checks, before parsing.
 		record('statementUpload', userId);
 
 		const bytes = await readStatementPdf(file as File);
-		if (!bytes) return fail(400, { upload: es.profile.galicia.statement.unreadable });
+		if (!bytes)
+			return formFail(400, { errors: { upload: es.profile.galicia.statement.unreadable } });
 		let result;
 		try {
 			result = await importStatement(userId, await parseGaliciaStatement(bytes));
 		} catch (e) {
 			if (e instanceof StatementError)
-				return fail(400, { upload: es.profile.galicia.statement[e.code] });
+				return formFail(400, { errors: { upload: es.profile.galicia.statement[e.code] } });
 			// Never log the statement itself: only that it failed and the DB code, if any.
 			console.error('[galicia] statement import failed', pgErrorCode(e) ?? 'unknown');
-			return fail(500, { upload: es.profile.galicia.importFailed });
+			return formFail(500, { errors: { upload: es.profile.galicia.importFailed } });
 		}
 		if (!result.ok) {
-			return fail(400, { upload: es.profile.galicia.missingAccount[result.missing] });
+			return formFail(400, {
+				errors: { upload: es.profile.galicia.missingAccount[result.missing] }
+			});
 		}
 		redirect(303, importUploadHref(result.created, result.autoApproved));
 	}

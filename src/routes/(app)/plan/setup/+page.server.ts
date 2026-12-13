@@ -1,5 +1,5 @@
-import { redirect } from '@sveltejs/kit';
 import { formFail } from '#lib/form.ts';
+import { redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { parseStep, setupStepHref, WIZARD_STEPS, wizardStep } from '#lib/plan-wizard.ts';
 import { PLAN_SAVED_HREF } from '#lib/toast-flags.ts';
@@ -27,7 +27,7 @@ export const actions: Actions = {
 	savings: async ({ locals, request }) => {
 		const userId = requireUser(locals).id;
 		const r = await saveSavings(userId, await request.formData(), 'upsert');
-		if (!r.ok) return formFail(400, { formError: r.message });
+		if (!r.ok) return formFail(400, { errors: { form: r.message } });
 		redirect(303, setupStepHref(wizardStep('limits')));
 	},
 	suggested: async ({ locals }) => {

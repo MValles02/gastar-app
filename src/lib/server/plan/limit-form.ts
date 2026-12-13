@@ -1,5 +1,5 @@
-import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
+import { es } from '#lib/copy/es.ts';
 import { isCurrency, type Currency } from '#lib/money.ts';
 import { PLAN_CURRENCY } from '#lib/plan.ts';
 import { parseLimitAmount } from '#lib/plan-wizard.ts';

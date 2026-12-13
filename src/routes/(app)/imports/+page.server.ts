@@ -1,4 +1,5 @@
-import { fail, redirect } from '@sveltejs/kit';
+import { formFail } from '#lib/form.ts';
+import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
 import { ALREADY_REVIEWED, UNMATCHED_FAILED } from '#lib/imports.ts';
 import type { Currency } from '#lib/money.ts';
@@ -171,18 +172,19 @@ export const actions: Actions = {
 	approveOne: async ({ locals, request }) => {
 		const userId = requireUser(locals).id;
 		const id = String((await request.formData()).get('id') ?? '');
-		if (!isUuid(id)) return fail(400, { message: es.imports.errors.approveFailed });
+		if (!isUuid(id)) return formFail(400, { errors: { form: es.imports.errors.approveFailed } });
 		const item = await getImport(userId, id);
-		if (!item || item.status !== 'pending') return fail(409, { message: ALREADY_REVIEWED });
+		if (!item || item.status !== 'pending')
+			return formFail(409, { errors: { form: ALREADY_REVIEWED } });
 		const ctx = await suggestionContext(userId);
 		try {
 			const out = await approveSuggestion(userId, item, ctx);
-			if (out === 'none') return fail(400, { message: es.imports.errors.review });
+			if (out === 'none') return formFail(400, { errors: { form: es.imports.errors.review } });
 			if (out === 'approved') return { approvedId: id };
-			return fail(409, { message: ALREADY_REVIEWED });
+			return formFail(409, { errors: { form: ALREADY_REVIEWED } });
 		} catch (e) {
 			console.error('[imports] quick approve failed', pgErrorCode(e) ?? 'unknown');
-			return fail(400, { message: es.imports.errors.approveFailed });
+			return formFail(400, { errors: { form: es.imports.errors.approveFailed } });
 		}
 	},
 
@@ -192,12 +194,12 @@ export const actions: Actions = {
 	discardUnmatched: async ({ locals, request }) => {
 		const userId = requireUser(locals).id;
 		const id = String((await request.formData()).get('id') ?? '');
-		if (!isUuid(id)) return fail(400, { message: UNMATCHED_FAILED.discard });
+		if (!isUuid(id)) return formFail(400, { errors: { form: UNMATCHED_FAILED.discard } });
 		const result = await discardUnmatched(userId, id);
 		if (result === 'changed') {
-			return fail(409, { message: es.imports.errors.discardChanged });
+			return formFail(409, { errors: { form: es.imports.errors.discardChanged } });
 		}
-		if (result === 'stale') return fail(409, { message: UNMATCHED_FAILED.discard });
+		if (result === 'stale') return formFail(409, { errors: { form: UNMATCHED_FAILED.discard } });
 		return { discardedId: id };
 	},
 
@@ -205,7 +207,7 @@ export const actions: Actions = {
 	keepUnmatched: async ({ locals, request }) => {
 		const id = String((await request.formData()).get('id') ?? '');
 		if (!isUuid(id) || !(await keepUnmatched(requireUser(locals).id, id))) {
-			return fail(409, { message: UNMATCHED_FAILED.keep });
+			return formFail(409, { errors: { form: UNMATCHED_FAILED.keep } });
 		}
 		return { keptId: id };
 	},

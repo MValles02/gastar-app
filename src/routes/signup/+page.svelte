@@ -39,7 +39,7 @@
 				<GoogleButton />
 			{/if}
 
-			<AuthForm action="?/signup" submitLabel={es.auth.signup.submit} error={form?.formError}>
+			<AuthForm action="?/signup" submitLabel={es.auth.signup.submit} error={form?.errors?.form}>
 				<Group outlineErrors>
 					<li class:bad={!!form?.errors?.name}>
 						<TextField
@@ -49,7 +49,7 @@
 							autocomplete="name"
 							maxlength={USER_NAME_MAX_LENGTH}
 							required
-							value={form?.name ?? ''}
+							value={form?.values?.name ?? ''}
 							error={form?.errors?.name}
 						/>
 					</li>
@@ -62,7 +62,7 @@
 							autocapitalize="none"
 							required
 							autocomplete="email"
-							value={form?.email ?? ''}
+							value={form?.values?.email ?? ''}
 							error={form?.errors?.email}
 						/>
 					</li>

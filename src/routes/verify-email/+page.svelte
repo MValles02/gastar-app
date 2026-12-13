@@ -13,7 +13,7 @@
 	let { form }: { form: ActionData } = $props();
 
 	// A rejected resend (no JS) comes back with the typed address.
-	let email = $derived(form?.email ?? '');
+	let email = $derived(form?.values?.email ?? '');
 
 	// The address we sent the link to, when this browser knows it: asking for a new one is one tap.
 	onMount(() => {
@@ -36,7 +36,7 @@
 	<LinkExpired description={es.auth.expired.verify}>
 		<AuthForm action="?/resend" submitLabel={es.auth.expired.again}>
 			<Group outlineErrors>
-				<li class:bad={!!form?.emailError}>
+				<li class:bad={!!form?.errors?.email}>
 					<Field
 						id="email"
 						name="email"
@@ -46,7 +46,7 @@
 						required
 						autocomplete="username"
 						bind:value={email}
-						error={form?.emailError}
+						error={form?.errors?.email}
 					/>
 				</li>
 			</Group>

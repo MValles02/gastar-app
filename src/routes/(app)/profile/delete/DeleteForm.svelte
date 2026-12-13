@@ -21,8 +21,8 @@
 
 	let password = $state('');
 	// The drawer's post reports the failure here.
-	let posted = $state<{ formError?: string; reauth?: boolean } | undefined>();
-	const message = $derived(posted?.formError);
+	let posted = $state<{ errors?: { form?: string }; reauth?: boolean } | undefined>();
+	const message = $derived(posted?.errors?.form);
 	const hasPassword = $derived(reauthMode === 'password');
 	const needsGoogle = $derived(needsGoogleReauth(reauthMode, !!posted?.reauth));
 </script>
@@ -45,7 +45,7 @@
 		action="/profile/delete?/delete"
 		inPlace
 		onsubmit={() => (posted = undefined)}
-		onfailure={(data: { formError?: string; reauth?: boolean }) => (posted = data)}
+		onfailure={(data: { errors?: { form?: string }; reauth?: boolean }) => (posted = data)}
 		errorToast={es.profile.delete.failed}
 		submitLabel={es.profile.delete.action}
 		canSave={!hasPassword || !!password}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formError } from '#lib/form.ts';
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
@@ -194,9 +195,7 @@
 											if (result.type === 'success') {
 												toast.success(a.done);
 											} else if (result.type === 'failure') {
-												toast.error(
-													(result.data as { message?: string } | undefined)?.message ?? a.failed
-												);
+												toast.error(formError(result.data) ?? a.failed);
 											} else {
 												toast.error(a.failed);
 											}
