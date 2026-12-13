@@ -26,3 +26,18 @@ export function notFoundHelpers(message: string) {
 	};
 	return { notFound, requireId };
 }
+
+/**
+ * The URL of a posted same-origin return path, or null. Absolute and
+ * protocol-relative URLs, another origin and dot segments that normalize to `//host` are rejected, so
+ * no action can be turned into an open redirect.
+ */
+export function sameOriginUrl(value: unknown, base: URL): URL | null {
+	if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return null;
+	try {
+		const url = new URL(value, base);
+		return url.origin === base.origin && !url.pathname.startsWith('//') ? url : null;
+	} catch {
+		return null;
+	}
+}

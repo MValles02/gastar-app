@@ -2,8 +2,15 @@ import { formFail } from '#lib/form.ts';
 import { type RequestEvent } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
 import { isUuid } from '../db/util';
+import { str } from '../forms';
 import { requireUser } from '../guards';
 import { undoApproval } from './store';
+
+/** The posted item `id`, or null when it is not a uuid. */
+export async function postedItemId(request: Request) {
+	const id = str(await request.formData(), 'id');
+	return isUuid(id) ? id : null;
+}
 
 /**
  * Deshacer of a quick or automatic approval (inbox and /imports/auto): removes its movement and puts the
@@ -11,8 +18,8 @@ import { undoApproval } from './store';
  */
 export async function undoApprovalAction({ locals, request }: RequestEvent) {
 	const userId = requireUser(locals).id;
-	const id = String((await request.formData()).get('id') ?? '');
-	if (!isUuid(id)) return formFail(400, { errors: { form: es.imports.errors.undoFailed } });
+	const id = await postedItemId(request);
+	if (!id) return formFail(400, { errors: { form: es.imports.errors.undoFailed } });
 	const result = await undoApproval(userId, id);
 	if (result === 'changed') {
 		return formFail(409, { errors: { form: es.imports.errors.undoChanged } });

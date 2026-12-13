@@ -2,7 +2,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 import { canAccessOwn, userOwned } from '../access';
 import { db } from '../db';
 import { cardAlerts, importCards } from '../db/schema';
-import { convertWaitingAlerts } from './card-alerts';
+import { cardOfAlert, convertWaitingAlerts } from './card-alerts';
 import { isActiveAccountIn } from './connections';
 import { accountsFor, getGaliciaConnection, setGaliciaAccount } from './galicia/connection';
 import { es } from '#lib/copy/es.ts';
@@ -39,14 +39,7 @@ export function listUnknownCards(userId: string) {
 	return db
 		.selectDistinct({ network: cardAlerts.network, last4: cardAlerts.last4 })
 		.from(cardAlerts)
-		.leftJoin(
-			importCards,
-			and(
-				eq(importCards.userId, cardAlerts.userId),
-				eq(importCards.network, cardAlerts.network),
-				eq(importCards.last4, cardAlerts.last4)
-			)
-		)
+		.leftJoin(importCards, cardOfAlert)
 		.where(and(canAccessOwn(userId, cardAlerts), isNull(importCards.id)))
 		.orderBy(asc(cardAlerts.last4))
 		.then(withSlug);

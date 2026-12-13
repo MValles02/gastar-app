@@ -33,7 +33,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		filters: { q, archived, kind, currency },
 		facets,
-		hasAnyCategory: anyCategory.length > 0,
+		hasAnyCategory: anyCategory,
 		groups
 	};
 };

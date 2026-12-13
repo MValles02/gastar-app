@@ -1,6 +1,7 @@
 import { dayOfMonth, localDay } from '#lib/dates.ts';
 import { NEW_MOVEMENT_PATH } from '#lib/movement.ts';
 import { TOAST_FLAGS, withSavedMovement } from '#lib/toast-flags.ts';
+import { sameOriginUrl } from '../guards';
 import { createMovementWithRule } from '../recurring/queries';
 import type { MovementRow } from './form';
 import { createMovement } from './queries';
@@ -11,19 +12,16 @@ import { createMovement } from './queries';
  * origin) is rejected, so the action can't be turned into an open redirect.
  */
 function originPath(value: unknown, base: URL): string | null {
-	if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return null;
-	let url: URL;
-	let path: string;
+	const url = sameOriginUrl(value, base);
+	if (!url) return null;
+	// Compared decoded and without a trailing slash: `/movements/%6Eew/` is this form too.
+	let path;
 	try {
-		url = new URL(value, base);
-		// Compared decoded and without a trailing slash: `/movements/%6Eew/` is this form too.
 		path = decodeURIComponent(url.pathname).replace(/\/+$/, '');
 	} catch {
 		return null;
 	}
-	// Dot segments can normalize to a protocol-relative path (`/.//evil.com` → `//evil.com`).
-	if (url.origin !== base.origin || url.pathname.startsWith('//') || path === NEW_MOVEMENT_PATH)
-		return null;
+	if (path === NEW_MOVEMENT_PATH) return null;
 	for (const flag of TOAST_FLAGS) url.searchParams.delete(flag);
 	return url.pathname + url.search;
 }

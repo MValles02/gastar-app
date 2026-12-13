@@ -46,11 +46,9 @@ function usageCount(userId: string) {
 
 /** Includes archived categories. */
 export function hasAnyCategory(userId: string) {
-	return db
-		.select({ id: categories.id })
-		.from(categories)
-		.where(canAccessOwn(userId, categories))
-		.limit(1);
+	return exists(
+		db.select({ id: categories.id }).from(categories).where(canAccessOwn(userId, categories))
+	);
 }
 
 export function getCategory(userId: string, id: string) {

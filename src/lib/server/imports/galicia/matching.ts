@@ -4,6 +4,7 @@ import { addDays, dayStart, localDay } from '#lib/dates.ts';
 import type { Currency } from '#lib/money.ts';
 import { canAccessAccount, canAccessOwn } from '../../access';
 import { db } from '../../db';
+import { exists } from '../../db/sql';
 import { cardAlerts, financialAccounts, importItems, recurringMovements } from '../../db/schema';
 import { batches, type ImportRow } from '../ingest';
 import { ALERT_KEYS, alertKey, diffKey, STATEMENT_KEYS, statementPurchaseDay } from '../keys';
@@ -105,13 +106,13 @@ export function pickMatch<C extends Candidate>(
 }
 
 /** Whether `key` is already an item's external key or alias key of the user (`mine` is their ownership filter). */
-async function keyTaken(mine: SQL, key: string): Promise<boolean> {
-	const found = await db
-		.select({ id: importItems.id })
-		.from(importItems)
-		.where(and(mine, or(eq(importItems.aliasKey, key), eq(importItems.externalKey, key))))
-		.limit(1);
-	return found.length > 0;
+function keyTaken(mine: SQL, key: string): Promise<boolean> {
+	return exists(
+		db
+			.select({ id: importItems.id })
+			.from(importItems)
+			.where(and(mine, or(eq(importItems.aliasKey, key), eq(importItems.externalKey, key))))
+	);
 }
 
 const cleaned = (source: SourceId, merchant: string | null) =>

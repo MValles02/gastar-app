@@ -7,7 +7,7 @@ import { PREFERENCE_COOKIE_OPTIONS, THEME_COOKIE } from '#lib/server/cookies.ts'
 import { str } from '#lib/server/forms.ts';
 import { profileCounts } from '#lib/server/profile-queries.ts';
 import { requireUser } from '#lib/server/guards.ts';
-import { hasPassword } from '#lib/server/reauth.ts';
+import { CREDENTIAL_PROVIDER_ID, hasProvider } from '#lib/server/reauth.ts';
 import { isTheme, type Theme } from '#lib/theme.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -19,7 +19,7 @@ export const load: PageServerLoad = async ({ locals, cookies }) => {
 		user: { name: user.name, email: user.email },
 		theme: parseTheme(cookies.get(THEME_COOKIE)),
 		counts: await profileCounts(user.id),
-		hasPassword: await hasPassword(user.id)
+		hasPassword: await hasProvider(user.id, CREDENTIAL_PROVIDER_ID)
 	};
 };
 

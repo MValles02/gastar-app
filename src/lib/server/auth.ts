@@ -10,7 +10,7 @@ import { db } from './db';
 import { sendEmail } from './email';
 import { RESET_PASSWORD_TOKEN_TTL_S, VERIFY_EMAIL_TOKEN_TTL_S } from '#lib/constants.ts';
 import { BETTER_AUTH_RULES } from './rate-limit';
-import { GOOGLE_PROVIDER_ID } from './reauth';
+import { GOOGLE_PROVIDER_ID, idTokenClaims } from './reauth';
 import { CLIENT_IP_HEADER } from './env-check';
 import * as schema from './db/schema';
 
@@ -34,16 +34,11 @@ export const signupOpen = env.SIGNUP_OPEN === '1';
  */
 async function googleProfile({ idToken }: { idToken?: string }) {
 	if (!idToken) return null;
-	let claims;
-	try {
-		claims = JSON.parse(Buffer.from(idToken.split('.')[1] ?? '', 'base64url').toString());
-	} catch {
-		return null;
-	}
-	if (claims.email_verified !== true || typeof claims.email !== 'string') return null;
+	const claims = idTokenClaims(idToken);
+	if (claims?.email_verified !== true || typeof claims.email !== 'string') return null;
 	const name = typeof claims.name === 'string' ? claims.name.trim() : '';
 	return {
-		sub: claims.sub,
+		sub: claims.sub as string,
 		email: claims.email,
 		emailVerified: true,
 		// The picture is not stored.

@@ -4,7 +4,7 @@ import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
 import { ALREADY_REVIEWED, UNMATCHED_FAILED } from '#lib/imports.ts';
 import type { Currency } from '#lib/money.ts';
-import { undoApprovalAction } from '#lib/server/imports/actions.ts';
+import { postedItemId, undoApprovalAction } from '#lib/server/imports/actions.ts';
 import {
 	approveAllSuggested,
 	approveSuggestion,
@@ -24,7 +24,6 @@ import { importPrefill, importTitle, installmentAmounts } from '#lib/server/impo
 import { importSource } from '#lib/server/imports/sources.ts';
 import { getImport, listAutoApproved, listPendingImports } from '#lib/server/imports/store.ts';
 import { dayHeading } from '#lib/server/month.ts';
-import { isUuid } from '#lib/server/db/util.ts';
 import { pgErrorCode } from '#lib/server/db/errors.ts';
 import { requireUser } from '#lib/server/guards.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -172,8 +171,8 @@ export const actions: Actions = {
 	/** Quick "Aprobar" of one suggested row; answers with the id so the page can offer Deshacer. */
 	approveOne: async ({ locals, request }) => {
 		const userId = requireUser(locals).id;
-		const id = String((await request.formData()).get('id') ?? '');
-		if (!isUuid(id)) return formFail(400, { errors: { form: es.imports.errors.approveFailed } });
+		const id = await postedItemId(request);
+		if (!id) return formFail(400, { errors: { form: es.imports.errors.approveFailed } });
 		const item = await getImport(userId, id);
 		if (!item || item.status !== 'pending')
 			return formFail(409, { errors: { form: ALREADY_REVIEWED } });
@@ -194,8 +193,8 @@ export const actions: Actions = {
 	/** "Descartar" of an alert that never appeared in a statement: undoes its movement and rejects the item. */
 	discardUnmatched: async ({ locals, request }) => {
 		const userId = requireUser(locals).id;
-		const id = String((await request.formData()).get('id') ?? '');
-		if (!isUuid(id)) return formFail(400, { errors: { form: UNMATCHED_FAILED.discard } });
+		const id = await postedItemId(request);
+		if (!id) return formFail(400, { errors: { form: UNMATCHED_FAILED.discard } });
 		const result = await discardUnmatched(userId, id);
 		if (result === 'changed') {
 			return formFail(409, { errors: { form: es.imports.errors.discardChanged } });
@@ -206,8 +205,8 @@ export const actions: Actions = {
 
 	/** "Dejar": keeps the alert's movement and drops it from the list. */
 	keepUnmatched: async ({ locals, request }) => {
-		const id = String((await request.formData()).get('id') ?? '');
-		if (!isUuid(id) || !(await keepUnmatched(requireUser(locals).id, id))) {
+		const id = await postedItemId(request);
+		if (!id || !(await keepUnmatched(requireUser(locals).id, id))) {
 			return formFail(409, { errors: { form: UNMATCHED_FAILED.keep } });
 		}
 		return { keptId: id };

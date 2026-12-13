@@ -1,8 +1,7 @@
-import { NAME_MAX_LENGTH } from '#lib/constants.ts';
 import { es } from '#lib/copy/es.ts';
 import { CATEGORY_ICONS, SWATCHES, toCategoryIconKey, toSwatchKey } from '#lib/appearance.ts';
 import { CATEGORY_KINDS, type CategoryKind } from '#lib/movement.ts';
-import { readFields, requiredText, type FormParse } from '../forms';
+import { readFields, nameField, type FormParse } from '../forms';
 
 export const FIELDS = ['name', 'color', 'icon', 'kind'] as const;
 
@@ -13,11 +12,6 @@ export type CategoryData = {
 	kind: CategoryKind | null;
 };
 type CategoryFormErrors = Partial<Record<keyof CategoryData, string>>;
-
-const nameField = requiredText(NAME_MAX_LENGTH, {
-	empty: es.common.fields.enterName,
-	long: es.common.fields.tooLong('El nombre', NAME_MAX_LENGTH)
-});
 
 export const toFormValues = (c: {
 	name: string;

@@ -1,8 +1,7 @@
-import { NAME_MAX_LENGTH } from '#lib/constants.ts';
 import { es } from '#lib/copy/es.ts';
 import { CURRENCIES, formatAmountInput, parseAmount, type Currency } from '#lib/money.ts';
 import { ACCOUNT_ICONS, SWATCHES, toIconKey, toSwatchKey } from '#lib/appearance.ts';
-import { amountFor, editFormData, readFields, requiredText, type FormParse } from '../forms';
+import { amountFor, editFormData, readFields, nameField, type FormParse } from '../forms';
 
 export const FIELDS = ['name', 'currency', 'initialBalance', 'icon', 'color'] as const;
 /** The only fields `?/update` takes; the currency never changes there. */
@@ -18,11 +17,6 @@ export type AccountData = {
 };
 type AccountFormErrors = Partial<Record<keyof AccountData, string>>;
 type AccountFormResult<D = AccountData> = FormParse<D, Record<string, string>, AccountFormErrors>;
-
-const nameField = requiredText(NAME_MAX_LENGTH, {
-	empty: es.common.fields.enterName,
-	long: es.common.fields.tooLong('El nombre', NAME_MAX_LENGTH)
-});
 
 export const toFormValues = (a: {
 	name: string;
