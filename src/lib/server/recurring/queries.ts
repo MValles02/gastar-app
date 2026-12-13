@@ -127,10 +127,10 @@ export function updateRecurring(userId: string, id: string, row: RecurringInput)
 		.returning({ id: recurringMovements.id });
 }
 
-export function setRecurringArchived(userId: string, id: string, archived: boolean) {
+export function setRecurringArchived(userId: string, id: string, at: Date | null) {
 	return db
 		.update(recurringMovements)
-		.set({ archivedAt: archived ? new Date() : null, updatedAt: new Date() })
+		.set({ archivedAt: at, updatedAt: new Date() })
 		.where(ownRule(userId, id))
 		.returning({ id: recurringMovements.id });
 }

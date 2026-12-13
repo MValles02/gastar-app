@@ -8,7 +8,8 @@ import { ruleDueThisMonth } from '../plan/month-plan';
 import { toFormValues } from './form';
 import { getRecurring } from './queries';
 
-const { notFound, requireId } = notFoundHelpers(es.plan.errors.recurringNotFound);
+export const ruleGuards = notFoundHelpers(es.plan.errors.recurringNotFound);
+const { notFound, requireId } = ruleGuards;
 
 export async function findRule(userId: string, id: string) {
 	requireId(id);

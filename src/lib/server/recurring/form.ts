@@ -6,7 +6,7 @@ import { MAX_DAY_OF_MONTH } from '#lib/constants.ts';
 import { getAccount } from '../accounts/queries';
 import { getCategory } from '../categories/queries';
 import { isUuid } from '../db/util';
-import { amountFor, editFormData, readFields } from '../forms';
+import { amountFor, editFormData, readFields, type FormParse } from '../forms';
 import { descriptionField, kindMismatchMessage } from '../movements/form';
 import { recurringSuggestions } from '../plan/month-plan';
 
@@ -72,20 +72,18 @@ type RecurringFormValues = Record<
 	'type' | 'description' | 'amount' | 'accountId' | 'categoryId' | 'dayOfMonth',
 	string
 >;
-type RecurringFormResult =
-	| {
-			ok: true;
-			values: RecurringFormValues;
-			data: {
-				type: Exclude<MovementType, 'transfer'>;
-				description: string;
-				amount: number;
-				accountId: string;
-				categoryId: string;
-				dayOfMonth: number;
-			};
-	  }
-	| { ok: false; values: RecurringFormValues; errors: Partial<RecurringFormValues> };
+type RecurringFormResult = FormParse<
+	{
+		type: Exclude<MovementType, 'transfer'>;
+		description: string;
+		amount: number;
+		accountId: string;
+		categoryId: string;
+		dayOfMonth: number;
+	},
+	RecurringFormValues,
+	Partial<RecurringFormValues>
+>;
 
 /**
  * Pure: validates the recurring income/payment form (ownership is checked by the caller).

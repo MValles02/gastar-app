@@ -11,7 +11,7 @@ import {
 	RATE_CURRENCY
 } from '#lib/money.ts';
 import { isUuid } from '../db/util';
-import { amountFor, readFields, requiredText } from '../forms';
+import { amountFor, readFields, requiredText, type FormParse } from '../forms';
 import { dayStart, localDay } from '../month';
 
 export type MovementData = {
@@ -36,9 +36,7 @@ export const FIELDS = [
 ] as const;
 type MovementField = (typeof FIELDS)[number];
 type MovementFormErrors = Partial<Record<MovementField, string>>;
-type MovementFormResult =
-	| { ok: true; values: Record<string, string>; data: MovementData }
-	| { ok: false; values: Record<string, string>; errors: MovementFormErrors };
+type MovementFormResult = FormParse<MovementData, Record<string, string>, MovementFormErrors>;
 
 export type MovementRow = MovementData & { destinationAmount: number | null };
 type MovementResolveResult =

@@ -6,7 +6,8 @@ import {
 	setRecurringArchived,
 	updateRecurring
 } from '#lib/server/recurring/queries.ts';
-import { detailOf, findRule } from '#lib/server/recurring/detail.ts';
+import { detailOf, findRule, ruleGuards } from '#lib/server/recurring/detail.ts';
+import { archiveActions } from '#lib/server/lifecycle.ts';
 import { requireUser } from '#lib/server/guards.ts';
 import { editedForm, readRecurringForm } from '#lib/server/recurring/form.ts';
 
@@ -25,12 +26,7 @@ export const actions: Actions = {
 		await updateRecurring(userId, params.id, r.data);
 		redirect(303, planReturn(url.searchParams.get('wizard')));
 	},
-	archive: async ({ locals, params }) => {
-		const userId = requireUser(locals).id;
-		const rule = await findRule(userId, params.id);
-		await setRecurringArchived(userId, rule.id, rule.archivedAt === null);
-		return { archived: rule.archivedAt === null };
-	},
+	...archiveActions(setRecurringArchived, ruleGuards),
 	delete: async ({ locals, params, url }) => {
 		const userId = requireUser(locals).id;
 		await findRule(userId, params.id);

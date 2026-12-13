@@ -1,5 +1,11 @@
 import { es } from '#lib/copy/es.ts';
+import type { FormErrors } from '#lib/form.ts';
 import { type Currency, isWholeFor } from '#lib/money.ts';
+
+/** What every form parser returns: the posted `values` (to refill the form) and the parsed `data` or the `errors`. */
+export type FormParse<D, V = Record<string, string>, E = FormErrors> = { values: V } & (
+	{ ok: true; data: D } | { ok: false; errors: E }
+);
 
 /** A posted text field; a missing or file field reads as ''. */
 export const str = (fd: FormData, key: string) => {
