@@ -144,7 +144,7 @@ export const categories = pgTable(
 			.$onUpdate(() => new Date())
 			.notNull()
 	},
-	// Case-insensitive, matching categoryNameTaken; a concurrent duplicate surfaces as 23505.
+	// Case-insensitive; a duplicate surfaces as 23505 (writeIfNameFree).
 	(table) => [
 		uniqueIndex('categories_user_id_lower_name_idx').on(table.userId, sql`lower(${table.name})`),
 		check('categories_kind_check', sql`${table.kind} <> 'transfer'`)

@@ -47,15 +47,13 @@ export function archiveActions(
 	return { archive: action(true), unarchive: action(false) };
 }
 
-/** `?/delete`: 409 with `message` while anything references the row, else deletes and redirects. */
+/** `?/delete`: 409 with `message` when a foreign key still references the row, else deletes and redirects. */
 export function deleteUnlessReferenced(
 	{
-		isReferenced,
 		remove,
 		message,
 		redirectTo
 	}: {
-		isReferenced: (userId: string, id: string) => Promise<boolean>;
 		remove: Write;
 		message: string;
 		redirectTo: string;
@@ -65,7 +63,6 @@ export function deleteUnlessReferenced(
 	return async ({ locals, params }: IdEvent) => {
 		const userId = requireUser(locals).id;
 		requireId(params.id);
-		if (await isReferenced(userId, params.id)) return formFail(409, { errors: { form: message } });
 		const rows = await catchForeignKey(() => remove(userId, params.id));
 		if (!rows) return formFail(409, { errors: { form: message } });
 		if (rows.length === 0) notFound();

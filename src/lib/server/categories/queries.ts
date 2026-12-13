@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { categories, financialAccounts, movements } from '../db/schema';
 import { canAccessOwn, ownedMovements, userOwned } from '../access';
@@ -69,32 +69,8 @@ export function isCategoryReferenced(userId: string, id: string) {
 	);
 }
 
-function categoryNameTaken(userId: string, name: string, exceptId?: string) {
-	return db
-		.select({ id: categories.id })
-		.from(categories)
-		.where(
-			and(
-				canAccessOwn(userId, categories),
-				sql`lower(${categories.name}) = lower(${name})`,
-				exceptId ? ne(categories.id, exceptId) : undefined
-			)
-		)
-		.limit(1);
-}
-
-/**
- * Runs `write` unless another of the user's categories already has this name (case-insensitive).
- * The unique index still catches a concurrent write that lands between the check and `write`.
- * Returns null when the name is taken.
- */
-export async function writeIfNameFree<T>(
-	userId: string,
-	name: string,
-	write: () => Promise<T>,
-	exceptId?: string
-): Promise<T | null> {
-	if ((await categoryNameTaken(userId, name, exceptId)).length > 0) return null;
+/** Runs `write`; null when another of the user's categories has the name (the case-insensitive unique index). */
+export async function writeIfNameFree<T>(write: () => Promise<T>): Promise<T | null> {
 	try {
 		return await write();
 	} catch (e) {

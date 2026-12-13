@@ -47,7 +47,6 @@ export const actions: Actions = {
 	...archiveActions(setArchived, guards),
 	delete: deleteUnlessReferenced(
 		{
-			isReferenced: isAccountReferenced,
 			remove: deleteAccount,
 			message: es.accounts.errors.deleteReferenced,
 			redirectTo: '/accounts'
