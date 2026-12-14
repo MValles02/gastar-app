@@ -91,7 +91,7 @@
 	}
 </script>
 
-<div class="options" bind:this={ref}>
+<div class="flex flex-col gap-4" bind:this={ref}>
 	{#each sections as section, i (i)}
 		<section>
 			{#if section.label}<SectionLabel text={section.label} as="h3" />{/if}
@@ -113,10 +113,12 @@
 						onkeydown={arrowKeys ? navigate : undefined}
 					>
 						{#snippet trailing()}
-							<span class="end">
-								{#if metaText}<span class="meta">{metaText}</span>{/if}
+							<span class="flex items-center justify-end gap-3">
+								{#if metaText}<span class="font-size-sm font-normal text-muted-foreground">
+										{metaText}
+									</span>{/if}
 								{@render end?.(item)}
-								{#if !more}<span class="check" class:on={picked}>
+								{#if !more}<span class={['flex text-primary', picked ? 'visible' : 'invisible']}>
 										<Icon name="check" size="md" />
 									</span>{/if}
 							</span>
@@ -129,50 +131,11 @@
 	{#if create}
 		<Group>
 			<Row
-				class="create"
 				title={create.label}
-				glyph={{ icon: 'plus' }}
+				glyph={{ icon: 'plus', dashed: true }}
 				chevron={false}
 				onclick={create.onclick}
 			/>
 		</Group>
 	{/if}
 </div>
-
-<style>
-	.options {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-
-	.end {
-		display: flex;
-		align-items: center;
-		justify-content: flex-end;
-		gap: var(--space-3);
-	}
-
-	.meta {
-		color: var(--color-muted-foreground);
-		font-size: var(--text-sm);
-		font-weight: 400;
-	}
-
-	.check {
-		display: flex;
-		color: var(--color-primary);
-		visibility: hidden;
-	}
-
-	.check.on {
-		visibility: visible;
-	}
-
-	/* The dashed plus glyph: an empty slot, not an option. */
-	.options :global(.create .glyph) {
-		background: transparent;
-		outline: 1px dashed var(--color-input);
-		outline-offset: -1px;
-	}
-</style>

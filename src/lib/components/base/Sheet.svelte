@@ -39,7 +39,7 @@
 		bare?: boolean;
 		/** CSS selector of the element inside the sheet to focus when it opens (default: the dialog's own choice). */
 		initialFocus?: string;
-		/** Pinned below the scrolling body (the filter sheets' Limpiar / Ver N buttons). */
+		/** Pinned below the scrolling body (the filter sheets' Limpiar / Ver N buttons, which size themselves). */
 		footer?: Snippet;
 		children: Snippet;
 	} = $props();
@@ -139,9 +139,7 @@
 				{@render children()}
 			</div>
 		{/if}
-		{#if footer}<div
-				class="flex gap-3 bg-popover px-4 pt-3 pb-safe-bottom-sm *:min-w-0 *:flex-1 [&>.wide]:grow-2"
-			>
+		{#if footer}<div class="flex gap-3 bg-popover px-4 pt-3 pb-safe-bottom-sm">
 				{@render footer()}
 			</div>{/if}
 	</Drawer.Content>

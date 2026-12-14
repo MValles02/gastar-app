@@ -40,9 +40,11 @@
 {#snippet dest()}
 	<span aria-live="polite">
 		{#if converted}
-			<span class="converted">{formatMoney(converted.cents, converted.currency)}</span>
+			<span class="font-semibold text-transfer">
+				{formatMoney(converted.cents, converted.currency)}
+			</span>
 		{:else}
-			<span class="placeholder">—</span>
+			<span class="font-normal text-muted-foreground">—</span>
 		{/if}
 	</span>
 {/snippet}
@@ -52,15 +54,3 @@
 	glyph={{ icon: 'wallet', tone: 'neutral' }}
 	trailing={dest}
 />
-
-<style>
-	.converted {
-		color: var(--color-transfer);
-		font-weight: 600;
-	}
-
-	.placeholder {
-		color: var(--color-muted-foreground);
-		font-weight: 400;
-	}
-</style>

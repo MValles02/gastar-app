@@ -48,8 +48,8 @@
 </script>
 
 <Sheet title={es.ui.iconColor.title} bind:open>
-	<div class="body">
-		<div class="preview">
+	<div class="flex flex-col gap-4">
+		<div class="flex justify-center">
 			<Glyph icon={glyph(stagedIcon)} tone={stagedColor} size="hero" />
 		</div>
 
@@ -85,61 +85,20 @@
 					<RadioGroup.Item
 						value={option.key}
 						aria-label={option.label}
-						class="absolute inset-0 size-full rounded-full border-0 opacity-0"
+						class="peer absolute inset-0 size-full rounded-full border-0 opacity-0"
 					/>
-					<span class="dot tone-{option.key}"></span>
+					<span
+						class="block aspect-square w-full max-w-lead rounded-full bg-(--tone) tone-{option.key} peer-focus-visible:outline-2 peer-focus-visible:outline-offset-6 peer-focus-visible:outline-ring peer-data-[state=checked]:ring-2 peer-data-[state=checked]:ring-(--tone) peer-data-[state=checked]:ring-offset-2 peer-data-[state=checked]:ring-offset-card"
+					></span>
 				</Label>
 			{/each}
 		</RadioGroup.Root>
 
-		<div class="actions">
-			<Button variant="outline" class="action" onclick={() => (open = false)}>
+		<div class="flex gap-3">
+			<Button variant="outline" class="min-w-0 flex-1" onclick={() => (open = false)}>
 				{es.ui.cancel}
 			</Button>
-			<Button class="action" onclick={done}>{es.ui.done}</Button>
+			<Button class="min-w-0 flex-1" onclick={done}>{es.ui.done}</Button>
 		</div>
 	</div>
 </Sheet>
-
-<style>
-	.body {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-
-	.preview {
-		display: flex;
-		justify-content: center;
-	}
-
-	.actions {
-		display: flex;
-		gap: var(--space-3);
-	}
-
-	.actions :global(.action) {
-		flex: 1 1 0;
-		min-width: 0;
-	}
-
-	.dot {
-		display: block;
-		aspect-ratio: 1;
-		width: 100%;
-		max-width: var(--spacing-lead);
-		border-radius: var(--radius-pill);
-		background: var(--tone);
-	}
-
-	:global([data-state='checked']) ~ .dot {
-		box-shadow:
-			0 0 0 2px var(--color-card),
-			0 0 0 4px var(--tone);
-	}
-
-	:global(:focus-visible) ~ .dot {
-		outline: 2px solid var(--color-ring);
-		outline-offset: 6px;
-	}
-</style>

@@ -121,12 +121,14 @@
 </script>
 
 {#snippet footer()}
-	<Button variant="outline" onclick={clear}>{es.ui.clear}</Button>
-	<Button class="wide" onclick={apply}>{es.ui.showResults(count, es.ui.movementNoun)}</Button>
+	<Button variant="outline" class="min-w-0 flex-1" onclick={clear}>{es.ui.clear}</Button>
+	<Button class="min-w-0 flex-2" onclick={apply}>
+		{es.ui.showResults(count, es.ui.movementNoun)}
+	</Button>
 {/snippet}
 
 <Sheet title={es.ui.filters} bind:open {footer}>
-	<div class="filters">
+	<div class="flex flex-col gap-4">
 		<span id="f-currency-label" class="sr-only">{es.ui.currency}</span>
 		<Segmented
 			name="currency"
@@ -137,7 +139,8 @@
 		/>
 		<span id="f-type-label" class="sr-only">{es.ui.type}</span>
 		<Segmented name="type" options={typeOptions} bind:value={type} labelledby="f-type-label" />
-		<div class="group">
+		<!-- Rows of one card, like the movement form. -->
+		<div class="overflow-hidden rounded-card border border-card-edge bg-card">
 			<DateRangePicker bind:from bind:to />
 			<MultiPicker
 				legend={es.ui.account}
@@ -156,19 +159,3 @@
 		</div>
 	</div>
 </Sheet>
-
-<style>
-	.filters {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-
-	/* Rows of one card, like the movement form. */
-	.group {
-		overflow: hidden;
-		background: var(--color-card);
-		border: 1px solid var(--color-card-edge);
-		border-radius: var(--radius-card);
-	}
-</style>

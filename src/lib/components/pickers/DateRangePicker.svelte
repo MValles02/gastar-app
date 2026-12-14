@@ -110,7 +110,7 @@
 {/snippet}
 
 {#if mounted.current}
-	<div class="field">
+	<div class="flex flex-col">
 		<Picker
 			{labelId}
 			label={es.ui.dateRange.label}
@@ -126,31 +126,9 @@
 		<input type="hidden" name="to" value={to} disabled={!to} />
 	</div>
 {:else}
-	<fieldset class="native">
-		<legend>{es.ui.dateRange.label}</legend>
+	<fieldset class="m-0 flex flex-col gap-2 border-0 p-4">
+		<legend class="font-size-sm text-muted-foreground">{es.ui.dateRange.label}</legend>
 		<label>{es.ui.dateRange.from} <input type="date" name="from" bind:value={from} /></label>
 		<label>{es.ui.dateRange.to} <input type="date" name="to" bind:value={to} /></label>
 	</fieldset>
 {/if}
-
-<style>
-	.field {
-		display: flex;
-		flex-direction: column;
-	}
-
-	.native {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-		margin: 0;
-		padding: var(--space-4);
-		border: 0;
-	}
-
-	legend,
-	.native label {
-		font-size: var(--text-sm);
-		color: var(--color-muted-foreground);
-	}
-</style>

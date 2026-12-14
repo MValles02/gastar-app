@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { HTMLButtonAttributes } from 'svelte/elements';
+	import type { ClassValue, HTMLButtonAttributes } from 'svelte/elements';
 	import FieldError from '#lib/components/base/FieldError.svelte';
 	import Glyph, { type GlyphSpec } from '#lib/components/base/Glyph.svelte';
 	import Status from '#lib/components/base/Status.svelte';
@@ -63,7 +63,7 @@
 		footer?: Snippet;
 		stacked?: boolean;
 		dimmed?: boolean;
-		/** Destructive action: the title and the glyph use `--negative`. */
+		/** Destructive action: the title and an icon glyph turn destructive. */
 		danger?: boolean;
 		/** Already resolved. */
 		href?: string;
@@ -81,7 +81,7 @@
 		error?: string;
 		errorId?: string;
 		item?: boolean;
-		class?: string;
+		class?: ClassValue;
 	} = $props();
 
 	const chevron = $derived(showChevron ?? (!readonly && !!(href || onclick)));
@@ -103,15 +103,11 @@
 	);
 	const TITLE = 'block min-w-0 flex-1 truncate font-normal';
 	const SECOND = 'flex min-w-0 font-size-sm text-muted-foreground';
-	const lead = $derived([
-		'inline-flex flex-none',
-		dimmed && 'text-muted-foreground opacity-50',
-		danger && '[&_.glyph]:tone-expense'
-	]);
+	const lead = $derived(['inline-flex flex-none', dimmed && 'text-muted-foreground opacity-50']);
 </script>
 
 {#snippet sub()}
-	<span class="meta min-w-0 flex-initial truncate">
+	<span class="min-w-0 flex-initial truncate">
 		{#if typeof subtitle === 'string'}{subtitle}{:else if subtitle}{@render subtitle()}{/if}
 	</span>
 {/snippet}
@@ -120,7 +116,9 @@
 	{#if leadSnippet}
 		<span class={lead}>{@render leadSnippet()}</span>
 	{:else if glyph}
-		<span class={lead}><Glyph {...glyph} /></span>
+		<span class={lead}>
+			<Glyph {...danger && glyph.icon ? { icon: glyph.icon, tone: 'expense' } : glyph} />
+		</span>
 	{/if}
 	<span class="flex min-w-0 flex-1 flex-col gap-1">
 		<span class="flex min-w-0 items-center gap-3">

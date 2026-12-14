@@ -10,37 +10,14 @@
 	const SRC = { mp: mercadoPago, gmail, galicia } as const;
 </script>
 
-<span class="logo" data-size={size} data-source={source}><img src={SRC[source]} alt="" /></span>
-
-<!-- eslint-disable gastar/no-raw-color -- Mercado Pago's brand cyan, defined once below -->
-<style>
-	.logo {
-		--logo: var(--spacing-lead);
-		display: inline-flex;
-		flex: none;
-		width: var(--logo);
-		height: var(--logo);
-		overflow: hidden;
-		border-radius: var(--radius-pill);
-		/* The brand files need a light ground in both themes; --on-primary is the near-white token that does not flip. */
-		background: var(--color-primary-foreground);
-		padding: var(--space-1);
-	}
-
-	/* Mercado Pago's symbol sits on its brand cyan, not the light ground. */
-	.logo[data-source='mp'] {
-		--brand-mp: #00bcff;
-		background: var(--brand-mp);
-	}
-
-	.logo[data-size='hero'] {
-		--logo: var(--spacing-hero);
-		padding: var(--space-2);
-	}
-
-	img {
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
-	}
-</style>
+<!-- The brand files need a light ground in both themes (primary-foreground does not flip); Mercado
+     Pago's symbol sits on its brand cyan. -->
+<span
+	class={[
+		'inline-flex flex-none overflow-hidden rounded-full',
+		size === 'hero' ? 'size-hero p-2' : 'size-lead p-1',
+		source === 'mp' ? 'bg-brand-mp' : 'bg-primary-foreground'
+	]}
+>
+	<img class="size-full object-contain" src={SRC[source]} alt="" />
+</span>

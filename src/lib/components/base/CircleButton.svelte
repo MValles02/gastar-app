@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
+	import { cn } from '#lib/utils.js';
 
 	/**
 	 * Round icon control (--size-control) with an accessible `label`, as a link (`href`) or a button.
@@ -51,13 +52,15 @@
 	// `sm`: the ::after grows the hit area to the tap target.
 	const SIZE = { md: 'size-control', sm: 'size-7 after:absolute after:-inset-2' };
 	const MARK = { over: 'bg-destructive', warn: 'bg-warning' };
-	const cls = $derived([
-		'relative inline-flex flex-none cursor-pointer items-center justify-center rounded-full border no-underline disabled:cursor-not-allowed disabled:opacity-40 motion-safe:transition-transform motion-safe:duration-(--dur-fast) motion-safe:ease-out motion-safe:active:not-disabled:scale-96',
-		TONE[tone],
-		TEXT[alert ?? tone],
-		SIZE[size],
-		klass
-	]);
+	const cls = $derived(
+		cn(
+			'relative inline-flex flex-none cursor-pointer items-center justify-center rounded-full border no-underline disabled:cursor-not-allowed disabled:opacity-40 motion-safe:transition-transform motion-safe:duration-(--dur-fast) motion-safe:ease-out motion-safe:active:not-disabled:scale-96',
+			TONE[tone],
+			TEXT[alert ?? tone],
+			SIZE[size],
+			klass
+		)
+	);
 </script>
 
 {#snippet content()}
