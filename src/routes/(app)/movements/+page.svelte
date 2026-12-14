@@ -91,7 +91,7 @@
 <Header title={es.movements.title} />
 
 {#snippet fields(submit: () => void)}
-	<span id="type-label" class="visually-hidden">{es.ui.type}</span>
+	<span id="type-label" class="sr-only">{es.ui.type}</span>
 	<Segmented
 		name="type"
 		options={typeOptions}
@@ -188,7 +188,7 @@
 							<SectionLabel text={g.heading} id="day-{g.day}">
 								{#snippet aside()}
 									<span class="day-total">
-										<span class="visually-hidden">{es.movements.dayNet}: </span>
+										<span class="sr-only">{es.movements.dayNet}: </span>
 										{#each g.net as n, i (n.currency)}
 											{#if i > 0}{CURRENCY_SEP}{/if}
 											<Amount cents={n.cents} currency={n.currency} tone={signTone(n.cents)} />
@@ -237,8 +237,8 @@
 	/* Rows of one card, like the movement form. */
 	.filter-fields {
 		overflow: hidden;
-		background: var(--surface);
-		border: 1px solid var(--card-edge);
+		background: var(--color-card);
+		border: 1px solid var(--color-card-edge);
 		border-radius: var(--radius-card);
 	}
 
@@ -251,7 +251,7 @@
 
 	/* The band above has no bottom spacing of its own. */
 	.list {
-		padding-block-start: var(--space-group);
+		padding-block-start: var(--spacing-group);
 	}
 
 	/* Offset parents for the row slide (motion.ts `slide`). */
@@ -269,12 +269,12 @@
 	}
 
 	.summary {
-		font-size: var(--font-size-sm);
-		color: var(--text-muted);
+		font-size: var(--text-sm);
+		color: var(--color-muted-foreground);
 	}
 
 	.day-total {
-		font-size: var(--font-size-xs);
+		font-size: var(--text-xs);
 		font-weight: 600;
 		letter-spacing: normal;
 		text-align: right;

@@ -168,7 +168,7 @@
 	.bars {
 		list-style: none;
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(var(--tap-target), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(var(--spacing-control), 1fr));
 		margin: 0 calc(-1 * var(--space-4));
 		padding: 0;
 	}
@@ -178,15 +178,15 @@
 		flex-direction: column;
 		align-items: center;
 		gap: var(--space-2);
-		min-height: var(--tap-target);
+		min-height: var(--spacing-control);
 		padding: var(--space-2) 0 0.375rem;
 		border-radius: var(--radius);
 		text-decoration: none;
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 
 	.bars a:active {
-		background: var(--muted);
+		background: var(--color-muted);
 	}
 
 	.cols {
@@ -203,22 +203,22 @@
 	}
 
 	.bar-label {
-		font-size: var(--font-size-xs);
+		font-size: var(--text-xs);
 		font-weight: 500;
 		text-align: center;
 	}
 
 	.current .bar-label {
-		color: var(--text);
+		color: var(--color-foreground);
 		font-weight: 600;
 	}
 
 	/* The share sits beside the amount, muted. */
 	.pct {
 		margin-right: var(--space-2);
-		font-size: var(--font-size-sm);
+		font-size: var(--text-sm);
 		font-weight: 400;
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 
 	.empty-card {
@@ -226,7 +226,7 @@
 		align-items: center;
 		min-height: 3.5rem;
 		padding: 0 var(--space-4);
-		font-size: var(--font-size-sm);
-		color: var(--text-muted);
+		font-size: var(--text-sm);
+		color: var(--color-muted-foreground);
 	}
 </style>

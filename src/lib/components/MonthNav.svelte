@@ -50,16 +50,16 @@
 		align-items: center;
 		gap: var(--space-1);
 		padding: var(--space-1);
-		border: 1px solid var(--border);
+		border: 1px solid var(--color-border);
 		border-radius: var(--radius-pill);
-		background: var(--surface);
+		background: var(--color-card);
 	}
 
 	.month-label {
 		min-width: 0;
 		padding-inline: var(--space-2);
 		text-align: center;
-		font-size: var(--font-size-sm);
+		font-size: var(--text-sm);
 		font-weight: 600;
 	}
 </style>

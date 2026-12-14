@@ -33,10 +33,10 @@
 	}
 
 	.in {
-		background: var(--positive);
+		background: var(--color-positive);
 	}
 
 	.out {
-		background: var(--negative);
+		background: var(--color-destructive);
 	}
 </style>

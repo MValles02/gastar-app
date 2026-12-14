@@ -116,13 +116,13 @@
 	}
 
 	.count {
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 		font-variant-numeric: tabular-nums;
 	}
 
 	.note {
 		padding-inline: var(--space-4);
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
+		color: var(--color-muted-foreground);
+		font-size: var(--text-sm);
 	}
 </style>

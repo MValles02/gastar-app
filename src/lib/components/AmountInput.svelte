@@ -34,8 +34,8 @@
 </script>
 
 <div class="amount-block">
-	<label class="amount" class:sm={value.length > 11} data-tone={tone}>
-		<span class="visually-hidden">{es.ui.amount}</span>
+	<label class={['amount', tone && `tone-${tone}`]} class:sm={value.length > 11} data-tone={tone}>
+		<span class="sr-only">{es.ui.amount}</span>
 		{#if prefix !== null}<span class="currency">
 				{prefix ?? CURRENCY_SYMBOL[currency ?? DEFAULT_CURRENCY]}
 			</span>{/if}
@@ -68,19 +68,19 @@
 
 	/* The capsule (64px): a neutral surface, only the digits follow the type's tone. */
 	.amount {
-		--amount-tone: var(--text);
+		--amount-tone: var(--color-foreground);
 		display: flex;
 		flex-direction: row;
 		align-items: center;
 		justify-content: center;
 		gap: 0.125rem;
 		max-width: 100%;
-		height: calc(var(--size-hero) + var(--space-2));
+		height: calc(var(--spacing-hero) + var(--space-2));
 		padding: 0 var(--space-5);
-		color: var(--text);
-		border: 1px solid var(--border);
+		color: var(--color-foreground);
+		border: 1px solid var(--color-border);
 		border-radius: var(--radius-pill);
-		background: var(--surface);
+		background: var(--color-card);
 	}
 
 	.amount[data-tone] {
@@ -89,14 +89,14 @@
 
 	/* The same focus state as the form rows: the capsule fills, no ring. */
 	.amount:focus-within {
-		background: var(--muted);
+		background: var(--color-muted);
 	}
 
 	.currency {
 		font-family: var(--font-display);
-		font-size: var(--font-size-lg);
+		font-size: var(--text-lg);
 		font-weight: 500;
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 
 	.amount .amount-input {
@@ -114,18 +114,18 @@
 		color: var(--amount-tone);
 		background: transparent;
 		font-family: var(--font-display);
-		font-size: var(--font-size-hero);
+		font-size: var(--text-hero);
 		font-weight: 500;
 		text-align: center;
 		font-variant-numeric: tabular-nums;
 	}
 
 	.amount.sm .amount-input {
-		font-size: var(--font-size-hero);
+		font-size: var(--text-hero);
 	}
 
 	.amount .amount-input::placeholder {
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 		opacity: 1;
 	}
 </style>

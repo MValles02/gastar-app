@@ -21,32 +21,16 @@
 </script>
 
 {#if message}
-	<p class="field-error" class:inset class:center {id} role="alert" in:appear>
+	<p
+		class={[
+			'flex items-start gap-2 text-start font-size-sm text-destructive [&>svg]:mt-px [&>svg]:flex-none',
+			inset && 'px-row-x pb-3',
+			center && 'justify-center'
+		]}
+		{id}
+		role="alert"
+		in:appear
+	>
 		<Icon name="alert" size="sm" />{message}
 	</p>
 {/if}
-
-<style>
-	.field-error {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--space-2);
-		margin: 0;
-		color: var(--negative);
-		font-size: var(--font-size-sm);
-		text-align: start;
-	}
-
-	.field-error > :global(svg) {
-		flex: none;
-		margin-top: 0.0625rem;
-	}
-
-	.inset {
-		padding: 0 var(--space-row-x) var(--space-3);
-	}
-
-	.center {
-		justify-content: center;
-	}
-</style>

@@ -106,8 +106,8 @@
 
 	.group-total {
 		font-family: var(--font-display);
-		font-size: var(--font-size-sm);
+		font-size: var(--text-sm);
 		font-weight: 600;
-		color: var(--text);
+		color: var(--color-foreground);
 	}
 </style>

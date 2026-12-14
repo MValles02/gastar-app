@@ -76,7 +76,7 @@
 	canSave={!!name.trim()}
 >
 	<div class="field">
-		<span id="currency-label" class="visually-hidden">{es.ui.currency}</span>
+		<span id="currency-label" class="sr-only">{es.ui.currency}</span>
 		<Segmented
 			name="currency"
 			options={currencyOptions}

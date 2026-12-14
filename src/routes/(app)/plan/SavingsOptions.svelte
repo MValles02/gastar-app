@@ -95,7 +95,7 @@
 					errorId="savings-error"
 				>
 					{#snippet end()}
-						<span id="savings-unit-label" class="visually-hidden">{es.plan.savings.unit}</span>
+						<span id="savings-unit-label" class="sr-only">{es.plan.savings.unit}</span>
 						<Segmented
 							name={SAVINGS_FIELDS.unit}
 							options={units}

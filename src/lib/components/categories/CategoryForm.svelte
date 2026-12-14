@@ -111,6 +111,6 @@
 	.label {
 		font-size: 0.8125rem;
 		font-weight: 500;
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 </style>

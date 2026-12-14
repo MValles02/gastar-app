@@ -24,7 +24,7 @@
 		gap: calc(var(--space-1) / 2);
 		padding: var(--space-1);
 		border-radius: var(--radius-pill);
-		background: var(--muted);
+		background: var(--color-muted);
 	}
 
 	a {
@@ -32,11 +32,11 @@
 		flex: 1;
 		align-items: center;
 		justify-content: center;
-		min-height: var(--tap-target);
+		min-height: var(--spacing-control);
 		padding-inline: var(--space-1);
 		border-radius: var(--radius-pill);
-		color: var(--text);
-		font-size: var(--font-size-sm);
+		color: var(--color-foreground);
+		font-size: var(--text-sm);
 		font-weight: 500;
 		line-height: 1;
 		text-align: center;
@@ -44,12 +44,12 @@
 	}
 
 	a[aria-current='page'] {
-		background: var(--background);
-		box-shadow: var(--shadow-1);
-		color: var(--text);
+		background: var(--color-background);
+		box-shadow: var(--shadow-card);
+		color: var(--color-foreground);
 	}
 
 	a:focus-visible {
-		box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+		box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-ring) 50%, transparent);
 	}
 </style>

@@ -24,8 +24,7 @@
 
 {#if shape === 'ring'}
 	<svg
-		class="meter-ring"
-		data-tone={tone}
+		class="block size-control flex-none -rotate-90 tone-{tone}"
 		viewBox="0 0 36 36"
 		role={label ? 'meter' : undefined}
 		aria-label={label}
@@ -35,9 +34,9 @@
 		aria-valuetext={valueText}
 		aria-hidden={label ? undefined : 'true'}
 	>
-		<circle class="track" cx="18" cy="18" r="15" fill="none" stroke-width="4" />
+		<circle class="stroke-muted" cx="18" cy="18" r="15" fill="none" stroke-width="4" />
 		<circle
-			class="arc"
+			class="stroke-tone-soft"
 			cx="18"
 			cy="18"
 			r="15"
@@ -48,8 +47,7 @@
 		/>
 	</svg>
 {:else}<meter
-		class="meter"
-		data-tone={tone}
+		class="block h-meter w-full appearance-none overflow-hidden rounded-full border-0 bg-muted tone-{tone} [&::-moz-meter-bar]:rounded-full [&::-moz-meter-bar]:bg-(--tone) [&::-webkit-meter-bar]:h-meter [&::-webkit-meter-bar]:rounded-full [&::-webkit-meter-bar]:border-0 [&::-webkit-meter-bar]:bg-muted [&::-webkit-meter-bar]:bg-none [&::-webkit-meter-optimum-value]:rounded-full [&::-webkit-meter-optimum-value]:bg-(--tone) [&::-webkit-meter-optimum-value]:bg-none"
 		min="0"
 		max="100"
 		value={shown}
@@ -57,51 +55,3 @@
 		aria-valuetext={valueText}
 		aria-hidden={label ? undefined : 'true'}
 	></meter>{/if}
-
-<style>
-	.meter-ring {
-		display: block;
-		flex: none;
-		width: var(--size-control);
-		height: var(--size-control);
-		transform: rotate(-90deg);
-	}
-
-	.meter-ring .track {
-		stroke: var(--muted);
-	}
-
-	.meter-ring .arc {
-		/* Lighter than the tone: the ring is a soft accent, not a status. */
-		stroke: color-mix(in oklab, var(--tone) 55%, var(--on-primary));
-	}
-
-	.meter {
-		display: block;
-		appearance: none;
-		-webkit-appearance: none;
-		width: 100%;
-		height: var(--size-meter);
-		border: 0;
-		background: var(--muted);
-		border-radius: var(--radius-pill);
-		overflow: hidden;
-	}
-
-	.meter::-webkit-meter-bar {
-		height: var(--size-meter);
-		border: 0;
-		background: var(--muted);
-		border-radius: var(--radius-pill);
-	}
-
-	.meter::-webkit-meter-optimum-value {
-		background: var(--tone);
-		border-radius: var(--radius-pill);
-	}
-
-	.meter::-moz-meter-bar {
-		background: var(--tone);
-		border-radius: var(--radius-pill);
-	}
-</style>

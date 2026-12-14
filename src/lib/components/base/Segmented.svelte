@@ -63,117 +63,37 @@
 	bind:value
 	aria-labelledby={labelledby}
 	onValueChange={() => tick().then(() => onchange?.())}
-	class="seg"
+	class="relative flex w-auto max-w-full min-w-0 gap-1 rounded-full bg-transparent"
 >
 	{#if thumb}
 		<span
-			class="thumb"
-			class:slide={sliding}
+			class={[
+				'pointer-events-none absolute inset-y-0 left-0 w-(--thumb-w) translate-x-(--thumb-x) rounded-full border border-border bg-segmented-active shadow-card',
+				sliding &&
+					'motion-safe:transition-transform motion-safe:duration-(--dur-base) motion-safe:ease-drawer'
+			]}
 			aria-hidden="true"
 			{@attach cssVars({ '--thumb-x': `${thumb.x}px`, '--thumb-w': `${thumb.w}px` })}
 		></span>
 	{/if}
+	<!-- Each option is --spacing-lead tall; its invisible radio's ::after overhangs 0.25rem up and down
+	     (not sideways, into the next option) so the hit area is 44px tall, and min-w-control keeps it
+	     44px wide, without changing the visual layout. -->
 	{#each options as option (option.value)}
-		<label class="opt" class:fit class:bare={!thumb}>
-			<RadioGroup.Item value={option.value} disabled={option.disabled} class="radio" />
+		<label
+			class={[
+				'relative flex min-h-lead min-w-control grow basis-auto cursor-pointer flex-row items-center justify-center rounded-full text-center text-sm leading-none font-medium whitespace-nowrap text-muted-foreground select-none has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:text-segmented-active-foreground',
+				fit ? 'px-2' : 'shrink-0 px-1',
+				!thumb &&
+					'has-data-[state=checked]:border has-data-[state=checked]:border-border has-data-[state=checked]:bg-segmented-active has-data-[state=checked]:shadow-card'
+			]}
+		>
+			<RadioGroup.Item
+				value={option.value}
+				disabled={option.disabled}
+				class="absolute inset-0 size-full rounded-full border-0 bg-transparent opacity-0 after:inset-x-0 after:-inset-y-1"
+			/>
 			{option.label}
 		</label>
 	{/each}
 </RadioGroup.Root>
-
-<!-- Each option is --size-lead tall; its invisible radio's ::after overhangs
-     --space-1 up and down (not sideways, into the next option) so the hit area is 44px tall, and
-     --size-control keeps it 44px wide, without changing the visual layout. -->
-<style>
-	:global(.seg) {
-		position: relative;
-		display: flex;
-		width: auto;
-		max-width: 100%;
-		min-width: 0;
-		gap: var(--space-1);
-		border-radius: var(--radius-pill);
-		background: transparent;
-	}
-
-	.thumb {
-		position: absolute;
-		top: 0;
-		bottom: 0;
-		left: 0;
-		width: var(--thumb-w);
-		transform: translateX(var(--thumb-x));
-		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
-		background: var(--segmented-active);
-		box-shadow: var(--shadow-1);
-		pointer-events: none;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.slide {
-			transition: transform var(--dur-base) var(--ease-drawer);
-		}
-	}
-
-	.opt {
-		position: relative;
-		display: flex;
-		flex: 1 0 auto;
-		flex-direction: row;
-		align-items: center;
-		justify-content: center;
-		min-height: var(--size-lead);
-		min-width: var(--size-control);
-		padding-inline: var(--space-1);
-		border-radius: var(--radius-pill);
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-		font-weight: 500;
-		line-height: 1;
-		text-align: center;
-		white-space: nowrap;
-		cursor: pointer;
-		user-select: none;
-	}
-
-	.opt.fit {
-		flex: auto;
-		padding-inline: var(--space-2);
-		white-space: nowrap;
-	}
-
-	.opt:has(:global([data-state='checked'])) {
-		color: var(--segmented-active-text);
-	}
-
-	.opt.bare:has(:global([data-state='checked'])) {
-		border: 1px solid var(--border);
-		background: var(--segmented-active);
-		box-shadow: var(--shadow-1);
-	}
-
-	.opt:has(:global(:focus-visible)) {
-		box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-	}
-
-	.opt:has(:global(:disabled)) {
-		cursor: not-allowed;
-		opacity: 0.5;
-	}
-
-	.opt :global(.radio) {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		border: 0;
-		border-radius: var(--radius-pill);
-		background: transparent;
-		opacity: 0;
-	}
-
-	.opt :global(.radio)::after {
-		inset: calc(var(--space-1) * -1) 0;
-	}
-</style>

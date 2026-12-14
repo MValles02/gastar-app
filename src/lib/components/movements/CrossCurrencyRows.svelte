@@ -55,12 +55,12 @@
 
 <style>
 	.converted {
-		color: var(--transfer);
+		color: var(--color-transfer);
 		font-weight: 600;
 	}
 
 	.placeholder {
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 		font-weight: 400;
 	}
 </style>

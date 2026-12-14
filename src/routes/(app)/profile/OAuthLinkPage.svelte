@@ -107,13 +107,13 @@
 
 	.name {
 		margin: 0;
-		font-size: var(--font-size-xl);
+		font-size: var(--text-page);
 		font-weight: 600;
 	}
 
 	.muted {
 		margin: 0;
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 
 	.detail {

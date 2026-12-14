@@ -39,7 +39,7 @@
 	}}
 >
 	<input type="hidden" name="redirectTo" value={page.url.pathname + page.url.search} />
-	<span id="currency-tabs-label" class="visually-hidden">{es.ui.currency}</span>
+	<span id="currency-tabs-label" class="sr-only">{es.ui.currency}</span>
 	<Segmented
 		name="currency"
 		options={CURRENCY_OPTIONS}

@@ -120,7 +120,7 @@
 			<input type="hidden" name="type" value="outcome" />
 		{:else}
 			<div class="field">
-				<span id="type-label" class="visually-hidden">{t.type}</span>
+				<span id="type-label" class="sr-only">{t.type}</span>
 				<Segmented name="type" options={typeOptions} bind:value={type} labelledby="type-label" />
 				<FieldError message={errors.type} />
 			</div>
@@ -242,8 +242,8 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
+		color: var(--color-muted-foreground);
+		font-size: var(--text-sm);
 	}
 
 	.review :global(#import-form.submitting > *) {

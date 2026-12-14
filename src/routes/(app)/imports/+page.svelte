@@ -301,8 +301,8 @@
 	/* One quiet line: muted, red when something failed. */
 	.status {
 		margin: 0;
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
+		color: var(--color-muted-foreground);
+		font-size: var(--text-sm);
 	}
 
 	.sync {
@@ -312,8 +312,8 @@
 	}
 
 	.ago {
-		color: var(--text-muted);
-		font-size: var(--font-size-xs);
+		color: var(--color-muted-foreground);
+		font-size: var(--text-xs);
 	}
 
 	.page > .status {
@@ -321,17 +321,17 @@
 	}
 
 	.status.error {
-		color: var(--negative);
+		color: var(--color-destructive);
 	}
 
 	.reconnect {
 		margin-inline-start: var(--space-1);
-		color: var(--link);
+		color: var(--color-link);
 		font-weight: 500;
 	}
 
 	.pick {
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 
 	/* An alert without a statement line: Descartar and Dejar side by side. */

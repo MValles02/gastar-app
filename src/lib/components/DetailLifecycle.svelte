@@ -161,8 +161,8 @@
 <style>
 	.note {
 		margin: 0;
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
+		color: var(--color-muted-foreground);
+		font-size: var(--text-sm);
 		text-align: center;
 	}
 </style>

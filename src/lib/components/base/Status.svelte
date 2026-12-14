@@ -20,39 +20,14 @@
 	};
 </script>
 
-<span class="status" data-tone={toneOf[tone]} data-neutral={tone === 'neutral' ? '' : undefined}>
-	{#if icon[tone]}<Icon name={icon[tone]} size="sm" />{/if}<span class="label">{label}</span>
+<span
+	class={[
+		'inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs leading-tight font-semibold text-(--tone) [&_svg]:size-3 [&_svg]:flex-none',
+		`tone-${toneOf[tone]}`,
+		tone === 'neutral' ? 'bg-muted' : 'bg-(--tone)/14'
+	]}
+>
+	{#if icon[tone]}<Icon name={icon[tone]} size="sm" />{/if}<span class="min-w-0 truncate">
+		{label}
+	</span>
 </span>
-
-<style>
-	.status {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		max-width: 100%;
-		padding: 0.125rem var(--space-2);
-		border-radius: var(--radius-pill);
-		color: var(--tone);
-		background: color-mix(in oklab, var(--tone) var(--tint-soft), transparent);
-		font-size: var(--font-size-xs);
-		font-weight: 600;
-		line-height: 1.25;
-	}
-
-	.status[data-neutral] {
-		background: var(--muted);
-	}
-
-	.status :global(svg) {
-		flex: none;
-		width: 1em;
-		height: 1em;
-	}
-
-	.label {
-		min-width: 0;
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-	}
-</style>

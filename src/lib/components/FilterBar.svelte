@@ -122,7 +122,7 @@
 	}
 
 	.tools :global(.trigger[data-active]) {
-		border-color: var(--text);
+		border-color: var(--color-foreground);
 	}
 
 	/* No edge on the band. */

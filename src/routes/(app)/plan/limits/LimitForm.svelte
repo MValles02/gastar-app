@@ -84,7 +84,7 @@
 	</Group>
 
 	<div class="field">
-		<span id="lcurrency-label" class="visually-hidden">{es.ui.currency}</span>
+		<span id="lcurrency-label" class="sr-only">{es.ui.currency}</span>
 		<Segmented
 			name="currency"
 			options={CURRENCY_OPTIONS}
@@ -119,7 +119,7 @@
 	}
 
 	.avg {
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 
 	.cat {

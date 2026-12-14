@@ -34,158 +34,61 @@
 		alert?: 'over' | 'warn' | null;
 		disabled?: boolean;
 	} = $props();
+
+	const TONE = {
+		surface: 'border-border bg-card',
+		ghost: 'border-border bg-transparent',
+		primary: 'border-primary bg-primary'
+	};
+	// The icon colour: the tone's, or an alert's severity colour.
+	const TEXT = {
+		surface: 'text-foreground',
+		ghost: 'text-foreground',
+		primary: 'text-primary-foreground',
+		over: 'text-destructive',
+		warn: 'text-warning'
+	};
+	// `sm`: the ::after grows the hit area to the tap target.
+	const SIZE = { md: 'size-control', sm: 'size-7 after:absolute after:-inset-2' };
+	const MARK = { over: 'bg-destructive', warn: 'bg-warning' };
+	const cls = $derived([
+		'relative inline-flex flex-none cursor-pointer items-center justify-center rounded-full border no-underline disabled:cursor-not-allowed disabled:opacity-40 motion-safe:transition-transform motion-safe:duration-(--dur-fast) motion-safe:ease-out motion-safe:active:not-disabled:scale-96',
+		TONE[tone],
+		TEXT[alert ?? tone],
+		SIZE[size],
+		klass
+	]);
 </script>
 
 {#snippet content()}
 	<Icon name={icon} size={size === 'sm' ? 'sm' : 'md'} />
-	{#if badge !== undefined}<span class="badge" aria-hidden="true">{badge}</span>{/if}
-	{#if dot}<span class="dot" aria-hidden="true"></span>{/if}
+	{#if badge !== undefined}<span
+			class={[
+				'absolute -top-1.5 -right-1.5 min-w-5 rounded-full px-1 text-center text-xs leading-5 font-semibold text-primary-foreground',
+				alert ? MARK[alert] : 'bg-primary'
+			]}
+			aria-hidden="true"
+		>
+			{badge}
+		</span>{/if}
+	{#if dot}<span
+			class={['absolute top-2 right-2 size-2 rounded-full', alert ? MARK[alert] : 'bg-link']}
+			aria-hidden="true"
+		></span>{/if}
 {/snippet}
 
 {#if disabled}
-	<button
-		{type}
-		class={['circle', klass]}
-		data-tone={tone}
-		data-size={size}
-		data-alert={alert ?? undefined}
-		aria-label={label}
-		disabled
-		aria-disabled="true"
-		{...rest}
-	>
+	<button {type} class={cls} aria-label={label} disabled aria-disabled="true" {...rest}>
 		{@render content()}
 	</button>
 {:else if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass a resolved href -->
-	<a
-		{href}
-		class={['circle', klass]}
-		data-tone={tone}
-		data-size={size}
-		data-alert={alert ?? undefined}
-		aria-label={label}
-		{...rest}
-	>
+	<a {href} class={cls} aria-label={label} {...rest}>
 		{@render content()}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
-	<button
-		{type}
-		class={['circle', klass]}
-		data-tone={tone}
-		data-size={size}
-		data-alert={alert ?? undefined}
-		aria-label={label}
-		{...rest}
-	>
+	<button {type} class={cls} aria-label={label} {...rest}>
 		{@render content()}
 	</button>
 {/if}
-
-<style>
-	.circle {
-		position: relative;
-		flex: none;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: var(--size-control);
-		height: var(--size-control);
-		padding: 0;
-		border: 1px solid var(--border);
-		border-radius: 50%;
-		background: var(--surface);
-		color: var(--text);
-		text-decoration: none;
-		cursor: pointer;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	.circle[data-size='sm'] {
-		width: 1.75rem;
-		height: 1.75rem;
-		min-width: 0;
-		min-height: 0;
-	}
-
-	.circle[data-size='sm']::after {
-		content: '';
-		position: absolute;
-		inset: calc((var(--tap-target) - 1.75rem) / -2);
-	}
-
-	.circle[data-tone='ghost'] {
-		background: transparent;
-	}
-
-	.circle[data-tone='primary'] {
-		border-color: var(--primary);
-		background: var(--primary);
-		color: var(--on-primary);
-	}
-
-	.circle:disabled {
-		opacity: 0.4;
-		cursor: not-allowed;
-	}
-
-	.circle:focus-visible {
-		outline: 2px solid var(--primary);
-		outline-offset: 2px;
-	}
-
-	.badge {
-		position: absolute;
-		top: -0.375rem;
-		right: -0.375rem;
-		min-width: 1.25rem;
-		padding: 0 var(--space-1);
-		border-radius: var(--radius-pill);
-		background: var(--primary);
-		color: var(--on-primary);
-		font-size: var(--font-size-xs);
-		font-weight: 600;
-		line-height: 1.25rem;
-		text-align: center;
-	}
-
-	.dot {
-		position: absolute;
-		top: var(--space-2);
-		right: var(--space-2);
-		width: var(--space-2);
-		height: var(--space-2);
-		border-radius: 50%;
-		background: var(--link);
-	}
-
-	.circle[data-alert='over'] {
-		color: var(--negative);
-	}
-
-	.circle[data-alert='warn'] {
-		color: var(--warning);
-	}
-
-	.circle[data-alert='over'] .dot,
-	.circle[data-alert='over'] .badge {
-		background: var(--negative);
-	}
-
-	.circle[data-alert='warn'] .dot,
-	.circle[data-alert='warn'] .badge {
-		background: var(--warning);
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.circle {
-			transition: transform var(--dur-fast) var(--ease-out);
-		}
-
-		.circle:active:not(:disabled) {
-			transform: scale(0.96);
-		}
-	}
-</style>

@@ -49,23 +49,23 @@
 	<svg class="dot" aria-hidden="true">
 		<circle cx="{(today / days) * 100}%" cy="{(y(points[today]) / H) * 100}%" />
 	</svg>
-	<p class="visually-hidden">{text}</p>
+	<p class="sr-only">{text}</p>
 </div>
 
 <style>
 	.chart {
 		/* --link, not --primary: the dark primary is 2.3:1 on the card. */
-		--pace: var(--link);
+		--pace: var(--color-link);
 		position: relative;
 		height: 5.5rem;
 	}
 
 	.chart[data-tone='warning'] {
-		--pace: var(--warning);
+		--pace: var(--color-warning);
 	}
 
 	.chart[data-tone='bad'] {
-		--pace: var(--negative);
+		--pace: var(--color-destructive);
 	}
 
 	svg {
@@ -80,7 +80,7 @@
 	}
 
 	.ideal {
-		stroke: var(--border-strong);
+		stroke: var(--color-input);
 		stroke-width: 1.5;
 	}
 
@@ -103,7 +103,7 @@
 	.dot circle {
 		r: 0.375rem;
 		fill: var(--pace);
-		stroke: var(--surface);
+		stroke: var(--color-card);
 		stroke-width: 3;
 	}
 </style>

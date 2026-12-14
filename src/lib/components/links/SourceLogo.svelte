@@ -15,7 +15,7 @@
 <!-- eslint-disable gastar/no-raw-color -- Mercado Pago's brand cyan, defined once below -->
 <style>
 	.logo {
-		--logo: var(--size-lead);
+		--logo: var(--spacing-lead);
 		display: inline-flex;
 		flex: none;
 		width: var(--logo);
@@ -23,7 +23,7 @@
 		overflow: hidden;
 		border-radius: var(--radius-pill);
 		/* The brand files need a light ground in both themes; --on-primary is the near-white token that does not flip. */
-		background: var(--on-primary);
+		background: var(--color-primary-foreground);
 		padding: var(--space-1);
 	}
 
@@ -34,7 +34,7 @@
 	}
 
 	.logo[data-size='hero'] {
-		--logo: var(--size-hero);
+		--logo: var(--spacing-hero);
 		padding: var(--space-2);
 	}
 

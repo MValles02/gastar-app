@@ -110,7 +110,7 @@
 	.content {
 		flex: 1;
 		width: 100%;
-		max-width: var(--content-width);
+		max-width: var(--container-content);
 		margin-inline: auto;
 		--gutter: var(--space-5);
 		padding: 0 var(--gutter);

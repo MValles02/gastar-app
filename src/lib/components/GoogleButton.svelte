@@ -25,7 +25,7 @@
 	.or {
 		margin: 0;
 		text-align: center;
-		font-size: var(--font-size-sm);
-		color: var(--text-muted);
+		font-size: var(--text-sm);
+		color: var(--color-muted-foreground);
 	}
 </style>

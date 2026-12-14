@@ -127,7 +127,7 @@
 
 <Sheet title={es.ui.filters} bind:open {footer}>
 	<div class="filters">
-		<span id="f-currency-label" class="visually-hidden">{es.ui.currency}</span>
+		<span id="f-currency-label" class="sr-only">{es.ui.currency}</span>
 		<Segmented
 			name="currency"
 			options={currencyOptions}
@@ -135,7 +135,7 @@
 			labelledby="f-currency-label"
 			disabled={stagedAccounts.length > 0}
 		/>
-		<span id="f-type-label" class="visually-hidden">{es.ui.type}</span>
+		<span id="f-type-label" class="sr-only">{es.ui.type}</span>
 		<Segmented name="type" options={typeOptions} bind:value={type} labelledby="f-type-label" />
 		<div class="group">
 			<DateRangePicker bind:from bind:to />
@@ -167,8 +167,8 @@
 	/* Rows of one card, like the movement form. */
 	.group {
 		overflow: hidden;
-		background: var(--surface);
-		border: 1px solid var(--card-edge);
+		background: var(--color-card);
+		border: 1px solid var(--color-card-edge);
 		border-radius: var(--radius-card);
 	}
 </style>
