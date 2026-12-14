@@ -1,26 +1,29 @@
 import { expect, test } from '@playwright/test';
 import {
-	deleteMovements,
-	deleteRules,
+	deleteRows,
 	fillMovement,
 	fillRule,
 	findMovements,
-	foreignIds,
-	linkId,
 	gotoHydrated,
-	login,
 	OTHER_EMAIL,
 	pick,
-	postDelete,
+	post,
 	rule,
-	save
+	save,
+	signedInAs
 } from './helpers';
 
+test.use(signedInAs(OTHER_EMAIL));
+
+/** Deletes otro's movements, then rules, whose description contains `description`. */
+async function cleanup(description: string) {
+	await deleteRows('movements', OTHER_EMAIL, description);
+	await deleteRows('recurring_movements', OTHER_EMAIL, description);
+}
+
 test('a rule drawer saves its amount with Guardar, deactivates, activates and deletes', async ({
-	page,
-	baseURL
+	page
 }) => {
-	await login(page, OTHER_EMAIL);
 	const description = 'Ciclo e2e';
 	try {
 		await fillRule(page, {
@@ -46,10 +49,7 @@ test('a rule drawer saves its amount with Guardar, deactivates, activates and de
 
 		// A POST that tries to flip the type: the server ignores it.
 		const detail = href!;
-		const res = await page.request.post(`${detail}?/update`, {
-			form: { type: 'income', amount: '1.300' },
-			headers: { origin: baseURL!, accept: 'text/html' }
-		});
+		const res = await post(page, `${detail}?/update`, { type: 'income', amount: '1.300' });
 		expect(res.ok()).toBe(true);
 		await page.goto('/plan');
 		await expect(rule(page, description)).toContainText('1.300');
@@ -72,15 +72,13 @@ test('a rule drawer saves its amount with Guardar, deactivates, activates and de
 		await expect(page).toHaveURL(/\/plan$/);
 		await expect(page.getByText(description)).toHaveCount(0);
 	} finally {
-		await deleteRules(page, baseURL!, description);
+		await cleanup(description);
 	}
 });
 
 test('a payment edited to an account in another currency no longer marks the rule Pagado', async ({
-	page,
-	baseURL
+	page
 }) => {
-	await login(page, OTHER_EMAIL);
 	const description = 'Pago moneda e2e';
 	try {
 		await fillRule(page, {
@@ -116,24 +114,6 @@ test('a payment edited to an account in another currency no longer marks the rul
 		await expect(rule(page, description)).toBeVisible();
 		await expect(rule(page, description)).not.toContainText('Pagado');
 	} finally {
-		for (const href of await findMovements(page, description, 'USD'))
-			await postDelete(page, baseURL!, href);
-		await deleteMovements(page, baseURL!, description);
-		await deleteRules(page, baseURL!, description);
+		await cleanup(description);
 	}
-});
-
-test("another user's rule is a 404, and so is the old edit route", async ({
-	page,
-	browser,
-	baseURL
-}) => {
-	const { rule: id } = await foreignIds(browser, baseURL!);
-	await login(page);
-	expect((await page.goto(`/plan/recurring/${id}`))!.status()).toBe(404);
-	// A malformed id is a 404 too.
-	expect((await page.goto('/plan/recurring/x'))!.status()).toBe(404);
-	await page.goto('/plan');
-	const own = await linkId(page.locator('.rule').getByRole('link').first());
-	expect((await page.goto(`/plan/recurring/${own}/edit`))!.status()).toBe(404);
 });

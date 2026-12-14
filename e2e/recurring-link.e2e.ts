@@ -2,28 +2,27 @@ import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import { visaStatement } from './galicia-pdf';
 import {
-	createAccount,
-	createVia,
 	findMovements,
+	insert,
 	monthDay,
+	newUser,
 	openItem,
 	pick,
 	post,
-	postDelete,
 	rule,
 	setCurrencyCookie,
-	signUpVerified,
+	signedInAs,
 	todayInAppTz,
 	upload,
-	gotoHydrated,
-	saveInPlace
+	gotoHydrated
 } from './helpers';
 
 // Fixed payments link to imported charges: by description (amount follows the charge) and by an explicit,
-// remembered choice. One fresh user; the rules and the Galicia connection are created in beforeAll.
+// remembered choice. One fresh user; the rules and the Galicia connection are inserted in beforeAll.
 test.describe.configure({ mode: 'serial' });
 
 let page: Page;
+const user = { id: '', account: '', category: '' };
 
 /** DD-MM-YY of a YYYY-MM-DD day, the way the statement prints it. */
 const statementDate = (ymd: string) => `${ymd.slice(8)}-${ymd.slice(5, 7)}-${ymd.slice(2, 4)}`;
@@ -34,53 +33,45 @@ async function uploadStatement(pdf: Buffer) {
 	await expect(page).toHaveURL(/\/imports/);
 }
 
-test.beforeAll(async ({ browser, baseURL }) => {
-	const context = await browser.newContext({ baseURL });
-	page = await context.newPage();
-	await signUpVerified(page, context.request, {
-		email: `e2e+rlink-${Date.now()}@gastar.local`,
-		password: 'e2e-pass-1234',
-		name: 'E2E Vinculo'
-	});
-	const create = (path: string, form: Record<string, string>) =>
-		createVia(page, baseURL!, path, form);
-	const account = (name: string, currency: 'ARS' | 'USD') =>
-		createAccount(page, baseURL!, name, currency);
-	const accountId = await account('Caja pesos', 'ARS');
-	await account('Caja dólares', 'USD');
-	const categoryId = await create('/categories/new', {
-		name: 'Fijos',
-		color: 'green',
-		icon: 'tag',
-		kind: 'outcome'
-	});
-	for (const [description, amount] of [
-		['Café Inventado', '2000'],
-		['Teléfono', '9000']
-	])
-		await create('/plan/recurring/new', {
+/** Inserts the user's outcome rules (description, amount in minor units, day of month) on Caja pesos. */
+const rules = (...list: [string, number, number][]) =>
+	insert(
+		'recurring_movements',
+		list.map(([description, amount, day_of_month]) => ({
+			user_id: user.id,
 			type: 'outcome',
 			description,
 			amount,
-			dayOfMonth: '10',
-			accountId,
-			categoryId
-		});
-	await setCurrencyCookie(page, baseURL!, 'ARS');
+			day_of_month,
+			account_id: user.account,
+			category_id: user.category
+		}))
+	);
 
-	await gotoHydrated(page, '/profile/galicia');
-	await pick(page, 'Pesos', 'Caja pesos');
-	await pick(page, 'Dólares', 'Caja dólares');
-	await saveInPlace(page);
+test.beforeAll(async ({ browser }) => {
+	user.id = (await newUser('recurring-link')).id;
+	const [icon, color] = ['tag', 'green'];
+	const [ars, usd] = await insert('financial_accounts', [
+		{ owner_id: user.id, name: 'Caja pesos', currency: 'ARS', initial_balance: 0, icon, color },
+		{ owner_id: user.id, name: 'Caja dólares', currency: 'USD', initial_balance: 0, icon, color }
+	]);
+	user.account = ars;
+	[user.category] = await insert('categories', [
+		{ user_id: user.id, name: 'Fijos', kind: 'outcome', color, icon }
+	]);
+	await rules(['Café Inventado', 2_000_00, 10], ['Teléfono', 9_000_00, 10]);
+	await insert('galicia_connections', [
+		{ user_id: user.id, ars_account_id: ars, usd_account_id: usd }
+	]);
+	page = await browser.newPage(signedInAs('recurring-link'));
+	await setCurrencyCookie(page, 'ARS');
 });
 
 test.afterAll(async () => {
 	await page.context().close();
 });
 
-test('an imported charge matching a rule by description is linked on approval', async ({
-	baseURL
-}) => {
+test('an imported charge matching a rule by description is linked on approval', async () => {
 	await uploadStatement(
 		visaStatement({
 			number: 'VI00000000005555551',
@@ -104,30 +95,16 @@ test('an imported charge matching a rule by description is linked on approval', 
 
 	// Deleting (or undoing) that charge puts the rule's amount back.
 	for (const href of await findMovements(page, 'CAFE INVENTADO'))
-		await postDelete(page, baseURL!, href);
+		await post(page, `${href}?/delete`);
 	await page.goto('/plan');
 	await rule(page, 'Café Inventado').getByRole('link').click();
 	await expect(page.locator('input[name="amount"]')).toHaveValue('2.000');
 	await expect(page.getByText('Antes $')).toHaveCount(0);
 });
 
-test('Inicio counts a fixed payment as unpaid until it is paid', async ({ baseURL }) => {
-	const accountId = await createAccount(page, baseURL!, 'Caja vencimientos', 'ARS');
-	const categoryId = await createVia(page, baseURL!, '/categories/new', {
-		name: 'Vencimientos',
-		color: 'green',
-		icon: 'tag',
-		kind: 'outcome'
-	});
+test('Inicio counts a fixed payment as unpaid until it is paid', async () => {
 	// Day 31 clamps to the month's last day, so it is always today or later.
-	await createVia(page, baseURL!, '/plan/recurring/new', {
-		type: 'outcome',
-		description: 'Vence Fin De Mes',
-		amount: '1500',
-		dayOfMonth: '31',
-		accountId,
-		categoryId
-	});
+	await rules(['Vence Fin De Mes', 1_500_00, 31]);
 	const bills = (paid: string) =>
 		page.getByRole('link', { name: es.home.billsValue(paid, '$12.500') });
 
@@ -135,12 +112,12 @@ test('Inicio counts a fixed payment as unpaid until it is paid', async ({ baseUR
 	await expect(bills('$0')).toBeVisible();
 
 	// A matching charge links to the rule by description and pays it.
-	const res = await post(page, baseURL!, '/movements/new', {
+	const res = await post(page, '/movements/new', {
 		type: 'outcome',
 		amount: '1500',
 		description: 'Vence Fin De Mes',
-		accountId,
-		categoryId,
+		accountId: user.account,
+		categoryId: user.category,
 		occurredAt: todayInAppTz()
 	});
 	expect(res.ok()).toBe(true);

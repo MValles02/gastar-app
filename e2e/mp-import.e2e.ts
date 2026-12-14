@@ -1,20 +1,22 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import {
-	deleteMovements,
+	BASE_URL,
+	deleteRows,
 	findMovements,
 	idByName,
 	IMPORT_EMAIL,
-	login,
+	insert,
 	MOVEMENT_DETAIL_RE,
 	OTHER_EMAIL,
 	pick,
 	openItem,
 	pickDate,
-	postDelete,
+	post,
 	reviewDrawer,
-	SEED_EMAIL,
+	signedInAs,
 	SYNC_WAIT,
+	userId,
 	userIdOf,
 	withDb,
 	gotoHydrated,
@@ -97,11 +99,7 @@ const SECOND = `Cuenta MP ${sfx}`;
 const AMIGA_DESC = `Pago amiga ${sfx}`;
 const PAYOUT_DESC = `Retiro MP ${sfx}`;
 const YIELD_DESC = `Rendimiento MP ${sfx}`;
-let origin = '';
-let categoryUrl = '';
-let secondUrl = '';
-let usdUrl = '';
-let pendingId = '';
+const USD_ACCOUNT = `Cuenta USD ${sfx}`;
 
 /** Rounded whole-peso balance shown on /accounts for the account whose name matches `name`. */
 const balanceOf = async (name: string) => {
@@ -121,17 +119,32 @@ const rememberBox = (label = '') =>
 
 test.beforeAll(async ({ browser }) => {
 	await fake('/__fake/reset', {});
-	page = await browser.newPage();
-	await login(page, IMPORT_EMAIL);
-	origin = new URL(page.url()).origin;
-	const res = await page.request.post('/dev/mp-reset', { headers: { origin } });
-	expect(res.status()).toBe(204);
+	page = await browser.newPage(signedInAs(IMPORT_EMAIL));
+	expect((await post(page, '/dev/mp-reset')).status()).toBe(204);
 	await link(page, 'Mercado Pago');
+	// The category and second account the approvals below use.
+	const [user_id, icon, color] = [await userId(IMPORT_EMAIL), 'tag', 'blue'];
+	await insert('categories', [{ user_id, name: CATEGORY, kind: 'income', color, icon }]);
+	await insert(
+		'financial_accounts',
+		[
+			[SECOND, 'ARS'],
+			[USD_ACCOUNT, 'USD']
+		].map(([name, currency]) => ({
+			owner_id: user_id,
+			name,
+			currency,
+			initial_balance: 0,
+			icon,
+			color
+		}))
+	);
 });
 
 test.afterAll(async () => {
-	for (const d of [AMIGA_DESC, PAYOUT_DESC, YIELD_DESC]) await deleteMovements(page, origin, d);
-	for (const url of [usdUrl, secondUrl, categoryUrl]) if (url) await postDelete(page, origin, url);
+	await deleteRows('movements', IMPORT_EMAIL, sfx);
+	await deleteRows('financial_accounts', IMPORT_EMAIL, sfx);
+	await deleteRows('categories', IMPORT_EMAIL, sfx);
 	await page.close();
 });
 
@@ -217,22 +230,9 @@ test('sync fills the inbox and leaves balances alone', async () => {
 	);
 });
 
-test('a second sync searches from the last payment and keeps the same items', async () => {
+test('a second sync that times out in the MP queue is retried on the same report, from the last payment', async () => {
 	const before = await reportRequests();
 	const configBefore = (await configRequests()).length;
-	await syncNow();
-	// The config is already clean: only a GET, no PUT.
-	expect((await configRequests()).slice(configBefore).map((c) => c.method)).toEqual(['GET']);
-	expect(await reportRequests()).toBe(before + 1);
-	await expect(rows()).toHaveCount(8);
-	// The newest imported payment is 11 days old; the search restarts there minus 3 days of overlap.
-	const age = Date.now() - (await searchBegins()).at(-1)!;
-	expect(age).toBeGreaterThan(13 * DAY_MS);
-	expect(age).toBeLessThan(15 * DAY_MS);
-});
-
-test('a sync that times out in MP queue is retried on the same report, not a new one', async () => {
-	const before = await reportRequests();
 	// Ready 8s after its creation: past the 5s report wait of the first sync, before the second one ends.
 	await fake('/__fake/report-delay', { ms: 8_000 });
 	try {
@@ -246,6 +246,14 @@ test('a sync that times out in MP queue is retried on the same report, not a new
 	}
 	expect(await reportRequests()).toBe(before + 1);
 	await expect(rows()).toHaveCount(8);
+	// The config is already clean: only GETs, no PUT.
+	const methods = (await configRequests()).slice(configBefore).map((c) => c.method);
+	expect(methods.length).toBeGreaterThan(0);
+	expect(methods.every((m) => m === 'GET')).toBe(true);
+	// The newest imported payment is 11 days old; the search restarts there minus 3 days of overlap.
+	const age = Date.now() - (await searchBegins()).at(-1)!;
+	expect(age).toBeGreaterThan(13 * DAY_MS);
+	expect(age).toBeLessThan(15 * DAY_MS);
 });
 
 test('every MP call carries a token the fake issued, and no page shows it', async () => {
@@ -260,22 +268,6 @@ test('every MP call carries a token the fake issued, and no page shows it', asyn
 });
 
 test('approving a payment keeps its exact cents, time of day and moves the balance', async () => {
-	const origin = new URL(page.url()).origin;
-	await gotoHydrated(page, '/categories/new');
-	await page.locator('input[name="name"]').fill(CATEGORY);
-	await page.getByRole('radio', { name: 'Ingresos' }).check();
-	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-	// Saving closes the drawer: still on the list.
-	await expect(page.getByRole('dialog')).toBeHidden();
-	await expect(page).toHaveURL(/\/categories$/);
-	categoryUrl = `${origin}/categories/${await idByName('categories', IMPORT_EMAIL, CATEGORY)}`;
-	await gotoHydrated(page, '/accounts/new');
-	await page.getByLabel('Nombre').fill(SECOND);
-	await page.getByRole('button', { name: es.accounts.create, exact: true }).click();
-	await expect(page.getByRole('dialog')).toBeHidden();
-	await expect(page).toHaveURL(/\/accounts$/);
-	secondUrl = `${origin}/accounts/${await idByName('financial_accounts', IMPORT_EMAIL, SECOND)}`;
-
 	const before = await balanceOf('Mercado Pago');
 	await openItem(page, 'FAKE AMIGA', '$1.235');
 	await expect(drawer().getByText('FAKE AMIGA').first()).toBeVisible();
@@ -312,7 +304,6 @@ test('a remembered rule suggests the category for the next item', async () => {
 	const row = rows().filter({ hasText: AMIGA_DESC });
 	await expect(row).toHaveCount(1);
 	await expect(row).toContainText(CATEGORY);
-	pendingId = (await row.getByRole('link').getAttribute('href'))!.split('/').pop()!;
 	await row.getByRole('link').click();
 	await expect(drawer()).toBeVisible();
 	await expect(page.locator('input[name="description"]')).toHaveValue(AMIGA_DESC);
@@ -444,7 +435,7 @@ async function quickApprove() {
 	await expect(rows().filter({ hasText: AMIGA_DESC })).toHaveCount(0);
 }
 
-test('quick approve creates the movement and Deshacer removes it and returns the item to pending', async () => {
+test('Deshacer of a quick approve returns the item to pending, and fails once its movement was edited', async () => {
 	const before = await amigaItem();
 	expect(before).toMatchObject({ status: 'pending', movementId: null });
 	const balance = await balanceOf('Mercado Pago');
@@ -458,23 +449,14 @@ test('quick approve creates the movement and Deshacer removes it and returns the
 	await expect(rows().filter({ hasText: AMIGA_DESC })).toHaveCount(1);
 	expect(await amigaItem()).toEqual(before);
 	expect(await balanceOf('Mercado Pago')).toBe(balance);
-});
 
-test('Deshacer of a quick approve fails and keeps everything when the movement was edited meanwhile', async () => {
-	const before = await amigaItem();
+	// Approved again, then its movement edited (the toast is gone once we leave the inbox): undo fails.
 	await quickApprove();
 	const { movementId } = await amigaItem();
-	// Edit the new movement through the UI (the toast is gone once we leave the inbox).
 	const href = (await findMovements(page, AMIGA_DESC)).find((h) => h.endsWith(movementId!))!;
 	await editDescription(href, `${AMIGA_DESC} editado`);
 
-	const undo = () =>
-		amigaItemId().then((id) =>
-			page.request.post('/imports?/undoApprove', {
-				headers: { origin, accept: 'application/json' },
-				form: { id }
-			})
-		);
+	const undo = async () => post(page, '/imports?/undoApprove', { id: await amigaItemId() }, true);
 	expect(await (await undo()).text()).toContain('"failure"');
 	// The edit remains and nothing was undone.
 	// A reload of the parent drops the drawer: reopen it from its URL.
@@ -559,56 +541,63 @@ async function untilRun(start: () => Promise<unknown>) {
 	await expect.poll(lastRunAt, SYNC_WAIT).toBeGreaterThan(prev);
 }
 
-test('moving "Importar desde" earlier searches from the chosen date and never changes approved or rejected items', async () => {
+test('"Importar desde" out of range is refused; earlier backfills from that day, later drops older pending items; approved or rejected items never change', async () => {
+	const approved = (await findMovements(page, AMIGA_DESC)).length;
+	const approvedStay = async () =>
+		expect(await findMovements(page, AMIGA_DESC)).toHaveLength(approved);
+
+	// The calendar cannot reach these days: post the action the way the picker would. Nothing runs.
+	await page.goto('/imports');
+	const inbox = await rows().count();
+	let searches = (await searchBegins()).length;
+	for (const from of [arDaysAgo(366), arDaysAgo(-2)]) {
+		const res = await post(page, `${LINKS_PATH}?/importFrom`, { from }, true);
+		expect(await res.text()).toContain('"failure"');
+	}
+	await page.goto('/imports');
+	await expect(rows()).toHaveCount(inbox);
+	expect((await searchBegins()).length).toBe(searches);
+
+	// Earlier: drop the pending items so the backfill visibly brings them back.
 	const from = arDaysAgo(60);
-	const searchesBefore = (await searchBegins()).length;
-	const reportsBefore = (await reportBegins()).length;
-	const approvedBefore = (await findMovements(page, AMIGA_DESC)).length;
-	// Drop the pending items so the backfill visibly brings them back.
+	let reports = (await reportBegins()).length;
 	await withDb(
 		(sql) => sql`delete from import_items where status = 'pending'
 		and user_id = ${userIdOf(sql, IMPORT_EMAIL)}`
 	);
-
 	await untilRun(() => importFrom(from));
 	await page.goto('/imports');
 	await expect(rows()).toHaveCount(3);
 	// The discarded item never comes back.
 	await expect(rows().filter({ hasText: 'CAFE DE PRUEBA' })).toHaveCount(0);
-	expect(await findMovements(page, AMIGA_DESC)).toHaveLength(approvedBefore);
-
-	const begin = (await searchBegins())[searchesBefore];
-	expect(appDay(begin)).toBe(from);
+	await approvedStay();
+	expect(appDay((await searchBegins())[searches])).toBe(from);
 	// Reports go in 31-day chunks: the first starts on the chosen local day (03:00Z).
-	expect((await reportBegins())[reportsBefore]).toBe(`${from}T03:00:00Z`);
+	expect((await reportBegins())[reports]).toBe(`${from}T03:00:00Z`);
 
 	// Earlier still: a backfill again, and approved or rejected items stay as they were.
 	await untilRun(() => importFrom(arDaysAgo(90)));
 	await page.goto('/imports');
 	await expect(rows()).toHaveCount(3);
 	await expect(rows().filter({ hasText: 'CAFE DE PRUEBA' })).toHaveCount(0);
-	expect(await findMovements(page, AMIGA_DESC)).toHaveLength(approvedBefore);
+	await approvedStay();
 	await page.goto(LINKS_PATH);
 	await expect(page.locator('input[name="from"]')).toHaveValue(arDaysAgo(90));
-});
 
-test('moving "Importar desde" later removes older pending items and the next sync never searches before it', async () => {
+	// Later (today): every pending item is older, so the inbox empties; approved movements stay.
 	const today = arDaysAgo(0);
 	const todayStart = Date.parse(`${today}T03:00:00Z`);
-	const approvedBefore = (await findMovements(page, AMIGA_DESC)).length;
-
 	await importFrom(today);
 	await expect(page.locator('input[name="from"]')).toHaveValue(today);
-
-	// Every pending item is older than today: the inbox empties; approved movements stay.
 	await expect(async () => {
 		await page.goto('/imports');
 		await expect(rows()).toHaveCount(0);
 	}).toPass(SYNC_WAIT);
-	expect(await findMovements(page, AMIGA_DESC)).toHaveLength(approvedBefore);
+	await approvedStay();
 
-	const searches = (await searchBegins()).length;
-	const reports = (await reportBegins()).length;
+	// The next sync never searches before it.
+	searches = (await searchBegins()).length;
+	reports = (await reportBegins()).length;
 	await untilRun(async () => {
 		await gotoHydrated(page, '/imports');
 		await page.getByRole('button', { name: 'Sincronizar' }).click();
@@ -625,74 +614,28 @@ test('moving "Importar desde" later removes older pending items and the next syn
 	await expect(page.locator('input[name="from"]')).toHaveValue(arDaysAgo(60));
 });
 
-test('a date out of range is refused and leaves the inbox as it was', async () => {
-	await page.goto('/imports');
-	const inbox = await rows().count();
-	const searches = (await searchBegins()).length;
-	for (const ymd of [arDaysAgo(366), arDaysAgo(-2)]) {
-		// The calendar cannot reach these days: post the action the way the picker would.
-		const res = await page.request.post(`${LINKS_PATH}?/importFrom`, {
-			headers: { origin, accept: 'application/json' },
-			form: { from: ymd }
-		});
-		expect(await res.text()).toContain('"failure"');
-	}
-	await page.goto('/imports');
-	await expect(rows()).toHaveCount(inbox);
-	expect((await searchBegins()).length).toBe(searches);
+test('a callback with a tampered state is rejected', async ({ page: demo }) => {
+	// The demo user has no link. Starts a real linking (the browser gets the state cookie) but never follows
+	// it to Mercado Pago: the callback then arrives with a state this browser was never given.
+	const start = await demo.request.post(`${MP_PATH}?/connect`, {
+		headers: { origin: BASE_URL },
+		form: {},
+		maxRedirects: 0
+	});
+	expect(start.ok()).toBe(true);
+	await demo.goto(`${MP_PATH}/callback?code=TG-forged&state=tampered`);
+	await expect(demo).toHaveURL(/error=state/);
+	await expect(
+		demo.getByRole('button', { name: es.profile.linkAction.connect, exact: true })
+	).toBeVisible();
 });
 
-/** A fresh signed-in session for another seeded user. */
-async function asUser(browser: Browser, email: string) {
-	const ctx = await browser.newContext();
-	const p = await ctx.newPage();
-	await login(p, email);
-	return { ctx, p };
-}
-
-test('a callback with a tampered state is rejected', async ({ browser }) => {
-	const { ctx, p } = await asUser(browser, OTHER_EMAIL);
-	try {
-		// Starts a real linking (the browser gets the state cookie) but never follows it to Mercado Pago:
-		// the callback then arrives with a state this browser was never given.
-		const start = await p.request.post(`${MP_PATH}?/connect`, {
-			headers: { origin },
-			form: {},
-			maxRedirects: 0
-		});
-		expect(start.ok()).toBe(true);
-		await p.goto(`${MP_PATH}/callback?code=TG-forged&state=tampered`);
-		await expect(p).toHaveURL(/error=state/);
-		await expect(
-			p.getByRole('button', { name: es.profile.linkAction.connect, exact: true })
-		).toBeVisible();
-	} finally {
-		await ctx.close();
-	}
-});
-
-test('the receiving account must be an active ARS account of the user', async ({ browser }) => {
-	await gotoHydrated(page, '/accounts/new');
-	await page.getByLabel('Nombre').fill(`Cuenta USD ${sfx}`);
-	await page.getByRole('radio', { name: 'Dólares' }).check();
-	await page.getByRole('button', { name: es.accounts.create, exact: true }).click();
-	await expect(page.getByRole('dialog')).toBeHidden();
-	await expect(page).toHaveURL(/\/accounts$/);
-	const usdId = await idByName('financial_accounts', IMPORT_EMAIL, `Cuenta USD ${sfx}`);
-	usdUrl = `${new URL(page.url()).origin}/accounts/${usdId}`;
-
-	const { ctx, p } = await asUser(browser, OTHER_EMAIL);
-	await p.goto('/accounts');
-	const otherHref = await p.getByRole('link', { name: /Otra cuenta pesos/ }).getAttribute('href');
-	await ctx.close();
-	const otherId = otherHref!.split('/').pop()!;
-
-	for (const accountId of [otherId, usdId]) {
-		// A form post without JS gets the page back; asking for JSON exposes the action's own result.
-		const res = await page.request.post(`${MP_PATH}?/account`, {
-			headers: { origin, accept: 'application/json' },
-			form: { accountId }
-		});
+test('the receiving account must be an active ARS account of the user', async () => {
+	for (const accountId of [
+		await idByName('financial_accounts', OTHER_EMAIL, 'Otra cuenta pesos'),
+		await idByName('financial_accounts', IMPORT_EMAIL, USD_ACCOUNT)
+	]) {
+		const res = await post(page, `${MP_PATH}?/account`, { accountId }, true);
 		expect(await res.json()).toMatchObject({ type: 'failure', status: 400 });
 	}
 	await page.goto(MP_PATH);
@@ -739,47 +682,6 @@ test('a revoked connection asks to reconnect in Perfil and in the inbox', async 
 	).toBeVisible();
 });
 
-test('another user links their own account and sees only their own inbox', async ({ browser }) => {
-	const { ctx, p } = await asUser(browser, OTHER_EMAIL);
-	try {
-		await link(p, 'Otra cuenta pesos');
-		await gotoHydrated(p, '/imports');
-		await Promise.all([
-			p.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/imports')),
-			p.getByRole('button', { name: 'Sincronizar' }).click()
-		]);
-		const theirs = p.locator('[role="list"] > [role="listitem"]');
-		// Their own full import (the fake serves the same payments), not the importer's current inbox.
-		await expect(theirs).toHaveCount(8, { timeout: SYNC_WAIT.timeout });
-		expect((await p.goto(`/imports/${pendingId}`))!.status()).toBe(404);
-	} finally {
-		// Leave `otro` as the other specs expect: no items, no connection.
-		await p.request.post('/dev/mp-reset', { headers: { origin } });
-		await ctx.close();
-	}
-});
-
-/** Links `otro`, syncs once and returns the status text once the run is over; cleans up like its siblings. */
-async function otherSync(browser: Browser, expected: RegExp) {
-	const { ctx, p } = await asUser(browser, OTHER_EMAIL);
-	try {
-		await link(p, 'Otra cuenta pesos');
-		await p.goto('/imports');
-		await Promise.all([
-			p.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/imports')),
-			p.getByRole('button', { name: 'Sincronizar' }).click()
-		]);
-		await expect(async () => {
-			await p.reload();
-			await expect(syncLine(p, expected)).toBeVisible();
-		}).toPass(SYNC_WAIT);
-		return await p.locator('[role="list"] > [role="listitem"]').count();
-	} finally {
-		await p.request.post('/dev/mp-reset', { headers: { origin } });
-		await ctx.close();
-	}
-}
-
 const configRequests = async () => (await calls()).filter((c) => c.path.endsWith('/config'));
 // Every column the release CSV parser reads.
 const PARSER_COLUMNS = [
@@ -793,15 +695,32 @@ const PARSER_COLUMNS = [
 	'TRANSACTION_DATE'
 ];
 
-test('an account without a release report configuration gets one created and syncs', async ({
+test('another user links their own account, without a release report configuration, and sees only their own inbox', async ({
 	browser
 }) => {
+	await page.goto('/imports');
+	const mine = (await rows().first().getByRole('link').first().getAttribute('href'))!;
 	await fake('/__fake/report-config', { configured: false });
+	const p = await browser.newPage(signedInAs(OTHER_EMAIL));
 	try {
-		const items = await otherSync(browser, SYNCED);
-		expect(items).toBe(8);
+		await link(p, 'Otra cuenta pesos');
+		await gotoHydrated(p, '/imports');
+		await Promise.all([
+			p.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/imports')),
+			p.getByRole('button', { name: 'Sincronizar' }).click()
+		]);
+		await expect(async () => {
+			await p.reload();
+			await expect(syncLine(p, SYNCED)).toBeVisible();
+		}).toPass(SYNC_WAIT);
+		// Their own full import (the fake serves the same payments), not the importer's current inbox.
+		await expect(p.locator('[role="list"] > [role="listitem"]')).toHaveCount(8);
+		expect((await p.goto(mine))!.status()).toBe(404);
 	} finally {
 		await fake('/__fake/report-config', { configured: true });
+		// Leave `otro` as the other specs expect: no items, no connection.
+		await post(p, '/dev/mp-reset');
+		await p.close();
 	}
 	const posts = (await (await fake('/__fake/report-config')).json()) as {
 		display_timezone: string;
@@ -840,14 +759,10 @@ test('disconnecting removes the link and the inbox keeps only the pending items'
 	);
 });
 
-test('users without a connection are sent to link', async ({ browser }) => {
-	for (const email of [OTHER_EMAIL, SEED_EMAIL]) {
-		const { ctx, p } = await asUser(browser, email);
-		await p.goto('/imports');
-		await expect(p).toHaveURL(/\/profile\/vinculaciones$/);
-		await expect(p.getByRole('link', { name: /Mercado Pago/ })).toContainText(
-			es.profile.links.status.unlinked
-		);
-		await ctx.close();
-	}
+test('users without a connection are sent to link', async ({ page: demo }) => {
+	await demo.goto('/imports');
+	await expect(demo).toHaveURL(/\/profile\/vinculaciones$/);
+	await expect(demo.getByRole('link', { name: /Mercado Pago/ })).toContainText(
+		es.profile.links.status.unlinked
+	);
 });

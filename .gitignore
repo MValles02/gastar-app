@@ -30,3 +30,6 @@ vite.config.ts.timestamp-*
 .claude/settings.local.json
 # Agent worktrees; prettier and eslint read this file, so they skip them too
 .claude/worktrees/
+
+# Signed-in states the e2e setup project saves
+/playwright/.auth

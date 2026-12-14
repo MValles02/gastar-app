@@ -1,77 +1,54 @@
-import { expect, test, type Cookie, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import {
-	createAccount,
-	createVia,
+	dayStart,
 	fillSavings,
 	fillSavingsDrawer,
+	insert,
 	limitsRegion,
 	linkId,
 	monthDay,
+	newUser,
 	pick,
 	pickDay,
 	post,
-	postDelete,
 	save,
-	signUpVerified,
+	signedInAs,
 	WHOLE_PESOS_ERROR,
 	gotoHydrated
 } from './helpers';
 
-// Everything runs as one freshly signed-up user, so no other spec (and no demo-user month total) is
-// disturbed. Tests are serial: each leaves the plan the next one expects (see the order below).
+// Everything runs as one fresh user, so no other spec (and no demo-user month total) is disturbed.
+// Tests are serial: each leaves the plan the next one expects (see the order below).
 test.describe.configure({ mode: 'serial' });
+test.use(signedInAs('plan-pages'));
 
-const password = 'e2e-pass-1234';
-const ids = { account: '', food: '', gym: '', salary: '' };
-let cookies: Cookie[] = [];
+let food = '';
 
-test.beforeAll(async ({ browser, baseURL }) => {
-	const context = await browser.newContext({ baseURL });
-	try {
-		const page = await context.newPage();
-		const email = `e2e+plan-${Date.now()}@gastar.local`;
-		await signUpVerified(page, context.request, { email, password, name: 'E2E Plan' });
-
-		const create = (path: string, form: Record<string, string>) =>
-			createVia(page, baseURL!, path, form);
-		ids.account = await createAccount(page, baseURL!, 'Caja e2e', 'ARS');
-		await createAccount(page, baseURL!, 'Dólares e2e', 'USD');
-		ids.food = await create('/categories/new', {
-			name: 'Comida e2e',
-			color: 'green',
-			icon: 'tag',
-			kind: 'outcome'
-		});
-		ids.gym = await create('/categories/new', {
-			name: 'Gym e2e',
-			color: 'blue',
-			icon: 'tag',
-			kind: 'outcome'
-		});
-		ids.salary = await create('/categories/new', {
-			name: 'Cobro e2e',
-			color: 'teal',
-			icon: 'tag',
-			kind: 'income'
-		});
-		// Last month's spending gives Comida a suggested limit (30.000 over 3 months = 10.000).
-		await create('/movements/new', {
+test.beforeAll(async () => {
+	const { id: user_id } = await newUser('plan-pages');
+	const [icon, color] = ['tag', 'green'];
+	const [account_id] = await insert('financial_accounts', [
+		{ owner_id: user_id, name: 'Caja e2e', currency: 'ARS', initial_balance: 0, icon, color },
+		{ owner_id: user_id, name: 'Dólares e2e', currency: 'USD', initial_balance: 0, icon, color }
+	]);
+	[food] = await insert('categories', [
+		{ user_id, name: 'Comida e2e', kind: 'outcome', color, icon },
+		{ user_id, name: 'Gym e2e', kind: 'outcome', color, icon },
+		{ user_id, name: 'Cobro e2e', kind: 'income', color, icon }
+	]);
+	// Last month's spending gives Comida a suggested limit (30.000 over 3 months = 10.000).
+	await insert('movements', [
+		{
+			user_id,
 			type: 'outcome',
-			amount: '30000',
+			amount: 30_000_00,
 			description: 'Super previo e2e',
-			accountId: ids.account,
-			categoryId: ids.food,
-			occurredAt: monthDay(2)
-		});
-		cookies = await context.cookies();
-	} finally {
-		await context.close();
-	}
-});
-
-test.beforeEach(async ({ page }) => {
-	await page.context().addCookies(cookies);
+			account_id,
+			category_id: food,
+			occurred_at: dayStart(monthDay(2))
+		}
+	]);
 });
 
 /** A row of the Disponible card by its label. */
@@ -116,10 +93,7 @@ test('the wizard saves the income, savings and limits its summary shows', async 
 	await expect(page.getByText('Plan guardado.')).toBeVisible();
 });
 
-test('10 % savings follows an income change, Otro validates and saves both', async ({
-	page,
-	baseURL
-}) => {
+test('10 % savings follows an income change, Otro validates and saves both', async ({ page }) => {
 	await gotoHydrated(page, '/plan');
 	await expect(kv(page, es.plan.income)).toContainText('1.000.000');
 	await expect(kv(page, 'Ahorro')).toContainText('100.000');
@@ -136,7 +110,7 @@ test('10 % savings follows an income change, Otro validates and saves both', asy
 	// Raise the income through the rule's update action.
 	await gotoHydrated(page, '/plan');
 	const id = await linkId(page.getByRole('link', { name: /Sueldo e2e/ }));
-	const res = await post(page, baseURL!, `/plan/recurring/${id}?/update`, { amount: '2.000.000' });
+	const res = await post(page, `/plan/recurring/${id}?/update`, { amount: '2.000.000' });
 	expect(res.ok()).toBe(true);
 	await gotoHydrated(page, '/plan');
 	await expect(kv(page, es.plan.income)).toContainText('2.000.000');
@@ -170,9 +144,9 @@ test('10 % savings follows an income change, Otro validates and saves both', asy
 	await expect(kv(page, 'Ahorro')).toContainText('100.000');
 });
 
-test('new limit: invalid amount, then the average saves', async ({ page, baseURL }) => {
+test('new limit: invalid amount, then the average saves', async ({ page }) => {
 	// Free Comida (it holds a suggested limit from the wizard) so it is on offer again.
-	await postDelete(page, baseURL!, `/plan/limits/${ids.food}`);
+	await post(page, `/plan/limits/${food}?/delete`);
 
 	await gotoHydrated(page, '/plan/limits/new');
 	await pick(page, 'Categoría', 'Comida e2e');

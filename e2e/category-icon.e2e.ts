@@ -1,15 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
-import { login, postAction, withDb } from './helpers';
+import { post, withDb } from './helpers';
 
-test('creating a category without an icon is rejected', async ({ page, baseURL }) => {
-	await login(page);
+test('creating a category without an icon is rejected', async ({ page }) => {
 	const name = `Sin icono ${Date.now()}`;
-	const res = await postAction(page, baseURL!, '/categories/new', {
-		name,
-		color: 'green',
-		kind: ''
-	});
+	const res = await post(page, '/categories/new', { name, color: 'green', kind: '' }, true);
 	const body = await res.json();
 	expect(body.type).toBe('failure');
 	expect(body.data).toContain(es.common.fields.pickIcon);

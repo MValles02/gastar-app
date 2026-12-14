@@ -5,9 +5,9 @@ import {
 	GALICIA_EMAIL,
 	gotoHydrated,
 	idByName,
-	login,
 	OTHER_EMAIL,
 	pick,
+	signedInAs,
 	upload,
 	withDb,
 	waitForHydration,
@@ -41,8 +41,7 @@ test.beforeAll(async ({ browser }) => {
 			, r as (delete from import_rules where user_id in (select id from u) and match_value ilike 'MOVISTAR%')
 			delete from galicia_connections where user_id in (select id from u)`
 	);
-	page = await browser.newPage();
-	await login(page, GALICIA_EMAIL);
+	page = await browser.newPage(signedInAs(GALICIA_EMAIL));
 });
 
 test.afterAll(async () => {
@@ -186,14 +185,12 @@ test('a remembered merchant matches the same merchant with another reference cod
 test('another user cannot open the imported items', async ({ browser }) => {
 	await page.goto('/imports');
 	const itemHref = await row('TIENDA FICTICIA_CS').getByRole('link').first().getAttribute('href');
-	const ctx = await browser.newContext();
-	const p = await ctx.newPage();
+	const p = await browser.newPage(signedInAs(OTHER_EMAIL));
 	try {
-		await login(p, OTHER_EMAIL);
 		expect((await p.goto(itemHref!))!.status()).toBe(404);
 		await p.goto('/imports');
 		await expect(p.locator('main').getByText('TIENDA FICTICIA_CS')).toHaveCount(0);
 	} finally {
-		await ctx.close();
+		await p.close();
 	}
 });

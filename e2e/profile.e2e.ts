@@ -3,35 +3,26 @@ import { es } from '../src/lib/copy/es';
 import {
 	fillMovement,
 	fillRule,
-	login,
+	newUser,
 	OTHER_EMAIL,
 	pathOf,
-	signUpVerified,
+	SEED_PASSWORD,
+	signedInAs,
+	SIGNED_OUT,
 	submitLogin,
 	gotoHydrated
 } from './helpers';
 
-// This spec uses 1 sign-up (see signUpVerified for the suite's budget).
-const password = 'e2e-pass-1234';
-
-// One user for the account tests. Serial because change-password changes the shared
-// credentials and delete-account (last) removes the user.
+// One user for the account tests, signed in through the form by each test. Serial because change-password
+// changes the credentials and delete-account (last) removes the user.
 test.describe('account changes', () => {
 	test.describe.configure({ mode: 'serial' });
-	const email = `e2e+profile-${Date.now()}@gastar.local`;
-	let current = password;
+	test.use(SIGNED_OUT);
+	let email = '';
+	let current = SEED_PASSWORD;
 
-	test.beforeAll(async ({ browser, baseURL }) => {
-		const context = await browser.newContext({ baseURL });
-		try {
-			await signUpVerified(await context.newPage(), context.request, {
-				email,
-				password,
-				name: 'Nombre Viejo'
-			});
-		} finally {
-			await context.close();
-		}
+	test.beforeAll(async () => {
+		email = (await newUser('profile', 'Nombre Viejo')).email;
 	});
 
 	const signIn = async (page: Page) => {
@@ -110,7 +101,7 @@ test.describe('account changes', () => {
 		current = newPassword;
 	});
 
-	test('delete account removes the user and all their data', async ({ page }) => {
+	test('delete account removes the user and all their data', async ({ page, browser }) => {
 		await signIn(page);
 
 		// Data in every table with a user FK that a fresh user can create cheaply.
@@ -163,13 +154,14 @@ test.describe('account changes', () => {
 		await expect(page.getByText(es.auth.login.badCredentials)).toBeVisible();
 
 		// Deleting one user leaves the other users' data intact.
-		await login(page, OTHER_EMAIL);
-		await page.goto('/accounts');
-		const otherAccount = page.getByRole('link', { name: /Otra cuenta pesos/ });
+		const other = await browser.newPage(signedInAs(OTHER_EMAIL));
+		await other.goto('/accounts');
+		const otherAccount = other.getByRole('link', { name: /Otra cuenta pesos/ });
 		await expect(otherAccount).toBeVisible();
-		await page.goto(await pathOf(otherAccount));
-		await expect(page.locator('main')).toContainText('Otra cuenta pesos');
-		await page.goto('/categories');
-		await expect(page.getByRole('link', { name: /Ajena/ })).toBeVisible();
+		await other.goto(await pathOf(otherAccount));
+		await expect(other.locator('main')).toContainText('Otra cuenta pesos');
+		await other.goto('/categories');
+		await expect(other.getByRole('link', { name: /Ajena/ })).toBeVisible();
+		await other.close();
 	});
 });
