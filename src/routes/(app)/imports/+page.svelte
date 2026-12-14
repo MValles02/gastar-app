@@ -115,8 +115,10 @@
 </svelte:head>
 
 {#snippet sync()}
-	<span class="sync">
-		{#if linked && data.lastRun}<span class="ago">{data.lastRun}</span>{/if}
+	<span class="flex items-center gap-2">
+		{#if linked && data.lastRun}<span class="ago font-size-xs text-muted-foreground">
+				{data.lastRun}
+			</span>{/if}
 		{#if linked && !data.needsReconnect}
 			<form method="POST" action="?/sync" use:enhance>
 				<CircleButton type="submit" icon="refresh" label={t.sync} disabled={data.running} />
@@ -127,34 +129,41 @@
 
 <Header title={t.title} back={resolve('')} action={sync} />
 
-<div class="page">
+<div class="flex flex-col gap-6">
 	{#if bulkMessage && !ready.current}<p role="status">{bulkMessage}</p>{/if}
 	{#if uploadMessage && !data.bulk && !ready.current}<p role="status">
 			{uploadMessage}
 		</p>{/if}
 
 	{#if data.mpLinked && data.running}
-		<p class="status" role="status">{t.syncing}</p>
+		<p class="px-4 font-size-sm text-muted-foreground" role="status">{t.syncing}</p>
 	{:else if linked}
-		<div class="messages">
+		<div class="flex flex-col gap-1 px-4">
 			{#if status}
-				<p class="status" class:error={data.needsReconnect || !!data.lastError} role="status">
+				<!-- One quiet line: muted, red when something failed. -->
+				<p
+					class={[
+						'font-size-sm',
+						data.needsReconnect || data.lastError ? 'text-destructive' : 'text-muted-foreground'
+					]}
+					role="status"
+				>
 					{status}{#if data.needsReconnect}<a
-							class="reconnect"
+							class="ms-1 font-medium text-link"
 							href={resolve('profile/mercado-pago')}
 						>
 							{t.reconnect}
 						</a>{/if}
 				</p>
 			{/if}
-			{#if gmailStatus}<p class="status error" role="status">{gmailStatus}</p>{/if}
+			{#if gmailStatus}<p class="font-size-sm text-destructive" role="status">{gmailStatus}</p>{/if}
 		</div>
 	{/if}
 
 	{#if data.unknownCards.length > 0}
 		<Group aria-label={t.cardsLabel}>
 			{#each data.unknownCards as c (c.network + c.last4)}
-				{#snippet pick()}<span class="pick">{t.pickCard}</span>{/snippet}
+				{#snippet pick()}<span class="text-muted-foreground">{t.pickCard}</span>{/snippet}
 				<Row
 					href={resolve(`profile/gmail/cards/${c.slug}`)}
 					glyph={{ icon: 'card', tone: 'warning' }}
@@ -174,7 +183,8 @@
 						<Amount cents={item.amount} currency={item.currency} tone="expense" />
 					{/snippet}
 					{#snippet choices()}
-						<span class="choices">
+						<!-- An alert without a statement line: Descartar and Dejar side by side. -->
+						<span class="flex gap-2">
 							{#each unmatchedActions as a (a.action)}
 								<form
 									method="POST"
@@ -211,7 +221,7 @@
 	{#if data.groups.length === 0}
 		<EmptyState icon="movements" text={t.empty} />
 	{:else}
-		<div class="groups">
+		<div class="flex flex-col gap-6">
 			{#each data.groups as g (g.day)}
 				<section aria-labelledby="day-{g.day}">
 					<SectionLabel id="day-{g.day}" text={g.heading} />
@@ -283,66 +293,3 @@
 		</ConfirmDialog>
 	{/if}
 </div>
-
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	.messages {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-		padding-inline: var(--space-4);
-	}
-
-	/* One quiet line: muted, red when something failed. */
-	.status {
-		margin: 0;
-		color: var(--color-muted-foreground);
-		font-size: var(--text-sm);
-	}
-
-	.sync {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-	}
-
-	.ago {
-		color: var(--color-muted-foreground);
-		font-size: var(--text-xs);
-	}
-
-	.page > .status {
-		padding-inline: var(--space-4);
-	}
-
-	.status.error {
-		color: var(--color-destructive);
-	}
-
-	.reconnect {
-		margin-inline-start: var(--space-1);
-		color: var(--color-link);
-		font-weight: 500;
-	}
-
-	.pick {
-		color: var(--color-muted-foreground);
-	}
-
-	/* An alert without a statement line: Descartar and Dejar side by side. */
-	.choices {
-		display: flex;
-		gap: var(--space-2);
-	}
-
-	.groups {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-</style>

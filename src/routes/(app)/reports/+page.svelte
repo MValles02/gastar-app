@@ -33,8 +33,8 @@
 
 <Header title={es.reports.title} />
 
-<div class="page">
-	<div class="controls">
+<div class="relative flex flex-col gap-6">
+	<div class="flex items-center justify-between gap-2">
 		<CurrencyTabs value={data.currency} />
 		{#if data.hasCurrency}
 			<MonthNav
@@ -58,7 +58,8 @@
 		{#if !hasMovements}
 			<EmptyState icon="chart" text={es.reports.noMovements(CURRENCY_NAME[data.currency])} />
 		{:else}
-			<div class="figures">
+			<!-- Resultado spans the grid; Ingresos and Gastos sit side by side beneath it. -->
+			<div class="grid grid-cols-2 gap-3 [&>:first-child]:col-span-full">
 				<Tile ariaLabel={es.reports.result} eyebrow={es.reports.result}>
 					<Amount
 						size="hero"
@@ -83,17 +84,26 @@
 			</div>
 
 			<Tile ariaLabel={es.reports.last6} eyebrow={es.reports.last6}>
-				<ul class="bars">
+				<!-- Bleeds to the card edges so each month link stays at least 2.75rem wide at 320px. -->
+				<ul class="-mx-4 grid list-none grid-cols-months p-0">
 					{#each data.bars as b (b.ym)}
-						<li class:current={b.ym === data.nav.ym}>
+						{@const current = b.ym === data.nav.ym}
+						<li>
 							<a
+								class="flex min-h-control flex-col items-center gap-2 rounded-lg pt-2 pb-1.5 text-muted-foreground no-underline active:bg-muted"
 								href={resolve(`reports?month=${b.ym}`)}
 								data-sveltekit-replacestate
 								onclick={markReplace}
-								aria-current={b.ym === data.nav.ym ? 'true' : undefined}
+								aria-current={current ? 'true' : undefined}
 								aria-label={es.reports.barLabel(b.label, money(b.income), money(b.outcome))}
 							>
-								<span class="cols" aria-hidden="true">
+								<span
+									class={[
+										'flex h-30 items-end justify-center gap-1',
+										current ? 'opacity-100' : 'opacity-38'
+									]}
+									aria-hidden="true"
+								>
 									{#if b.income > 0}<MonthBar
 											kind="in"
 											--h="{(b.income / max) * 100}%"
@@ -102,7 +112,15 @@
 											--h="{(b.outcome / max) * 100}%"
 										/>{/if}
 								</span>
-								<span class="bar-label" aria-hidden="true">{b.label}</span>
+								<span
+									class={[
+										'text-center font-size-xs',
+										current ? 'font-semibold text-foreground' : 'font-medium'
+									]}
+									aria-hidden="true"
+								>
+									{b.label}
+								</span>
 							</a>
 						</li>
 					{/each}
@@ -119,11 +137,14 @@
 					{/if}
 				{/snippet}
 				{#if data.slices.length === 0}
-					<li class="empty-card">{es.reports.noExpenses}</li>
+					<li class="flex min-h-14 items-center px-4 font-size-sm text-muted-foreground">
+						{es.reports.noExpenses}
+					</li>
 				{/if}
 				{#each data.slices as s (s.id)}
 					{#snippet sliceValue()}
-						<span class="pct">{s.percent}%</span>
+						<!-- The share sits beside the amount, muted. -->
+						<span class="mr-2 font-size-sm font-normal text-muted-foreground">{s.percent}%</span>
 						<Amount cents={s.amount} currency={data.currency} tone="expense" />
 					{/snippet}
 					<Row
@@ -137,96 +158,3 @@
 		{/if}
 	{/if}
 </div>
-
-<style>
-	.page {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	.controls {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2);
-	}
-
-	/* Resultado spans the grid; Ingresos and Gastos sit side by side beneath it. */
-	.figures {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--space-3);
-	}
-
-	.figures > :global(:first-child) {
-		grid-column: 1 / -1;
-	}
-
-	/* Bleeds to the card edges so each month link stays at least 2.75rem wide at 320px. */
-	.bars {
-		list-style: none;
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(var(--spacing-control), 1fr));
-		margin: 0 calc(-1 * var(--space-4));
-		padding: 0;
-	}
-
-	.bars a {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: var(--spacing-control);
-		padding: var(--space-2) 0 0.375rem;
-		border-radius: var(--radius);
-		text-decoration: none;
-		color: var(--color-muted-foreground);
-	}
-
-	.bars a:active {
-		background: var(--color-muted);
-	}
-
-	.cols {
-		display: flex;
-		align-items: flex-end;
-		justify-content: center;
-		gap: 4px;
-		height: 7.5rem;
-		opacity: 0.38;
-	}
-
-	.current .cols {
-		opacity: 1;
-	}
-
-	.bar-label {
-		font-size: var(--text-xs);
-		font-weight: 500;
-		text-align: center;
-	}
-
-	.current .bar-label {
-		color: var(--color-foreground);
-		font-weight: 600;
-	}
-
-	/* The share sits beside the amount, muted. */
-	.pct {
-		margin-right: var(--space-2);
-		font-size: var(--text-sm);
-		font-weight: 400;
-		color: var(--color-muted-foreground);
-	}
-
-	.empty-card {
-		display: flex;
-		align-items: center;
-		min-height: 3.5rem;
-		padding: 0 var(--space-4);
-		font-size: var(--text-sm);
-		color: var(--color-muted-foreground);
-	}
-</style>

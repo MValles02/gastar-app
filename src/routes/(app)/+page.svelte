@@ -29,9 +29,9 @@
 
 <Header title={es.home.greeting(data.header.firstName)} eyebrow={data.header.date} />
 
-<div class="dashboard">
+<div class="flex flex-col gap-6">
 	{#if !data.hasAnyAccount}
-		<div class="fill">
+		<div class="flex min-h-empty-fill items-center justify-center">
 			<EmptyState icon="accounts" text={es.home.empty}>
 				{#snippet action()}
 					<Button href={resolve('accounts/new')}>
@@ -42,14 +42,17 @@
 		</div>
 	{:else}
 		{#if data.pendingImports}
-			<a class="pending" href={resolve('imports')}>
-				<span class="dot" aria-hidden="true"></span>
+			<a
+				class="inline-flex min-h-control items-center gap-2 self-start rounded-full border border-border bg-card px-4 font-size-sm font-medium text-foreground no-underline"
+				href={resolve('imports')}
+			>
+				<span class="size-2 rounded-full bg-link" aria-hidden="true"></span>
 				<span>{es.home.pending(data.pendingImports)}</span>
 				<Icon name="chevron-right" size="sm" />
 			</a>
 		{/if}
 
-		<div class="available-head">
+		<div class="flex items-center justify-between [&>:last-child]:ms-auto">
 			{#if data.hasCurrencyAccount && data.plan?.summary}<SectionLabel
 					id="available-heading"
 					text={es.home.available}
@@ -61,7 +64,8 @@
 			<EmptyState icon="accounts" text={es.home.noCurrencyAccounts(data.currencyWord)} />
 		{:else}
 			{#if data.plan?.summary}
-				<section class="hero" aria-labelledby="available-heading">
+				<!-- Inicio's Disponible is bigger than other heroes. -->
+				<section class="hero-lg" aria-labelledby="available-heading">
 					<Amount
 						size="hero"
 						as="p"
@@ -73,14 +77,14 @@
 				</section>
 			{:else}
 				<Tile eyebrow={es.home.available} href={resolve('plan/setup')} indicator="chevron">
-					<p class="muted">{es.home.noPlan}</p>
+					<p class="text-muted-foreground">{es.home.noPlan}</p>
 				</Tile>
 			{/if}
 
-			<div class="grid">
+			<div class="grid grid-cols-2 gap-3">
 				<Tile eyebrow={es.home.balance} href={resolve('accounts')} indicator="arrow">
 					<Amount
-						size="tile"
+						size="value"
 						as="p"
 						cents={data.balance}
 						currency={data.currency}
@@ -89,7 +93,7 @@
 				</Tile>
 				<Tile eyebrow={es.home.result}>
 					<Amount
-						size="tile"
+						size="value"
 						as="p"
 						cents={data.monthNet}
 						currency={data.currency}
@@ -108,7 +112,7 @@
 							percent={b.total > 0 ? (b.paid / b.total) * 100 : 0}
 						/>
 					{/snippet}
-					<p class="value">
+					<p class="font-display font-size-value font-medium whitespace-nowrap">
 						{es.home.billsValue(
 							formatMoney(b.paid, data.currency),
 							formatMoney(b.total, data.currency)
@@ -163,82 +167,3 @@
 		{/if}
 	{/if}
 </div>
-
-<style>
-	.available-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-
-	.available-head > :global(:last-child) {
-		margin-inline-start: auto;
-	}
-
-	.dashboard {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	.fill {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		min-height: var(--spacing-empty-fill);
-	}
-
-	/* Inicio's Disponible is bigger than other heroes; Amount still shrinks to fit. */
-	.hero {
-		--text-hero: 3.5rem;
-	}
-
-	.dashboard :global(.amount[data-size='tile']) {
-		font-size: var(--text-value);
-	}
-
-	.muted {
-		color: var(--color-muted-foreground);
-	}
-
-	.value {
-		font-family: var(--font-display);
-		font-size: var(--text-value);
-		font-weight: 500;
-		white-space: nowrap;
-	}
-
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--space-3);
-	}
-
-	.pending {
-		display: inline-flex;
-		align-items: center;
-		align-self: flex-start;
-		gap: var(--space-2);
-		min-height: var(--spacing-control);
-		padding-inline: var(--space-4);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-pill);
-		background: var(--color-card);
-		color: var(--color-foreground);
-		font-size: var(--text-sm);
-		font-weight: 500;
-		text-decoration: none;
-	}
-
-	.pending:focus-visible {
-		outline: 2px solid var(--color-ring);
-		outline-offset: 2px;
-	}
-
-	.dot {
-		width: var(--space-2);
-		height: var(--space-2);
-		border-radius: 50%;
-		background: var(--color-link);
-	}
-</style>

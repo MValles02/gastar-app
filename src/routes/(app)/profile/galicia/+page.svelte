@@ -30,11 +30,11 @@
 
 <Header title={es.profile.sources.galicia} back={resolve('profile/vinculaciones')} />
 
-<div class="page">
-	<div class="intro">
+<div class="flex flex-col gap-4 pt-1">
+	<div class="flex flex-col items-center gap-2 text-center">
 		<SourceLogo source="galicia" size="hero" />
-		<p class="name" aria-hidden="true">{es.profile.sources.galicia}</p>
-		<p class="muted">{es.profile.galicia.tagline}</p>
+		<p class="font-size-page font-semibold" aria-hidden="true">{es.profile.sources.galicia}</p>
+		<p class="text-muted-foreground">{es.profile.galicia.tagline}</p>
 	</div>
 
 	<FormShell
@@ -64,7 +64,7 @@
 	</FormShell>
 
 	<form
-		class="upload"
+		class="flex flex-col gap-3"
 		method="POST"
 		action="?/upload"
 		enctype="multipart/form-data"
@@ -76,10 +76,17 @@
 			};
 		}}
 	>
-		<label class="file" class:chosen={!!fileName}>
+		<!-- The native input covers the whole zone: tapping anywhere opens the file chooser. -->
+		<label
+			class={[
+				'relative flex min-h-hero cursor-pointer flex-row items-center justify-center gap-3 rounded-card border border-dashed border-input px-4 py-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary',
+				fileName ? 'text-foreground' : 'text-muted-foreground'
+			]}
+		>
 			<Icon name="file-up" />
-			<span class="file-name">{fileName || es.profile.galicia.choosePdf}</span>
+			<span class="min-w-0 truncate">{fileName || es.profile.galicia.choosePdf}</span>
 			<input
+				class="absolute inset-0 cursor-pointer opacity-0"
 				type="file"
 				name="statement"
 				accept="application/pdf,.pdf"
@@ -94,76 +101,3 @@
 		</Button>
 	</form>
 </div>
-
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-		padding-top: var(--space-1);
-	}
-
-	.intro {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--space-2);
-		text-align: center;
-	}
-
-	.name {
-		margin: 0;
-		font-size: var(--text-page);
-		font-weight: 600;
-	}
-
-	.muted {
-		margin: 0;
-		color: var(--color-muted-foreground);
-	}
-
-	.upload {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-	}
-
-	/* The native input covers the whole zone: tapping anywhere opens the file chooser. */
-	.file {
-		position: relative;
-		display: flex;
-		flex-direction: row;
-		align-items: center;
-		justify-content: center;
-		gap: var(--space-3);
-		min-height: var(--spacing-hero);
-		padding: var(--space-3) var(--space-4);
-		border: 1px dashed var(--color-input);
-		border-radius: var(--radius-card);
-		color: var(--color-muted-foreground);
-		cursor: pointer;
-	}
-
-	.file.chosen {
-		color: var(--color-foreground);
-	}
-
-	.file-name {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.file input {
-		position: absolute;
-		inset: 0;
-		opacity: 0;
-		cursor: pointer;
-	}
-
-	.file:focus-within {
-		outline: 2px solid var(--color-primary);
-		outline-offset: 2px;
-	}
-</style>

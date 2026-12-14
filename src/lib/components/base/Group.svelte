@@ -3,8 +3,8 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	/**
-	 * A card of stacked `Row`s (lists, detail screens and forms). A caller's `<li class="bad">` gets a
-	 * left `--negative` bar, or a full `--negative` outline with `outlineErrors` (the drawers). With a
+	 * A card of stacked `Row`s (lists, detail screens and forms). A caller's `<li data-invalid>` gets a
+	 * left destructive bar, or a full destructive outline with `outlineErrors` (the drawers). With a
 	 * `head` snippet (a label plus a link or a chart) the card is a `<section>` named by `labelledby`
 	 * (the id of the label inside `head`): the head sits on top, the rows in a list below it.
 	 */
@@ -29,7 +29,9 @@
 		'overflow-hidden rounded-card border border-card-edge bg-card shadow-card list-none p-0';
 	const LIST = $derived([
 		'list-none p-0 [&>li+li]:border-t [&>li+li]:border-border',
-		outlineErrors ? '[&>li.bad]:shadow-error-outline' : '[&>li.bad]:shadow-error-bar'
+		outlineErrors
+			? '[&>li[data-invalid]]:shadow-error-outline'
+			: '[&>li[data-invalid]]:shadow-error-bar'
 	]);
 </script>
 

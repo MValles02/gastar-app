@@ -50,7 +50,7 @@
 
 <Header title={es.plan.title} />
 
-<div class="page">
+<div class="relative flex flex-col gap-6">
 	{#if !mounted.current && data.planSaved}<p role="status">{es.plan.saved}</p>{/if}
 
 	{#if !data.hasAccount}
@@ -64,7 +64,7 @@
 	{:else}
 		{#if data.plan.summary}
 			{@const s = data.plan.summary}
-			<section class="hero" aria-labelledby="summary-heading">
+			<section class="flex flex-col gap-2" aria-labelledby="summary-heading">
 				<SectionLabel as="h2" id="summary-heading" text={es.plan.available}>
 					{#snippet aside()}
 						{#if data.plan.statusLabel}
@@ -75,7 +75,8 @@
 				<Amount size="hero" as="p" cents={s.available} currency={PLAN_CURRENCY} tone="neutral" />
 			</section>
 
-			<div class="figures">
+			<!-- `figures`: an e2e hook. -->
+			<div class="figures grid grid-cols-2 gap-3">
 				<Tile eyebrow={es.plan.income}>
 					<Amount size="tile" as="p" cents={s.income} currency={PLAN_CURRENCY} tone="income" />
 				</Tile>
@@ -99,10 +100,10 @@
 				<Tile eyebrow={es.plan.spent}>
 					<Amount size="tile" as="p" cents={-s.spent} currency={PLAN_CURRENCY} tone="expense" />
 				</Tile>
-				<div class="wide">
+				<div class="col-span-full grid">
 					<Tile eyebrow={es.plan.dollar}>
 						{#if data.plan.rate === null}
-							<p class="note">{es.plan.recurring.noRate}</p>
+							<p class="text-muted-foreground">{es.plan.recurring.noRate}</p>
 						{:else}
 							<Amount size="tile" as="p" cents={data.plan.rate} currency={PLAN_CURRENCY} />
 						{/if}
@@ -110,7 +111,7 @@
 				</div>
 			</div>
 			{#if data.plan.missingRate}
-				<p role="note" class="note">{es.plan.missingRate}</p>
+				<p role="note" class="text-muted-foreground">{es.plan.missingRate}</p>
 			{/if}
 
 			<section aria-labelledby="limits-heading">
@@ -125,9 +126,9 @@
 				<LimitList limits={s.limits} />
 			</section>
 		{:else}
-			<div class="no-plan">
+			<div class="flex flex-col items-center">
 				{#if data.plan.endedMonthName}
-					<p class="note">{es.plan.noPlan.ended(data.plan.endedMonthName)}</p>
+					<p class="text-muted-foreground">{es.plan.noPlan.ended(data.plan.endedMonthName)}</p>
 				{/if}
 				<EmptyState icon="plan" text={es.plan.noPlan.title}>
 					{#snippet action()}
@@ -198,39 +199,3 @@
 		{/if}
 	{/if}
 </div>
-
-<style>
-	.page {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	.note {
-		color: var(--color-muted-foreground);
-	}
-
-	.hero {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-	}
-
-	.figures {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--space-3);
-	}
-
-	.wide {
-		grid-column: 1 / -1;
-		display: grid;
-	}
-
-	.no-plan {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-	}
-</style>

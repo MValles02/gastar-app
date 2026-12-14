@@ -47,16 +47,16 @@
 
 <Header title={name} back={resolve('profile/vinculaciones')} />
 
-<div class="page">
+<div class="flex flex-col gap-6 pt-1">
 	<FieldError message={data.flash} />
 
-	<div class="intro">
+	<div class="flex flex-col items-center gap-2 text-center">
 		<SourceLogo {source} size="hero" />
-		<p class="name" aria-hidden="true">{name}</p>
+		<p class="font-size-page font-semibold" aria-hidden="true">{name}</p>
 		{#if !data.connection}
-			<p class="muted">{tagline}</p>
+			<p class="text-muted-foreground">{tagline}</p>
 		{:else}
-			{#if detail}<p class="muted detail">{detail}</p>{/if}
+			{#if detail}<p class="text-muted-foreground wrap-anywhere">{detail}</p>{/if}
 			<SourceStatus state={needsReconnect ? 'reconnect' : 'linked'} />
 		{/if}
 	</div>
@@ -66,7 +66,7 @@
 		{@render children?.()}
 	{/if}
 
-	<div class="actions">
+	<div class="flex flex-col gap-3">
 		{#if !data.connection || needsReconnect}
 			<form method="POST" action="?/connect">
 				<Button type="submit" class="w-full">
@@ -88,41 +88,3 @@
 		{/if}
 	</div>
 </div>
-
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-		padding-top: var(--space-1);
-	}
-
-	.intro {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--space-2);
-		text-align: center;
-	}
-
-	.name {
-		margin: 0;
-		font-size: var(--text-page);
-		font-weight: 600;
-	}
-
-	.muted {
-		margin: 0;
-		color: var(--color-muted-foreground);
-	}
-
-	.detail {
-		overflow-wrap: anywhere;
-	}
-
-	.actions {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-	}
-</style>

@@ -88,10 +88,16 @@
 	);
 	// A category the type rules out is not posted (picking the type back brings it back).
 	const category = $derived(pickableCategories.some((c) => c.id === categoryId) ? categoryId : '');
+
+	const ORIGINAL = 'max-w-full truncate font-size-sm text-muted-foreground';
 </script>
 
-<div class="review">
-	<div class="hero" role="region" aria-label={t.regionLabel}>
+<div class="flex flex-col gap-4">
+	<div
+		class="flex flex-col items-center gap-1 text-center"
+		role="region"
+		aria-label={t.regionLabel}
+	>
 		<Amount
 			as="p"
 			size="hero"
@@ -99,9 +105,9 @@
 			currency={item.currency}
 			tone={item.isCredit ? 'income' : 'expense'}
 		/>
-		<p class="original">{t.original(item.dateLabel, item.rawDescription)}</p>
+		<p class={ORIGINAL}>{t.original(item.dateLabel, item.rawDescription)}</p>
 		{#if item.cuotas}
-			<p class="original">
+			<p class={ORIGINAL}>
 				{es.imports.inbox.cuotas(item.cuotas.n, formatMoney(item.cuotas.amount, item.currency))}
 			</p>
 		{/if}
@@ -109,6 +115,7 @@
 
 	<FormShell
 		id="import-form"
+		class={submitting ? '*:opacity-55' : undefined}
 		action="{path}?/approve"
 		bar={false}
 		onfailure={(d: { errors?: Record<string, string | undefined> }) => (errors = d.errors ?? {})}
@@ -119,7 +126,7 @@
 		{#if item.cuotas}
 			<input type="hidden" name="type" value="outcome" />
 		{:else}
-			<div class="field">
+			<div class="flex flex-col gap-1">
 				<span id="type-label" class="sr-only">{t.type}</span>
 				<Segmented name="type" options={typeOptions} bind:value={type} labelledby="type-label" />
 				<FieldError message={errors.type} />
@@ -127,7 +134,7 @@
 		{/if}
 
 		<Group>
-			<li class:bad={errors.description}>
+			<li data-invalid={!!errors.description || undefined}>
 				<TextField
 					icon="pencil"
 					id="description"
@@ -143,7 +150,7 @@
 			</li>
 
 			{#if isTransfer}
-				<li class:bad={errors.counterAccountId}>
+				<li data-invalid={!!errors.counterAccountId || undefined}>
 					<OptionPicker
 						name="counterAccountId"
 						icon="wallet"
@@ -159,7 +166,7 @@
 					/>
 				</li>
 			{:else}
-				<li class:bad={errors.categoryId}>
+				<li data-invalid={!!errors.categoryId || undefined}>
 					<OptionPicker
 						name="categoryId"
 						icon="tag"
@@ -176,7 +183,7 @@
 					/>
 				</li>
 				{#if data.rules.length && !item.cuotas}
-					<li class:bad={errors.recurringId}>
+					<li data-invalid={!!errors.recurringId || undefined}>
 						<OptionPicker
 							name="recurringId"
 							icon="repeat"
@@ -203,7 +210,7 @@
 		<FieldError message={formError} />
 	</FormShell>
 
-	<div class="actions">
+	<div>
 		<Button
 			type="submit"
 			form="import-form"
@@ -216,43 +223,3 @@
 </div>
 
 <CreateInPlace kind={type} bind:this={create} />
-
-<style>
-	.review {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-
-	.hero {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--space-1);
-		text-align: center;
-	}
-
-	.hero > :global(.amount) {
-		align-self: stretch;
-	}
-
-	.original {
-		margin: 0;
-		max-width: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		color: var(--color-muted-foreground);
-		font-size: var(--text-sm);
-	}
-
-	.review :global(#import-form.submitting > *) {
-		opacity: 0.55;
-	}
-
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-	}
-</style>

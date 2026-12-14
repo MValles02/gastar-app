@@ -30,7 +30,7 @@
 		<AuthForm action="?/reset" submitLabel={es.auth.reset.submit} onupdated={() => (password = '')}>
 			<input type="hidden" name="token" value={data.token} />
 			<Group outlineErrors>
-				<li class:bad={!!form?.errors?.password}>
+				<li data-invalid={!!form?.errors?.password || undefined}>
 					<Field
 						id="password"
 						name="password"
