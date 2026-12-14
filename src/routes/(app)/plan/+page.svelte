@@ -75,8 +75,7 @@
 				<Amount size="hero" as="p" cents={s.available} currency={PLAN_CURRENCY} tone="neutral" />
 			</section>
 
-			<!-- `figures`: an e2e hook. -->
-			<div class="figures grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-2 gap-3">
 				<Tile eyebrow={es.plan.income}>
 					<Amount size="tile" as="p" cents={s.income} currency={PLAN_CURRENCY} tone="income" />
 				</Tile>

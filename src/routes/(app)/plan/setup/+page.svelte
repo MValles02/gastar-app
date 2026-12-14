@@ -190,9 +190,7 @@
 		<h1 class={QUESTION}>
 			{es.plan.setup.summaryTitle(es.plan.setup.questions[data.step - 1], data.monthName ?? '')}
 		</h1>
-		<dl
-			class="figures m-0 rounded-card border border-card-edge bg-card px-5 font-size-sm shadow-card"
-		>
+		<dl class="m-0 rounded-card border border-card-edge bg-card px-5 font-size-sm shadow-card">
 			<div class={KV}>
 				<dt class={DT}>{es.plan.income}</dt>
 				<dd class={DD}>

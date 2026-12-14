@@ -48,10 +48,14 @@
 	</span>
 {/snippet}
 
-<!-- `amount` (tabular figures, app.css) and data-size are hooks for the screens and the e2e specs. -->
+<!-- `amount` and data-size are hooks for the e2e specs (they read the figure out of a row or tile). -->
 <svelte:element
 	this={as}
-	class={['amount whitespace-nowrap', effective !== 'neutral' && TONE[effective], SIZE[size]]}
+	class={[
+		'amount whitespace-nowrap tabular-nums',
+		effective !== 'neutral' && TONE[effective],
+		SIZE[size]
+	]}
 	data-size={size}
 	{@attach size === 'hero' ? cssVars({ '--chars': String(text.length) }) : undefined}
 >

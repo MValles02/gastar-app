@@ -386,7 +386,7 @@
 		background: var(--color-card);
 		border: 1px solid var(--color-input);
 		border-radius: var(--radius);
-		padding: var(--space-2) var(--space-3);
+		padding: 0.5rem 0.75rem;
 		width: 100%;
 		min-height: var(--spacing-control);
 	}
@@ -401,7 +401,7 @@
 	label:not([data-slot]) {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-1);
+		gap: 0.25rem;
 		font-size: var(--text-sm);
 		color: var(--color-muted-foreground);
 	}
@@ -422,17 +422,6 @@
 	--tabbar-bottom: max(0.75rem, calc(env(safe-area-inset-bottom) - 0.5rem));
 	--tabbar-clearance: calc(var(--tabbar-bottom) + var(--spacing-tabbar) + 0.75rem);
 
-	--space-1: 0.25rem;
-	--space-2: 0.5rem;
-	--space-3: 0.75rem;
-	--space-4: 1rem;
-	--space-5: 1.5rem;
-	--space-6: 2rem;
-	--space-8: 3rem;
-
-	/* The dimmed state of archived or inactive items (Row `dimmed`, the archived category hero). */
-	--opacity-dimmed: 0.5;
-
 	color-scheme: light dark;
 }
 
@@ -448,10 +437,6 @@
 /* In light, drawers are the same colour as cards, so cards inside them keep their hairline edge. */
 [data-slot='drawer-content'] {
 	--color-card-edge: var(--color-border);
-}
-
-.amount {
-	font-variant-numeric: tabular-nums;
 }
 
 /*
