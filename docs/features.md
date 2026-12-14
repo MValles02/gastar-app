@@ -37,8 +37,8 @@ Where a rule lives in code, the file is named so it can be checked. When this pa
 
 - A floating bottom bar with **Inicio**, **Movimientos**, **Plan**, **Reportes** and a round **+** that opens a new movement.
 - Every app screen has a top bar. Tab screens show their title and a bell to [Avisos](#avisos) (with a dot or count when there are alerts); other screens have a back button to their parent.
-- New and detail screens (a movement, an account, a limit…) open as **drawers** over their parent screen. Loading a drawer URL directly opens the parent with the drawer on top. Drawers need JavaScript.
-- In the installed PWA, a swipe from the left edge does what the screen's back or close control does.
+- New and detail screens (a movement, an account, a limit…) open as **drawers** over the current screen. Loading a drawer URL directly opens the parent with the drawer on top. Drawers need JavaScript.
+- Back and the system back gesture return to the previous screen; screens change without custom page animations. In the installed iOS app, pulling a tab screen down from the top refreshes its data (Android and browsers have their own pull-to-refresh).
 - Detail drawers are also the editors: they show the same form as the "new" drawer, filled in, and **Guardar** saves every change at once, closes the drawer and toasts "Guardado." (no undo). What can't change (an account's currency, a fixed payment's type, a limit's category and currency) is shown locked. Archivar / Desactivar and Eliminar sit below the form.
 
 ## Inicio
@@ -72,7 +72,7 @@ The list is grouped by day; each day heading shows that day's income minus outco
 
 <img src="screenshots/05-new-movement.png" width="300" alt="Nuevo movimiento">
 
-The **+** opens "Nuevo movimiento" over the current screen; saving returns there with a toast.
+The **+** opens "Nuevo movimiento" over the current screen; saving closes it, toasts "Movimiento guardado." and briefly highlights the new movement in the list.
 
 - Type: **Gasto**, **Ingreso** or **Transf.**
 - Amount, description, category (not for transfers), account (for a transfer, "Desde" and "Hacia"), date (default today).
@@ -200,10 +200,10 @@ Imported transactions never touch balances until approved. They wait as **items*
 <img src="screenshots/21-import-review.png" width="240" alt="Import review">
 </p>
 
-`/imports`, opened from the Inicio capsule. Items are grouped by day. A row with a suggestion has a quick approve (with Deshacer); "Aprobar N sugeridos" approves them all. Tapping a row opens **Revisar movimiento**: type, description, category or counter account, an optional fixed payment to link, "Recordar para {comercio}", **Aprobar**, and a **Descartar** row below the form (with confirmation) to discard the item for good.
+`/imports`, opened from the Inicio capsule or from the **Pendientes** row at the top of [Vinculaciones](#sources) (with the pending count, shown once a source is set up). Items are grouped by day. A row with a suggestion has a quick approve (with Deshacer); "Aprobar N sugeridos" approves them all. Tapping a row opens **Revisar movimiento**: type, description, category or counter account, an optional fixed payment to link, "Recordar para {comercio}", **Aprobar**, and a **Descartar** row below the form (with confirmation) to discard the item for good.
 
 - **Rules**: approving with "Recordar" on remembers the choice for that merchant (or counterparty, or kind of item). Later items that match are pre-filled and marked as suggested.
-- **Automatic approval**: after every sync or statement upload, items a rule recognizes are approved with the rule's values. "N aprobados solos" opens `/imports/auto`, the items approved automatically in the last 30 days, each with **Deshacer**. An undone item is never auto-approved again.
+- **Automatic approval**: after every sync or statement upload, items a rule recognizes are approved with the rule's values. The **Aprobados solos** section at the bottom of Pendientes lists the items approved automatically in the last 30 days, each with **Deshacer**. An undone item is never auto-approved again.
 - Undoing an approval deletes the created movement and returns the item to pending, unless the movement was edited or deleted meanwhile.
 - With a Mercado Pago or Gmail link, a **Sincronizar** button runs a sync now and a status line shows the last one.
 
@@ -216,7 +216,7 @@ Code: `src/lib/server/imports/` (`approve.ts`, `rules.ts`, `automatic.ts`).
 <img src="screenshots/23-galicia.png" width="240" alt="Banco Galicia">
 </p>
 
-Sources are set up from Perfil → **Vinculaciones** (`/profile/vinculaciones`). It also holds **Importar desde**, the earliest date automatic imports reach (at most 12 months back), saved with **Guardar**.
+Sources are set up from Perfil → **Vinculaciones** (`/profile/vinculaciones`), which opens with the Pendientes row. It also holds **Importar desde**, the earliest date automatic imports reach (at most 12 months back), saved with **Guardar**.
 
 - **Mercado Pago** (only when `MP_CLIENT_ID`, `MP_CLIENT_SECRET` and `MP_TOKEN_KEY` are set; otherwise hidden and its routes 404). The user links their own account by OAuth and picks the pesos account it lands on (saved with **Guardar**). Payments sync every hour by default (net of fees; refunds become separate items). Withdrawals, transfers out and daily yields come from the Mercado Pago release report, requested once a day. Tokens are stored encrypted. Code: `src/lib/server/imports/mercado-pago/`.
 - **Gmail card alerts** (only when `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_TOKEN_KEY` are set). Read-only Gmail access, a separate Google client from sign-in. Every 15 minutes by default it reads Visa purchase alerts and Banco Galicia Mastercard alerts, accepting only mails Gmail authenticated for the sender (DKIM and DMARC). Only the parsed fields are stored, never the mail. Alerts of a new card wait until the user sets the card up (`/profile/gmail/cards/[card]`: credit or debit, and its accounts). A purchase in cuotas books the first cuota and creates a fixed payment for the rest. Code: `src/lib/server/imports/gmail/`, `src/lib/server/imports/card-alerts.ts`.

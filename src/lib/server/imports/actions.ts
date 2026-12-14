@@ -13,7 +13,7 @@ export async function postedItemId(request: Request) {
 }
 
 /**
- * Deshacer of a quick or automatic approval (inbox and /imports/auto): removes its movement and puts the
+ * Deshacer of a quick or automatic approval (Pendientes): removes its movement and puts the
  * item back to pending; an undone automatic approval is never auto-approved again.
  */
 export async function undoApprovalAction({ locals, request }: RequestEvent) {

@@ -29,7 +29,7 @@
 <Header title={cardTitle} back={resolve('profile/gmail')} />
 
 <div class="page">
-	<FormShell action="?/save" {errors} cancel={false}>
+	<FormShell action="?/save" {errors}>
 		{#if data.creditOnly}
 			<input type="hidden" name="type" value="credit" />
 			<FieldError message={errors.type} />

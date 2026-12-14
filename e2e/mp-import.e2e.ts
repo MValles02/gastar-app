@@ -34,7 +34,10 @@ test.describe.configure({ mode: 'serial' });
 
 let page: Page;
 
-const rows = () => page.locator('[role="list"] > [role="listitem"]');
+// The items to review: not the "Aprobados solos" section below them.
+const rows = () =>
+	page.locator('[role="list"] > [role="listitem"]:not([aria-labelledby="auto-title"] *)');
+const autoRows = () => page.locator('[aria-labelledby="auto-title"] [role="listitem"]');
 const fake = (path: string, body?: unknown) =>
 	fetch(FAKE_MP.url + path, {
 		method: body === undefined ? 'GET' : 'POST',
@@ -336,11 +339,8 @@ test('a sync auto-approves recognized items, and one undone stays for review on 
 	expect(approved.movementId).not.toBeNull();
 	expect(Math.abs((await balanceOf('Mercado Pago')) - before - 800.5)).toBeLessThanOrEqual(1);
 
-	await page.goto('/imports');
-	await page.getByRole('link', { name: es.imports.inbox.autoLink(1) }).click();
-	await expect(page).toHaveURL(/\/imports\/auto$/);
-	await waitForHydration(page);
-	const auto = page.getByRole('listitem').filter({ hasText: AMIGA_DESC });
+	await gotoHydrated(page, '/imports');
+	const auto = autoRows().filter({ hasText: AMIGA_DESC });
 	await expect(auto).toContainText(CATEGORY);
 	await auto.getByRole('button', { name: /Deshacer/ }).click();
 	await flash('Aprobación deshecha. Quedó para revisar.');
@@ -356,7 +356,7 @@ test('a sync auto-approves recognized items, and one undone stays for review on 
 	await syncNow();
 	expect(await amigaItem()).toMatchObject({ status: 'pending', movementId: null });
 	await expect(rows().filter({ hasText: AMIGA_DESC })).toContainText(CATEGORY);
-	await expect(page.getByRole('link', { name: es.imports.inbox.autoLink(1) })).toHaveCount(0);
+	await expect(autoRows()).toHaveCount(0);
 });
 
 test('discarding an item removes it for good', async () => {

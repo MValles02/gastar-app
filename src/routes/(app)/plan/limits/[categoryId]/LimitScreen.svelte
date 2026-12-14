@@ -4,7 +4,6 @@
 	import { es } from '#lib/copy/es.ts';
 	import { formatMoney } from '#lib/money.ts';
 	import { limitPace, wholePercent } from '#lib/plan.ts';
-	import { withWizard } from '#lib/plan-wizard.ts';
 	import DetailLifecycle from '#lib/components/DetailLifecycle.svelte';
 	import FormScreen from '#lib/components/forms/FormScreen.svelte';
 	import { closeAfterSave } from '#lib/components/forms/form-enhance.ts';
@@ -48,7 +47,7 @@
 		<LimitForm
 			categories={[{ ...data.category, suggested: { [currency]: data.suggested } }]}
 			initial={{ categoryId: data.category.id, amount: data.amount, currency }}
-			action={withWizard(`${path}?/update`, data.wizard)}
+			action={`${path}?/update`}
 			edit
 		/>
 
@@ -59,7 +58,7 @@
 			messages={{
 				deleteTitle: es.plan.limits.delete.title
 			}}
-			actions={{ delete: withWizard(`${path}?/delete`, data.wizard) }}
+			actions={{ delete: `${path}?/delete` }}
 		/>
 	</div>
 </FormScreen>

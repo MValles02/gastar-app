@@ -11,11 +11,10 @@ import type { Currency } from '../money.ts';
 export const plural = (n: number, one: string, other: string): string => (n === 1 ? one : other);
 
 /** "3 cuentas". */
-export const countOf = (n: number, one: string, other: string): string =>
-	`${n} ${plural(n, one, other)}`;
+const countOf = (n: number, one: string, other: string): string => `${n} ${plural(n, one, other)}`;
 
 /** Amounts arrive formatted (formatMoney); the catalogue never formats. */
-export type FormattedAmount = string;
+type FormattedAmount = string;
 
 const common = {
 	tooManyAttempts: (when: 'minuto' | 'rato') =>
@@ -51,7 +50,6 @@ const linkLifetime = (seconds: number): string => {
 };
 
 const auth = {
-	linkLifetime,
 	titles: {
 		login: 'Ingresar · Gastar',
 		signup: 'Crear cuenta · Gastar',
@@ -135,8 +133,8 @@ const movements = {
 	},
 	toasts: {
 		saved: 'Guardado.',
-		/** The no-JavaScript status line after saving a new movement. */
-		savedStatus: 'Movimiento guardado.',
+		/** A new movement saved from the + drawer. */
+		created: 'Movimiento guardado.',
 		saveFailed: 'No se pudo guardar el movimiento.'
 	},
 	description: 'Descripción',
@@ -258,8 +256,13 @@ const plan = {
 	errors: {
 		notFound: 'Plan no encontrado.',
 		limitNotFound: 'Límite no encontrado.',
-		recurringNotFound: 'Movimiento fijo no encontrado.'
+		recurringNotFound: 'Movimiento fijo no encontrado.',
+		limit: 'Ingresá un límite válido.',
+		savingsPercent: 'Ingresá un porcentaje entre 0 y 100.',
+		savingsAmount: 'Ingresá un monto de ahorro válido.'
 	},
+	/** The /plan status pill. */
+	status: { ok: 'Vas bien', over: 'Te pasaste' },
 	savings: {
 		title: 'Ahorro',
 		drawerTitle: (monthName: string) => `Ahorro de ${monthName}`,
@@ -275,6 +278,14 @@ const plan = {
 	/** The plan wizard (/plan/setup). */
 	setup: {
 		title: 'Crear plan',
+		/** Each step's question, in step order (the last one titles the summary). */
+		questions: [
+			'¿Cuánto cobrás por mes?',
+			'¿Qué pagos fijos tenés?',
+			'¿Cuánto querés ahorrar?',
+			'¿Dónde querés cuidar el gasto?',
+			'Tu plan'
+		],
 		steps: 'Pasos',
 		progress: (step: number, total: number) => `Plan · paso ${step} de ${total}`,
 		prev: 'Atrás',
@@ -331,7 +342,11 @@ const plan = {
 		noAccounts: 'Todavía no tenés cuentas.',
 		previous: (amount: FormattedAmount) => `Antes ${amount}`,
 		lastInstallment: 'Última cuota',
-		deactivated: 'Desactivado'
+		/** Why a rule is inactive. */
+		deactivated: 'Desactivado',
+		accountArchived: 'Cuenta archivada',
+		categoryArchived: 'Categoría archivada',
+		ended: 'Terminado'
 	}
 } as const;
 
@@ -390,8 +405,6 @@ const imports = {
 		review: 'Revisar',
 		approve: 'Aprobar',
 		cuotas: (n: number, amount: FormattedAmount) => `${n} cuotas de ${amount}`,
-		/** The quiet link to /imports/auto ("aprobados solos"). */
-		autoLink: (n: number) => countOf(n, 'aprobado solo', 'aprobados solos'),
 		approveSuggested: (n: number) => `Aprobar ${countOf(n, 'sugerido', 'sugeridos')}`,
 		approveSuggestedTitle: (n: number) =>
 			`¿Aprobar ${countOf(n, 'movimiento sugerido', 'movimientos sugeridos')}?`,
@@ -406,10 +419,9 @@ const imports = {
 			day: (n: number) => `Hace ${n} d`
 		}
 	},
-	/** Aprobados solos (/imports/auto). */
+	/** Pendientes' "Aprobados solos" section. */
 	auto: {
 		title: 'Aprobados solos',
-		empty: 'Nada aprobado automáticamente en los últimos 30 días.',
 		undone: 'Aprobación deshecha. Quedó para revisar.',
 		undo: (title: string) => `Deshacer ${title}`,
 		/** "Categoría · fecha". */
@@ -689,6 +701,10 @@ const ui = {
 	undoFailed: 'No se pudo deshacer.',
 	/** The navigation progress bar's accessible name. */
 	loading: 'Cargando',
+	/** Pull-to-refresh's status line and its failure. */
+	refreshing: 'Actualizando…',
+	refreshed: 'Actualizado',
+	refreshFailed: 'No se pudo actualizar.',
 	/** The toast region's accessible name. */
 	toasts: 'Notificaciones',
 	year: 'Año',
@@ -753,6 +769,56 @@ const emails = {
 export const es = {
 	common,
 	ui,
+	/** Icon and swatch names (src/lib/appearance.ts); category glyphs are everyday spending and income, swatch names generic. */
+	appearance: {
+		accountIcons: {
+			bank: 'Banco',
+			wallet: 'Billetera',
+			cash: 'Efectivo',
+			card: 'Tarjeta',
+			'piggy-bank': 'Alcancía',
+			dollar: 'Dólar',
+			coins: 'Monedas',
+			safe: 'Caja fuerte',
+			briefcase: 'Maletín',
+			phone: 'Celular'
+		},
+		categoryIcons: {
+			tag: 'Etiqueta',
+			cart: 'Supermercado',
+			food: 'Comida',
+			transport: 'Transporte',
+			car: 'Auto',
+			home: 'Hogar',
+			health: 'Salud',
+			education: 'Educación',
+			entertainment: 'Entretenimiento',
+			gift: 'Regalos',
+			travel: 'Viajes',
+			services: 'Servicios',
+			clothing: 'Ropa',
+			pets: 'Mascotas',
+			salary: 'Sueldo'
+		},
+		swatches: {
+			green: 'Verde',
+			teal: 'Turquesa',
+			sky: 'Celeste',
+			blue: 'Azul',
+			indigo: 'Índigo',
+			violet: 'Violeta',
+			plum: 'Ciruela',
+			pink: 'Rosa',
+			red: 'Rojo',
+			orange: 'Naranja',
+			amber: 'Ámbar',
+			ochre: 'Ocre',
+			olive: 'Oliva',
+			brown: 'Marrón',
+			slate: 'Pizarra',
+			gray: 'Gris'
+		}
+	},
 	auth,
 	home: {
 		docTitle: 'Gastar',

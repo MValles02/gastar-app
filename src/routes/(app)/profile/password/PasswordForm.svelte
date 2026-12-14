@@ -38,7 +38,6 @@
 		onfailure={(data: { errors?: Errors & { form?: string }; reauth?: boolean }) =>
 			(posted = { errors: data.errors ?? {}, reauth: data.reauth })}
 		canSave={(!hasPassword || !!current) && !!next}
-		cancel={false}
 		style="--form-gap: var(--space-3)"
 	>
 		<Group outlineErrors>

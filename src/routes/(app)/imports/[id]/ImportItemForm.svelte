@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Group from '#lib/components/base/Group.svelte';
 	import CreateInPlace from '#lib/components/forms/CreateInPlace.svelte';
@@ -89,12 +88,6 @@
 	);
 	// A category the type rules out is not posted (picking the type back brings it back).
 	const category = $derived(pickableCategories.some((c) => c.id === categoryId) ? categoryId : '');
-
-	async function approved(location: string) {
-		// refreshAll keeps the drawer's shallow-route state (invalidateAll would reset it).
-		await refreshAll();
-		ondone(importDoneOf(location));
-	}
 </script>
 
 <div class="review">
@@ -119,7 +112,7 @@
 		action="{path}?/approve"
 		bar={false}
 		onfailure={(d: { errors?: Record<string, string | undefined> }) => (errors = d.errors ?? {})}
-		onsaved={approved}
+		onsaved={(location: string) => ondone(importDoneOf(location))}
 		errorToast={t.approveFailed}
 		bind:submitting
 	>

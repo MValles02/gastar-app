@@ -2,9 +2,8 @@
 	import '@fontsource-variable/geist-mono';
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { afterNavigate, onNavigate } from '$app/navigation';
-	import { track, transitionOf } from '#lib/nav-stack.svelte.ts';
-	import { pressFeedback } from '#lib/press.ts';
+	import { afterNavigate } from '$app/navigation';
+	import { track } from '#lib/nav-stack.svelte.ts';
 	import favicon from '#lib/assets/favicon.svg';
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toasts from '#lib/components/Toasts.svelte';
@@ -17,39 +16,12 @@
 		document.documentElement.dataset.hydrated = '';
 	});
 
-	// Pressed rows on touch. Its document touch listeners also make iOS Safari apply :active
-	// (buttons, tab bar), which it only does when the page listens to touches.
-	onMount(() => pressFeedback(document));
-
-	// Mirrors the history stack so back/close/save can pop instead of pushing the parent again.
+	// Mirrors the history stack so back/Cancelar/save can pop instead of pushing the parent again.
 	afterNavigate(track);
-
-	// The last popstate was already animated by the browser (iOS swipe-back): don't animate it twice.
-	let uaAnimatedPop = false;
-	const onpopstate = (e: PopStateEvent) =>
-		(uaAnimatedPop =
-			(e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true);
-
-	// Page transitions (View Transitions API): the direction goes on <html> for the CSS in app.css,
-	// which turns every kind into a short crossfade under reduced motion.
-	onNavigate((nav) => {
-		// A shallow goto (drawer open) is no page change; closing the drawer (shallow popstate) fires no
-		// hook as long as `page.url` matches the address bar, which `stripFlags` guarantees.
-		if (nav.shallow && nav.type === 'goto') return;
-		const kind = transitionOf(nav);
-		if (!kind || !document.startViewTransition || (nav.type === 'popstate' && uaAnimatedPop))
-			return;
-		document.documentElement.dataset.navTransition = kind;
-		return new Promise<void>((resolve) => {
-			document.startViewTransition(async () => {
-				resolve();
-				await nav.complete.catch(() => {});
-			});
-		});
-	});
 </script>
 
-<svelte:window {onpopstate} />
+<!-- A no-op touch listener: iOS Safari applies :active (pressed rows, buttons) only when the page listens to touches. -->
+<svelte:document ontouchstart={() => {}} />
 
 <svelte:head>
 	<link rel="icon" href={favicon} />

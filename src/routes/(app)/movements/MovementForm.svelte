@@ -4,7 +4,7 @@
 	import type { Currency } from '#lib/money.ts';
 	import { es } from '#lib/copy/es.ts';
 	import { categoryOptions, movementNeeds } from '#lib/movement.ts';
-	import { savedMovement } from '#lib/toast-flags.ts';
+	import { createdId } from '#lib/toast-flags.ts';
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import AmountInput from '#lib/components/AmountInput.svelte';
@@ -54,7 +54,6 @@
 		edit = false,
 		rules = [],
 		recurringId: initialRule = '',
-		returnTo,
 		repeatable = false,
 		repeatChecked = false,
 		onsaved
@@ -68,14 +67,12 @@
 		rules?: Picker[];
 		/** Edit: the fixed payment it is linked to ('' for none). */
 		recurringId?: string;
-		/** Where saving returns to (validated by the action); none keeps the user on the form. */
-		returnTo?: string | null;
 		/** Offer "Repetir todos los meses" (new incomes and outcomes only). */
 		repeatable?: boolean;
 		/** Initial state of the "Repetir todos los meses" switch (kept when the form is shown again with errors). */
 		repeatChecked?: boolean;
-		/** Drawer: the save succeeded; ids come from the action's redirect flags. */
-		onsaved?: (saved: { id: string; ruleId: string | null }) => void;
+		/** Create: the save succeeded; the new movement's id comes from the action's redirect. */
+		onsaved?: (id: string) => void;
 	} = $props();
 
 	const typeOptions = [
@@ -206,27 +203,18 @@
 		fail(e);
 		return false;
 	}
-
-	function saved(location: string) {
-		const sp = new URL(location, window.location.href).searchParams;
-		const back = savedMovement(sp, 'movementSaved');
-		onsaved?.({ id: back.id ?? savedMovement(sp, 'saved').id ?? '', ruleId: back.ruleId });
-	}
 </script>
 
 <FormShell
 	{action}
 	{validate}
 	onfailure={(data: { errors?: Errors }) => fail(data.errors ?? {})}
-	onsaved={onsaved && saved}
+	onsaved={onsaved && ((location: string) => onsaved(createdId(location)))}
 	errorToast={es.movements.toasts.saveFailed}
-	cancel={false}
 	{canSave}
 	scroll={edit ? false : 'drawer'}
 >
 	<div class="fields">
-		{#if returnTo}<input type="hidden" name="returnTo" value={returnTo} />{/if}
-
 		<div class="field">
 			<span id="type-label" class="visually-hidden">{es.ui.type}</span>
 			<Segmented name="type" options={typeOptions} bind:value={type} labelledby="type-label" />

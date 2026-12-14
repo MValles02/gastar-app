@@ -15,11 +15,11 @@ export function focusFirstError(root: ParentNode = document) {
 }
 
 /**
- * What a FormScreen shares with the form inside it: FormShell reads it as the defaults for its
- * `variant`, `onclose` and `onsaved` (explicit props win), and form components read
- * `variant` to lay themselves out for the drawer.
+ * What a FormScreen shares with the form inside it: FormShell reads `variant` and `onsaved` as
+ * defaults (explicit props win), DetailLifecycle closes the drawer with `onclose`, and form
+ * components read `variant` to lay themselves out for the drawer.
  */
-export type FormScreenContext = {
+type FormScreenContext = {
 	variant: 'page' | 'drawer';
 	/** Drawer: closes it. */
 	onclose?: () => void;

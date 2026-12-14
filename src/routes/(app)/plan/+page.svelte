@@ -56,10 +56,7 @@
 	{#if !data.hasAccount}
 		<EmptyState icon="accounts" text={es.plan.noAccounts}>
 			{#snippet action()}
-				<Button
-					href={resolve('accounts/new')}
-					onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-				>
+				<Button href={resolve('accounts/new')}>
 					{es.plan.createAccount}
 				</Button>
 			{/snippet}
@@ -95,7 +92,6 @@
 					eyebrow={es.plan.savings.title}
 					ariaLabel={es.plan.savings.title}
 					href={resolve('plan/savings')}
-					onclick={(e) => openShallow(e, resolve('plan/savings'), 'savings')}
 					indicator="arrow"
 				>
 					<Amount size="tile" as="p" cents={s.savings} currency={PLAN_CURRENCY} />
@@ -123,8 +119,7 @@
 					text={es.plan.limits.title}
 					action={{
 						href: resolve('plan/limits/new'),
-						label: es.plan.limits.new,
-						onclick: (e) => openShallow(e, resolve('plan/limits/new'), 'newLimit')
+						label: es.plan.limits.new
 					}}
 				/>
 				<LimitList limits={s.limits} />
@@ -149,8 +144,7 @@
 					text={es.plan.recurring.incomeTitle}
 					action={{
 						href: resolve('plan/recurring/new?type=income'),
-						label: es.plan.recurring.newIncome,
-						onclick: (e) => openShallow(e, resolve('plan/recurring/new?type=income'), 'newRule')
+						label: es.plan.recurring.newIncome
 					}}
 				/>
 				{#if data.incomes.length}
@@ -168,8 +162,7 @@
 					text={es.plan.recurring.outcomeTitle}
 					action={{
 						href: resolve('plan/recurring/new?type=outcome'),
-						label: es.plan.recurring.newOutcome,
-						onclick: (e) => openShallow(e, resolve('plan/recurring/new?type=outcome'), 'newRule')
+						label: es.plan.recurring.newOutcome
 					}}
 				/>
 				{#if data.outcomes.length}

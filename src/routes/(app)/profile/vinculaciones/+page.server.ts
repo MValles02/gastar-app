@@ -4,21 +4,25 @@ import { error, redirect } from '@sveltejs/kit';
 import { automaticEnabled, changeImportFrom, sourceStatus } from '#lib/server/imports/automatic.ts';
 import { str } from '#lib/server/forms.ts';
 import { getGaliciaConnection } from '#lib/server/imports/galicia/connection.ts';
+import { importsPending } from '#lib/server/imports/connections.ts';
 import { earliestImportDay, getImportFromDay } from '#lib/server/imports/settings.ts';
 import { requireUser } from '#lib/server/guards.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const userId = requireUser(locals).id;
-	const [{ mp, gmail }, galicia] = await Promise.all([
+	const [{ mp, gmail }, galicia, pending] = await Promise.all([
 		sourceStatus(userId),
-		getGaliciaConnection(userId)
+		getGaliciaConnection(userId),
+		importsPending(userId)
 	]);
 	const base = {
 		// Mercado Pago and Gmail only where their OAuth clients are configured; Banco Galicia is always available.
 		mp: mp ? (mp.state ?? 'unlinked') : null,
 		gmail: gmail ? gmail.state : undefined,
-		galiciaReady: !!galicia?.arsAccountId
+		galiciaReady: !!galicia?.arsAccountId,
+		// Pendientes, once a source is set up: the items to review (null before).
+		pending
 	};
 	if (!mp && !gmail) return { ...base, importFrom: null, today: '', earliest: '', running: false };
 	return {

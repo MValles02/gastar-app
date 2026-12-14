@@ -4,7 +4,6 @@
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
-	import { openShallow } from '#lib/open-shallow.ts';
 	import Field from '#lib/components/base/Field.svelte';
 	import FieldError from '#lib/components/base/FieldError.svelte';
 	import Header from '#lib/components/base/Header.svelte';
@@ -100,7 +99,6 @@
 				href={resolve('profile/password')}
 				glyph={{ icon: 'lock', tone: 'neutral' }}
 				title={data.hasPassword ? es.profile.password.row : es.profile.password.createRow}
-				onclick={(e: MouseEvent) => openShallow(e, resolve('profile/password'), 'password')}
 			/>
 		</Group>
 	</section>
@@ -153,7 +151,6 @@
 			href={resolve('profile/delete')}
 			glyph={{ icon: 'trash' }}
 			title={es.profile.delete.action}
-			onclick={(e: MouseEvent) => openShallow(e, resolve('profile/delete'), 'deleteAccount')}
 		/>
 	</Group>
 </div>
@@ -164,7 +161,6 @@
 		onfailure={(d: { errors?: { name?: string } }) => (nameError = d.errors?.name)}
 		onsaved={closeAfterSave(() => (nameOpen = false))}
 		canSave={!!draft.trim() && draft.trim() !== name}
-		cancel={false}
 	>
 		<Group outlineErrors>
 			<li class:bad={!!nameError}>

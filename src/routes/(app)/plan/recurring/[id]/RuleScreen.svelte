@@ -2,7 +2,6 @@
 	import { resolve } from '$app/paths';
 	import { es } from '#lib/copy/es.ts';
 	import { formatMoney, toCurrency } from '#lib/money.ts';
-	import { withWizard } from '#lib/plan-wizard.ts';
 	import DetailLifecycle from '#lib/components/DetailLifecycle.svelte';
 	import FormScreen from '#lib/components/forms/FormScreen.svelte';
 	import { closeAfterSave } from '#lib/components/forms/form-enhance.ts';
@@ -43,7 +42,7 @@
 			accounts={data.accounts}
 			categories={data.categories}
 			type={data.type}
-			action={withWizard(`${path}?/update`, data.wizard)}
+			action={`${path}?/update`}
 			edit
 			endsMonthLabel={data.endsMonthLabel}
 		/>
@@ -63,7 +62,7 @@
 				deleteBody: lifecycle.deleteBody
 			}}
 			actions={{
-				delete: withWizard(`${path}?/delete`, data.wizard)
+				delete: `${path}?/delete`
 			}}
 			note={data.cannotRegister}
 		/>

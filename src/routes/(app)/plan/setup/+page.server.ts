@@ -17,7 +17,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const step = param ?? wizardStep('income');
 
 	if ((await listAccounts(userId)).length === 0) toPlan();
-	const plan = await requireWizardStep(userId, WIZARD_STEPS[step - 1].name);
+	const plan = await requireWizardStep(userId, WIZARD_STEPS[step - 1]);
 	if (!param && plan) toPlan();
 
 	return wizardStepView(userId, step, plan);

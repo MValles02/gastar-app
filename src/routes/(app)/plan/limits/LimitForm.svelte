@@ -53,7 +53,6 @@
 	{action}
 	onfailure={(data: { errors?: Errors }) => (shown = data.errors ?? {})}
 	canSave={categoryId !== '' && isPositiveAmount(amount)}
-	cancel={false}
 	scroll={!edit}
 >
 	<Group outlineErrors>

@@ -72,7 +72,6 @@
 			const id = createdId(location);
 			onsaved(id, { id, name: name.trim(), currency: toCurrency(currency), icon, color });
 		})}
-	cancel={false}
 	submitLabel={edit ? es.ui.save : es.accounts.create}
 	canSave={!!name.trim()}
 >

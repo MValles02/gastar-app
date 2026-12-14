@@ -26,7 +26,7 @@ export const kindFits = (kind: string | null, type: string) => (kind ?? type) ==
  * The categories a movement or rule of `type` can pick: those whose kind fits, plus `savedId`, the
  * category it already has (pass null where a saved category gets no exemption).
  */
-export const categoriesFor = <C extends { id: string; kind: string | null }>(
+const categoriesFor = <C extends { id: string; kind: string | null }>(
 	categories: C[],
 	type: string,
 	savedId: string | null

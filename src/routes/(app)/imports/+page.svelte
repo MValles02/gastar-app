@@ -7,13 +7,12 @@
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { afterNavigate, refreshAll } from '$app/navigation';
-	import { ALREADY_REVIEWED, cardNetworkName, UNMATCHED_FAILED } from '#lib/imports.ts';
+	import { cardNetworkName, UNMATCHED_FAILED } from '#lib/imports.ts';
 	import { stripFlags } from '#lib/nav-stack.svelte.ts';
 	import { IMPORT_FLAGS } from '#lib/toast-flags.ts';
 	import EmptyState from '#lib/components/base/EmptyState.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import CircleButton from '#lib/components/base/CircleButton.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import { es } from '#lib/copy/es.ts';
@@ -25,12 +24,6 @@
 	let { data }: { data: PageData } = $props();
 
 	const t = es.imports.inbox;
-
-	const DONE_MESSAGES = {
-		approved: t.approved,
-		rejected: t.rejected,
-		stale: ALREADY_REVIEWED
-	};
 
 	const bulkMessage = $derived.by(() => {
 		if (!data.bulk) return null;
@@ -45,10 +38,7 @@
 	const stripDone = () => stripFlags(IMPORT_FLAGS);
 	afterNavigate(({ shallow, type }) => {
 		if (shallow && type === 'goto') return;
-		if (data.done) {
-			(data.done === 'stale' ? toast.info : toast.success)(DONE_MESSAGES[data.done]);
-			stripDone();
-		} else if (data.bulk && bulkMessage) {
+		if (data.bulk && bulkMessage) {
 			(data.bulk.skipped === 0 && data.bulk.approved > 0 ? toast.success : toast.info)(bulkMessage);
 			stripDone();
 		} else if (data.upload && uploadMessage) {
@@ -138,9 +128,8 @@
 <Header title={t.title} back={resolve('')} action={sync} />
 
 <div class="page">
-	{#if data.done && !ready.current}<p role="status">{DONE_MESSAGES[data.done]}</p>{/if}
-	{#if bulkMessage && !data.done && !ready.current}<p role="status">{bulkMessage}</p>{/if}
-	{#if uploadMessage && !data.done && !data.bulk && !ready.current}<p role="status">
+	{#if bulkMessage && !ready.current}<p role="status">{bulkMessage}</p>{/if}
+	{#if uploadMessage && !data.bulk && !ready.current}<p role="status">
 			{uploadMessage}
 		</p>{/if}
 
@@ -236,11 +225,48 @@
 		</div>
 	{/if}
 
-	{#if data.autoCount > 0}
-		<a class="auto" href={resolve('imports/auto')}>
-			<span class="label">{t.autoLink(data.autoCount)}</span>
-			<Icon name="chevron-right" size="sm" />
-		</a>
+	{#if data.auto.length > 0}
+		<!-- What already counted, one tap away from undoing it. -->
+		<section aria-labelledby="auto-title">
+			<SectionLabel id="auto-title" text={es.imports.auto.title} />
+			<Group>
+				{#each data.auto as item (item.id)}
+					{#snippet value()}
+						<Amount
+							cents={item.amount}
+							currency={item.currency}
+							tone={item.isCredit ? 'income' : 'expense'}
+						/>
+					{/snippet}
+					{#snippet undo()}
+						<form
+							method="POST"
+							action="?/undoApprove"
+							use:enhance={() =>
+								async ({ result, update }) => {
+									if (result.type === 'success') toast.success(es.imports.auto.undone);
+									else
+										toast.error(
+											(result.type === 'failure' && formError(result.data)) ||
+												es.imports.errors.undoFailed
+										);
+									await update();
+								}}
+						>
+							<input type="hidden" name="id" value={item.id} />
+							<CircleButton type="submit" icon="undo" label={es.imports.auto.undo(item.title)} />
+						</form>
+					{/snippet}
+					<Row
+						glyph={item.look ? { category: item.look } : { icon: 'transfer', tone: 'transfer' }}
+						title={item.title}
+						subtitle={item.target ? es.imports.auto.meta(item.target, item.date) : item.date}
+						trailing={value}
+						action={undo}
+					/>
+				{/each}
+			</Group>
+		</section>
 	{/if}
 
 	{#if data.suggested > 0}
@@ -306,29 +332,6 @@
 
 	.pick {
 		color: var(--text-muted);
-	}
-
-	/* A quiet line, not a card: what already counted, one tap away from undoing it. */
-	.auto {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: var(--tap-target);
-		padding-inline: var(--space-4);
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-		font-weight: 500;
-		text-decoration: none;
-	}
-
-	.auto .label {
-		flex: 1;
-	}
-
-	.auto:focus-visible {
-		outline: 2px solid var(--ring);
-		outline-offset: 2px;
-		border-radius: var(--radius-card);
 	}
 
 	/* An alert without a statement line: Descartar and Dejar side by side. */

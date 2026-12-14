@@ -19,7 +19,7 @@
 		as?: 'h2' | 'h3' | 'p';
 		id?: string;
 		aside?: Snippet;
-		action?: { href: string; label: string; onclick?: (e: MouseEvent) => void };
+		action?: { href: string; label: string };
 	} = $props();
 
 	const inCard = getContext<boolean | undefined>(Symbol.for('card')) ?? false;
@@ -29,14 +29,7 @@
 	<svelte:element this={as} {id} class="text">{text}</svelte:element>
 	{#if aside}{@render aside()}{/if}
 	{#if action}
-		<CircleButton
-			icon="plus"
-			tone="ghost"
-			size="sm"
-			href={action.href}
-			label={action.label}
-			onclick={action.onclick}
-		/>
+		<CircleButton icon="plus" tone="ghost" size="sm" href={action.href} label={action.label} />
 	{/if}
 </div>
 

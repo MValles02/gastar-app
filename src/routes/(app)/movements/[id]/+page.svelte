@@ -1,5 +1,1 @@
-<script lang="ts">
-	import DrawerRoute from '#lib/components/DrawerRoute.svelte';
-</script>
-
-<DrawerRoute />
+<!-- A drawer (see (app)/drawers.ts): it has no page of its own. -->

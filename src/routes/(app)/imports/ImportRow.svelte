@@ -9,7 +9,6 @@
 	import type { GlyphSpec } from '#lib/components/base/Glyph.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import { formatMoney, type Currency } from '#lib/money.ts';
-	import { openShallow } from '#lib/open-shallow.ts';
 	import { submitAction, undoToast } from '#lib/undo-toast.ts';
 
 	/**
@@ -36,7 +35,6 @@
 	} = $props();
 
 	const href = $derived(resolve(`imports/${item.id}`));
-	const open = (e: MouseEvent) => openShallow(e, href, 'importItem');
 	const glyph = $derived<GlyphSpec>(
 		item.look === null
 			? { category: null }
@@ -81,7 +79,6 @@
 			icon="chevron-right"
 			label={es.imports.inbox.review}
 			{href}
-			onclick={open}
 			aria-hidden="true"
 			tabindex={-1}
 		/>
@@ -108,4 +105,4 @@
 	{/if}
 {/snippet}
 
-<Row {href} onclick={open} {glyph} title={item.title} {subtitle} trailing={value} action={side} />
+<Row {href} {glyph} title={item.title} {subtitle} trailing={value} action={side} />

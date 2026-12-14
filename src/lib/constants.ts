@@ -29,25 +29,13 @@ export const DUR_BASE = 200;
 export const DUR_SLOW = 280;
 export const DUR_REDUCED = 100;
 
-/** The spring back to place after a page drag (`--dur-slow`); the page resets RESET_SLACK_MS after it ends. */
-export const SPRING_MS = DUR_SLOW;
-export const RESET_SLACK_MS = 20;
-/** The slide off-screen after a committed swipe (`--dur-base`); the navigation starts when it ends. */
-export const SLIDE_OUT_MS = DUR_BASE;
-/** Wait this long for the new page to land, then re-check every POLL_MS while a navigation is pending. */
-export const SETTLE_MS = 1500;
-export const POLL_MS = 300;
-
 /** vaul's close animation (TRANSITIONS.DURATION = 0.5s, not exported); bits-ui returns focus to the trigger as the content unmounts, before this ends. */
 export const DRAWER_CLOSE_MS = 500;
 /** The sheet's lift above the iOS keyboard (WAAPI duration). */
 export const SHEET_KEYBOARD_MS = 250;
 /** A navigation shows the progress bar only after this long. */
 export const NAV_PROGRESS_DELAY_MS = 150;
-/** A resting finger presses a row after PRESS_DELAY_MS; a quick tap flashes it for TAP_FLASH_MS. */
-export const PRESS_DELAY_MS = 120;
-export const TAP_FLASH_MS = 100;
 /** The pull-to-refresh spinner shows at least this long. */
 export const MIN_SPIN_MS = 400;
-/** A pop that never lands stops skipping the page transition after this long. */
+/** A history pop that never lands stops blocking further "up" navigations after this long. */
 export const POP_TIMEOUT_MS = 1000;

@@ -9,7 +9,6 @@
 	import EmptyState from '#lib/components/base/EmptyState.svelte';
 	import FilterBar from '#lib/components/FilterBar.svelte';
 	import ListFilterDrawer from '#lib/components/ListFilterDrawer.svelte';
-	import { openShallow } from '#lib/open-shallow.ts';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import Header from '#lib/components/base/Header.svelte';
 	import {
@@ -37,12 +36,7 @@
 </script>
 
 {#snippet add()}
-	<CircleButton
-		icon="plus"
-		label={es.categories.new}
-		href={resolve('categories/new')}
-		onclick={(e) => openShallow(e, resolve('categories/new'), 'newCategory')}
-	/>
+	<CircleButton icon="plus" label={es.categories.new} href={resolve('categories/new')} />
 {/snippet}
 
 <svelte:head>
@@ -59,10 +53,7 @@
 	{#if !data.hasAnyCategory}
 		<EmptyState icon="categories" text={es.categories.empty}>
 			{#snippet action()}
-				<Button
-					href={resolve('categories/new')}
-					onclick={(e) => openShallow(e, resolve('categories/new'), 'newCategory')}
-				>
+				<Button href={resolve('categories/new')}>
 					{es.categories.create}
 				</Button>
 			{/snippet}
@@ -102,7 +93,6 @@
 							{/snippet}
 							<Row
 								href={resolve(`categories/${c.id}`)}
-								onclick={(e) => openShallow(e, resolve(`categories/${c.id}`), 'category')}
 								glyph={{ category: { icon: c.icon, color: c.color } }}
 								title={c.name}
 								trailing={value}

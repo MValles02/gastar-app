@@ -1,51 +1,18 @@
 import { dayOfMonth, localDay } from '#lib/dates.ts';
-import { NEW_MOVEMENT_PATH } from '#lib/movement.ts';
-import { TOAST_FLAGS, withSavedMovement } from '#lib/toast-flags.ts';
-import { sameOriginUrl } from '../guards';
 import { createMovementWithRule } from '../recurring/queries';
 import type { MovementRow } from './form';
 import { createMovement } from './queries';
 
 /**
- * The screen to return to after saving: a same-origin app path other than the new-movement form,
- * with its toast flags dropped, or null. Anything else (absolute or protocol-relative URLs, another
- * origin) is rejected, so the action can't be turned into an open redirect.
+ * Saves a new movement and its monthly rule when "Repetir todos los meses" is on, and returns the
+ * movement's URL: the drawer reads the new id from it.
  */
-function originPath(value: unknown, base: URL): string | null {
-	const url = sameOriginUrl(value, base);
-	if (!url) return null;
-	// Compared decoded and without a trailing slash: `/movements/%6Eew/` is this form too.
-	let path;
-	try {
-		path = decodeURIComponent(url.pathname).replace(/\/+$/, '');
-	} catch {
-		return null;
-	}
-	if (path === NEW_MOVEMENT_PATH) return null;
-	for (const flag of TOAST_FLAGS) url.searchParams.delete(flag);
-	return url.pathname + url.search;
-}
-
-export function newMovementExtras(fd: FormData, values: Record<string, string>) {
-	// Keeps the checkbox state when the form is shown again with errors.
-	if (fd.get('repeat') === 'on') values.repeat = 'on';
-	// Keeps the origin when the form is shown again with errors (the Referer is now this form).
-	const returnTo = fd.get('returnTo');
-	if (typeof returnTo === 'string') values.returnTo = returnTo;
-}
-
-/**
- * Saves a new movement and its monthly rule when "Repetir todos los meses" is on, and returns where
- * to go: back to the screen the form was opened from (which toasts), else this form for the next one.
- */
-export async function createNewMovement(userId: string, row: MovementRow, fd: FormData, base: URL) {
+export async function createNewMovement(userId: string, row: MovementRow, fd: FormData) {
 	let movementId: string;
-	// Set when "Repetir todos los meses" created a rule: the client's Deshacer removes it too.
-	let ruleId: string | null = null;
 	const { type, categoryId } = row;
 	if (fd.get('repeat') === 'on' && type !== 'transfer' && categoryId) {
 		// The rule repeats on the movement's Buenos Aires day (clamped by recurringStatus in short months).
-		({ movementId, ruleId } = await createMovementWithRule(userId, row, {
+		({ movementId } = await createMovementWithRule(userId, row, {
 			type,
 			description: row.description,
 			amount: row.amount,
@@ -56,8 +23,5 @@ export async function createNewMovement(userId: string, row: MovementRow, fd: Fo
 	} else {
 		[{ id: movementId }] = await createMovement(userId, row);
 	}
-	const back = originPath(fd.get('returnTo'), base);
-	return back
-		? withSavedMovement(back, 'movementSaved', movementId, ruleId)
-		: withSavedMovement(NEW_MOVEMENT_PATH, 'saved', movementId, ruleId);
+	return `/movements/${movementId}`;
 }

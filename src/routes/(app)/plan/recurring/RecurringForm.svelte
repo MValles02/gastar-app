@@ -86,7 +86,6 @@
 	{action}
 	onfailure={(data: { errors?: Errors }) => (shown = data.errors ?? {})}
 	canSave={isPositiveAmount(amount) && description.trim() !== ''}
-	cancel={false}
 	scroll={edit ? false : 'drawer'}
 >
 	<div class="fields">

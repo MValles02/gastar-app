@@ -22,6 +22,7 @@ import { importTitle } from '#lib/server/imports/rules.ts';
 import { agoLabel, inboxGroups } from '#lib/server/imports/inbox.ts';
 import { getImport, listAutoApproved, listPendingImports } from '#lib/server/imports/store.ts';
 import { pgErrorCode } from '#lib/server/db/errors.ts';
+import { shortDay } from '#lib/locale.ts';
 import { requireUser } from '#lib/server/guards.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { importBulkHref, readImportFlags } from '#lib/toast-flags.ts';
@@ -51,7 +52,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const today = localDay(now);
 	const { groups, suggested } = inboxGroups(items, ctx, today);
 
-	const { done, bulk, upload } = readImportFlags(url.searchParams);
+	const { bulk, upload } = readImportFlags(url.searchParams);
 	return {
 		mpLinked: mpOn,
 		gmailLinked: gmail?.state === 'linked',
@@ -83,10 +84,20 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			sync?.lastRunAt || gmailState?.lastRunAt
 				? agoLabel((sync?.lastRunAt ?? gmailState?.lastRunAt)!, now)
 				: null,
-		done,
 		groups,
-		// Approved automatically in the last 30 days; the line opens their list (/imports/auto).
-		autoCount: autoRows.length
+		// Approved automatically in the last 30 days, each one undoable, titled by what the movement is called.
+		auto: autoRows.map((i) => ({
+			id: i.id,
+			title: i.description.trim() || importTitle(i),
+			amount: i.amount,
+			currency: i.currency,
+			isCredit: i.isCredit,
+			// "Categoría · fecha", the date short enough for a phone: "Hoy", "Ayer" or "25 oct".
+			date: shortDay(localDay(i.occurredAt), now, { relative: true }),
+			target: i.category ?? i.counterAccount,
+			// The movement's category look; null for a transfer (it shows the transfer icon).
+			look: i.category ? { icon: i.categoryIcon, color: i.categoryColor } : null
+		}))
 	};
 };
 
