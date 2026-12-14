@@ -1,31 +1,29 @@
 import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import {
-	createAccount,
-	deleteMovements,
+	deleteRows,
 	fillMovement,
 	fillRate,
 	gotoHydrated,
-	idByName,
-	login,
+	insert,
 	OTHER_EMAIL,
-	postDelete,
 	save,
+	signedInAs,
 	unique,
+	userId,
 	WHOLE_PESOS_ERROR
 } from './helpers';
 
 // Runs as otro, with every write dated in the past so no month total moves.
+test.use(signedInAs(OTHER_EMAIL));
+
 const created: string[] = [];
 const createdAccounts: string[] = [];
 
-test.beforeEach(async ({ page }) => {
-	await login(page, OTHER_EMAIL);
-});
-
-test.afterEach(async ({ page, baseURL }) => {
-	for (const prefix of created.splice(0)) await deleteMovements(page, baseURL!, prefix);
-	for (const href of createdAccounts.splice(0)) await postDelete(page, baseURL!, href);
+test.afterEach(async () => {
+	for (const prefix of created.splice(0)) await deleteRows('movements', OTHER_EMAIL, prefix);
+	for (const name of createdAccounts.splice(0))
+		await deleteRows('financial_accounts', OTHER_EMAIL, name);
 });
 
 const openDetail = async (page: Page, desc: string, currency: 'ARS' | 'USD' = 'ARS') => {
@@ -53,12 +51,13 @@ test('USD keeps its cents', async ({ page }) => {
 });
 
 test('an ARS whole amount shows without decimals in the list, the detail and the balance', async ({
-	page,
-	baseURL
+	page
 }) => {
-	const account = `ARS entera ${Date.now()}`;
-	const id = await createAccount(page, baseURL!, account, 'ARS', '10000');
-	createdAccounts.push(`${baseURL}/accounts/${id}`);
+	const account = unique(createdAccounts, 'ARS entera');
+	const [owner_id, currency, icon, color] = [await userId(OTHER_EMAIL), 'ARS', 'bank', 'green'];
+	await insert('financial_accounts', [
+		{ owner_id, name: account, currency, initial_balance: 1_000_000, icon, color }
+	]);
 	const desc = unique(created, 'ARS entero');
 	await fillMovement(page, {
 		type: 'Gasto',
@@ -110,7 +109,7 @@ test('a USD to ARS transfer rejects a non-whole rate and saves a whole one', asy
 	);
 });
 
-test('account initial balance: ARS whole only and USD keeps cents', async ({ page, baseURL }) => {
+test('account initial balance: ARS whole only and USD keeps cents', async ({ page }) => {
 	const create = async (name: string, currency: 'ARS' | 'USD', balance: string) => {
 		await gotoHydrated(page, '/accounts/new');
 		await page.getByLabel('Nombre').fill(name);
@@ -119,16 +118,13 @@ test('account initial balance: ARS whole only and USD keeps cents', async ({ pag
 		await page.getByRole('button', { name: es.accounts.create, exact: true }).click();
 	};
 
-	await create(`ARS cuenta ${Date.now()}`, 'ARS', '100,50');
+	await create(unique(createdAccounts, 'ARS cuenta'), 'ARS', '100,50');
 	await expect(page.getByText(WHOLE_PESOS_ERROR)).toBeVisible();
 	await expect(page.getByLabel('Saldo inicial')).toHaveValue('100,50');
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await expect(page).toHaveURL(/\/accounts$/);
 
-	const usd = `USD cuenta ${Date.now()}`;
-	await create(usd, 'USD', '100,50');
+	await create(unique(createdAccounts, 'USD cuenta'), 'USD', '100,50');
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(page).toHaveURL(/\/accounts$/);
-	const id = await idByName('financial_accounts', OTHER_EMAIL, usd);
-	createdAccounts.push(`${baseURL}/accounts/${id}`);
 });

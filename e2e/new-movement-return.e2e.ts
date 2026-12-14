@@ -1,19 +1,15 @@
 // The /movements/new action redirects to the same origin (from the Referer); any other returnTo falls
 // back to the form itself.
 import { expect, test } from '@playwright/test';
-import { deleteMovements, idByName, login, OTHER_EMAIL, todayInAppTz, unique } from './helpers';
+import { BASE_URL, deleteRows, idByName, OTHER_EMAIL, signedInAs, todayInAppTz } from './helpers';
 
-const created: string[] = [];
+test.use(signedInAs(OTHER_EMAIL));
 
-test.beforeEach(async ({ page }) => {
-	await login(page, OTHER_EMAIL);
-});
+const description = `Origen ajeno ${Date.now()}`;
 
-test.afterEach(async ({ page, baseURL }) => {
-	for (const prefix of created.splice(0)) await deleteMovements(page, baseURL!, prefix);
-});
+test.afterEach(() => deleteRows('movements', OTHER_EMAIL, description));
 
-test('an external or crafted returnTo falls back to the form', async ({ page, baseURL }) => {
+test('an external or crafted returnTo falls back to the form', async ({ page }) => {
 	const accountId = await idByName('financial_accounts', OTHER_EMAIL, 'Otra cuenta pesos');
 	const categoryId = await idByName('categories', OTHER_EMAIL, 'Ajena');
 	for (const returnTo of [
@@ -31,13 +27,13 @@ test('an external or crafted returnTo falls back to the form', async ({ page, ba
 			form: {
 				type: 'outcome',
 				amount: '1',
-				description: unique(created, 'Origen ajeno'),
+				description,
 				accountId,
 				categoryId,
 				occurredAt: todayInAppTz(),
 				returnTo
 			},
-			headers: { origin: baseURL!, accept: 'text/html' },
+			headers: { origin: BASE_URL, accept: 'text/html' },
 			maxRedirects: 0
 		});
 		expect(res.status(), returnTo).toBe(303);

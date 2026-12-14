@@ -1,11 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
-import { SEED_EMAIL, submitLogin } from './helpers';
+import { SEED_EMAIL, SIGNED_OUT, submitLogin } from './helpers';
 import { latestMail, waitForLink } from './outbox';
 
-// Rate limits are in-memory (sign-up 50/h/IP in e2e builds, reset 3/15min, resend 3/15min).
-// The full suite makes 12 sign-ups (this file 3, see signUpVerified in helpers.ts); this file also makes 2 reset requests (15 min window),
-// so re-running it within 15 minutes can hit the reset limit; restarting the server resets the counters.
+// Rate limits are in-memory (sign-up 50/h/IP in e2e builds, reset 3/15min, resend 3/15min). The suite's
+// sign-ups are this file's 3 and google-sign-in.e2e.ts's 1; this file also makes 2 reset requests (15 min
+// window), so re-running it within 15 minutes can hit the reset limit; restarting the server resets them.
+test.use(SIGNED_OUT);
+
 const password = 'e2e-pass-1234';
 let n = 0;
 const uniqueEmail = () => `e2e+${Date.now()}-${n++}@gastar.local`;

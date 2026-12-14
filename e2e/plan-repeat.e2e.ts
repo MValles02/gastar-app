@@ -1,18 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import {
-	deleteMovements,
-	deleteRules,
+	deleteRows,
 	fillMovement,
 	gotoHydrated,
-	login,
+	idByName,
 	OTHER_EMAIL,
+	post,
 	rule,
+	SEED_EMAIL,
+	signedInAs,
 	todayInAppTz
 } from './helpers';
 
-// Every test that writes runs as `otro` (ARS account "Otra cuenta pesos", category "Ajena"): no other spec
-// reads his ARS totals, so parallel workers stay independent.
+// Runs as `otro` (ARS account "Otra cuenta pesos", category "Ajena"): no other spec reads his ARS totals,
+// so parallel workers stay independent.
+test.use(signedInAs(OTHER_EMAIL));
 
 const checkbox = (page: Page) => page.getByRole('switch', { name: 'Repetir todos los meses' });
 /** A uniquely described ARS outcome as `otro`, filled but not submitted. */
@@ -26,9 +29,9 @@ const fillOutcome = (page: Page, description: string, amount: string) =>
 	});
 
 /** Deletes every movement, then every rule, whose description matches. */
-async function cleanup(page: Page, baseURL: string, description: string) {
-	await deleteMovements(page, baseURL, description);
-	await deleteRules(page, baseURL, description);
+async function cleanup(description: string) {
+	await deleteRows('movements', OTHER_EMAIL, description);
+	await deleteRows('recurring_movements', OTHER_EMAIL, description);
 }
 
 const movementCount = async (page: Page, description: string) => {
@@ -36,13 +39,9 @@ const movementCount = async (page: Page, description: string) => {
 	return page.locator('a[href*="movements/"]').filter({ hasText: description }).count();
 };
 
-test('Repetir todos los meses creates the rule and a movement linked to it', async ({
-	page,
-	baseURL
-}) => {
+test('Repetir todos los meses creates the rule and a movement linked to it', async ({ page }) => {
 	const description = 'Repite e2e';
-	await login(page, OTHER_EMAIL);
-	await cleanup(page, baseURL!, description);
+	await cleanup(description);
 	try {
 		await fillOutcome(page, description, '1.000');
 		await expect(checkbox(page)).not.toBeChecked();
@@ -62,14 +61,13 @@ test('Repetir todos los meses creates the rule and a movement linked to it', asy
 		);
 		expect(await movementCount(page, description)).toBe(1);
 	} finally {
-		await cleanup(page, baseURL!, description);
+		await cleanup(description);
 	}
 });
 
-test('unchecked creates no rule', async ({ page, baseURL }) => {
+test('unchecked creates no rule', async ({ page }) => {
 	const description = 'Sin repetir e2e';
-	await login(page, OTHER_EMAIL);
-	await cleanup(page, baseURL!, description);
+	await cleanup(description);
 	try {
 		await fillOutcome(page, description, '1.000');
 		await page.getByRole('button', { name: 'Guardar', exact: true }).click();
@@ -78,14 +76,13 @@ test('unchecked creates no rule', async ({ page, baseURL }) => {
 		await page.goto('/plan');
 		await expect(rule(page, description)).toHaveCount(0);
 	} finally {
-		await cleanup(page, baseURL!, description);
+		await cleanup(description);
 	}
 });
 
-test('a transfer hides the switch and never creates a rule', async ({ page, baseURL }) => {
+test('a transfer hides the switch and never creates a rule', async ({ page }) => {
 	const description = 'Transferencia e2e';
-	await login(page, OTHER_EMAIL);
-	await cleanup(page, baseURL!, description);
+	await cleanup(description);
 	try {
 		await gotoHydrated(page, '/movements/new');
 		await expect(checkbox(page)).toBeVisible();
@@ -105,66 +102,45 @@ test('a transfer hides the switch and never creates a rule', async ({ page, base
 		};
 		const origin = await id('Desde', /Otra cuenta pesos/);
 		const destination = await id('Hacia', /Otra cuenta.*Dólares/);
-		const res = await page.request.post('/movements/new', {
-			form: {
-				type: 'transfer',
-				amount: '1000',
-				description,
-				accountId: origin!,
-				destinationAccountId: destination!,
-				exchangeRate: '1000',
-				occurredAt: todayInAppTz(),
-				repeat: 'on'
-			},
-			headers: { origin: baseURL!, accept: 'text/html' }
+		const res = await post(page, '/movements/new', {
+			type: 'transfer',
+			amount: '1000',
+			description,
+			accountId: origin!,
+			destinationAccountId: destination!,
+			exchangeRate: '1000',
+			occurredAt: todayInAppTz(),
+			repeat: 'on'
 		});
 		expect(res.ok()).toBe(true);
 		expect(await movementCount(page, description)).toBe(1);
 		await page.goto('/plan');
 		await expect(rule(page, description)).toHaveCount(0);
 	} finally {
-		await cleanup(page, baseURL!, description);
+		await cleanup(description);
 	}
 });
 
-test('a rejected post with the switch on writes no movement and no rule', async ({
-	page,
-	browser,
-	baseURL
+test("a rejected post with the switch on (another user's account) writes no movement and no rule", async ({
+	page
 }) => {
 	const description = 'Atómico e2e';
-	await login(page, OTHER_EMAIL);
-	await cleanup(page, baseURL!, description);
-	const demoContext = await browser.newContext({ baseURL });
+	await cleanup(description);
 	try {
-		const demoPage = await demoContext.newPage();
-		await login(demoPage);
-		await demoPage.goto('/movements/new');
-		const foreignAccount = await demoPage
-			.locator('input[name="accountId"]')
-			.first()
-			.getAttribute('value');
-
-		await page.goto('/movements/new');
-		const category = await page.locator('input[name="categoryId"]').first().getAttribute('value');
-		const res = await page.request.post('/movements/new', {
-			form: {
-				type: 'outcome',
-				amount: '1000',
-				description,
-				accountId: foreignAccount!,
-				categoryId: category!,
-				occurredAt: todayInAppTz(),
-				repeat: 'on'
-			},
-			headers: { origin: baseURL!, accept: 'text/html' }
+		const res = await post(page, '/movements/new', {
+			type: 'outcome',
+			amount: '1000',
+			description,
+			accountId: await idByName('financial_accounts', SEED_EMAIL, 'Banco Galicia'),
+			categoryId: await idByName('categories', OTHER_EMAIL, 'Ajena'),
+			occurredAt: todayInAppTz(),
+			repeat: 'on'
 		});
 		expect(res.status()).toBe(400);
 		expect(await movementCount(page, description)).toBe(0);
 		await page.goto('/plan');
 		await expect(rule(page, description)).toHaveCount(0);
 	} finally {
-		await demoContext.close();
-		await cleanup(page, baseURL!, description);
+		await cleanup(description);
 	}
 });

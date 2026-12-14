@@ -1,34 +1,43 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
-import { idByName, login, OTHER_EMAIL, postDelete, save, gotoHydrated } from './helpers';
+import {
+	deleteRows,
+	idByName,
+	OTHER_EMAIL,
+	post,
+	save,
+	SEED_EMAIL,
+	signedInAs,
+	gotoHydrated
+} from './helpers';
 
-// Created accounts (detail URLs) are removed in afterEach. Runs as otro so the demo user's totals stay untouched.
+// Runs as otro so the demo user's totals stay untouched; created accounts are removed in afterEach.
+test.use(signedInAs(OTHER_EMAIL));
+
 const createdAccounts: string[] = [];
 
-test.afterEach(async ({ page, baseURL }) => {
-	for (const href of createdAccounts.splice(0)) await postDelete(page, baseURL!, href);
+test.afterEach(async () => {
+	for (const name of createdAccounts.splice(0))
+		await deleteRows('financial_accounts', OTHER_EMAIL, name);
 });
 
 /** Creates an account in the new-account drawer (it closes on /accounts). Returns the detail URL. */
-async function createAccountVia(page: Page, baseURL: string, name: string, balance?: string) {
+async function createAccountVia(page: Page, name: string, balance?: string) {
 	await gotoHydrated(page, '/accounts/new');
 	await page.getByLabel('Nombre').fill(name);
 	if (balance) await page.getByLabel('Saldo inicial').fill(balance);
 	await page.getByRole('button', { name: es.accounts.create, exact: true }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(page).toHaveURL(/\/accounts$/);
-	const url = `${baseURL}/accounts/${await idByName('financial_accounts', OTHER_EMAIL, name)}`;
-	createdAccounts.push(url);
-	return url;
+	createdAccounts.push(name);
+	return `/accounts/${await idByName('financial_accounts', OTHER_EMAIL, name)}`;
 }
 
 test('an account edit saves with Guardar, closes the drawer and survives a reload', async ({
-	page,
-	baseURL
+	page
 }) => {
-	await login(page, OTHER_EMAIL);
 	const name = `Forms ${Date.now()}`;
-	const url = await createAccountVia(page, baseURL!, name);
+	const url = await createAccountVia(page, name);
 	await gotoHydrated(page, url);
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByLabel('Nombre')).toHaveValue(name);
@@ -41,30 +50,27 @@ test('an account edit saves with Guardar, closes the drawer and survives a reloa
 	await expect(dialog.getByLabel('Nombre')).toHaveValue(`${name} 2`);
 });
 
-test('an account with movements opens as a sheet without Eliminar and a crafted delete is rejected', async ({
-	page,
-	baseURL
-}) => {
-	await login(page);
-	await gotoHydrated(page, '/accounts');
-	const row = page.getByRole('link', { name: /Efectivo/ }).first();
-	const href = (await row.getAttribute('href'))!;
-	await row.click();
-	const sheet = page.getByRole('dialog');
-	await expect(sheet.getByRole('button', { name: es.lifecycle.archive })).toBeVisible();
-	await expect(sheet.getByRole('button', { name: es.ui.delete })).toHaveCount(0);
-	await expect(page).toHaveURL(/\/accounts$/);
-	const res = await page.request.post(`${href}?/delete`, {
-		form: {},
-		headers: { origin: baseURL!, 'x-sveltekit-action': 'true' }
+test.describe('as the demo user', () => {
+	test.use(signedInAs(SEED_EMAIL));
+
+	test('an account with movements opens as a sheet without Eliminar and a crafted delete is rejected', async ({
+		page
+	}) => {
+		await gotoHydrated(page, '/accounts');
+		const row = page.getByRole('link', { name: /Efectivo/ }).first();
+		const href = (await row.getAttribute('href'))!;
+		await row.click();
+		const sheet = page.getByRole('dialog');
+		await expect(sheet.getByRole('button', { name: es.lifecycle.archive })).toBeVisible();
+		await expect(sheet.getByRole('button', { name: es.ui.delete })).toHaveCount(0);
+		await expect(page).toHaveURL(/\/accounts$/);
+		expect((await (await post(page, `${href}?/delete`, {}, true)).json()).type).toBe('failure');
 	});
-	expect((await res.json()).type).toBe('failure');
 });
 
-test('an account without movements can be archived or deleted', async ({ page, baseURL }) => {
-	await login(page, OTHER_EMAIL);
+test('an account without movements can be archived or deleted', async ({ page }) => {
 	const name = `Forms acciones ${Date.now()}`;
-	const url = await createAccountVia(page, baseURL!, name);
+	const url = await createAccountVia(page, name);
 
 	await gotoHydrated(page, url);
 	await expect(page.getByRole('button', { name: es.lifecycle.archive })).toBeVisible();
@@ -76,12 +82,10 @@ test('an account without movements can be archived or deleted', async ({ page, b
 });
 
 test('archiving an account hides it from the new-movement picker and Desarchivar brings it back', async ({
-	page,
-	baseURL
+	page
 }) => {
-	await login(page, OTHER_EMAIL);
 	const name = `Forms archivo ${Date.now()}`;
-	const url = await createAccountVia(page, baseURL!, name, '1234');
+	const url = await createAccountVia(page, name, '1234');
 
 	/** How many times the new-movement account picker offers the account. */
 	const offered = async () => {

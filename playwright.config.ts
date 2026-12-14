@@ -1,28 +1,23 @@
 import { defineConfig } from '@playwright/test';
 // Also loads .env (local runs), before anything here reads process.env.
-import { FAKE_GMAIL, FAKE_GOOGLE, FAKE_MP } from './e2e/fakes.js';
+import { authFile, BASE_URL, FAKE_GMAIL, FAKE_GOOGLE, FAKE_MP, SEED_EMAIL } from './e2e/fakes.js';
 
 if (!process.env.DATABASE_URL)
 	throw new Error(
 		'DATABASE_URL is not set: e2e needs the migrated + seeded database (set it or add it to .env)'
 	);
 
-const PORT = Number(process.env.E2E_PORT) || 5173;
-const BASE_URL = `http://localhost:${PORT}`;
-
 export default defineConfig({
 	testDir: 'e2e',
-	testMatch: /.*\.e2e\.ts/,
 	// Spec files run in parallel workers on one shared DB; tests inside a file run in order. Most
 	// writers use the seeded `otro` user, so a spec that asserts exact figures uses data no other
-	// file writes, or its own `signUpVerified` user.
+	// file writes, or its own `newUser`.
 	fullyParallel: false,
 	// One per-test budget for the whole suite (Playwright's 30s default is too short for the multi-page
-	// plan flows and MP syncs on 2-vCPU CI runners); specs don't override it. Hooks get the same budget.
+	// plan flows and MP syncs on CI runners); specs don't override it. Hooks get the same budget.
 	timeout: 90_000,
-	// CI runners for this private repo have 2 vCPUs, so Playwright's default (half the cores)
-	// would run every spec on a single worker. Measured: 3 workers 337/376s, 2 workers
-	// 373/502/412s; 4 overloaded the runner and tripped test timeouts.
+	// Measured Dec 2026: 114 tests take ~2.3 min locally with 3 workers; mp-import.e2e.ts (serial, ~55 s) is the
+	// longest file. CI runs 3 workers on ubuntu-latest.
 	workers: process.env.CI ? 3 : undefined,
 	// html feeds the report artifact CI uploads on failure.
 	reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
@@ -30,6 +25,17 @@ export default defineConfig({
 		baseURL: BASE_URL,
 		launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}
 	},
+	projects: [
+		// Signs every seeded user in once (https://playwright.dev/docs/auth). Specs start signed in as the
+		// demo user; `test.use(signedInAs(email))` picks another seeded user, `test.use(SIGNED_OUT)` none.
+		{ name: 'setup', testMatch: /auth\.setup\.ts/ },
+		{
+			name: 'e2e',
+			testMatch: /.*\.e2e\.ts/,
+			dependencies: ['setup'],
+			use: { storageState: authFile(SEED_EMAIL) }
+		}
+	],
 	webServer: [
 		{
 			command: 'node e2e/fake-mp.js',
@@ -60,7 +66,7 @@ export default defineConfig({
 				VITE_E2E: '1',
 				// The specs sign up their own users.
 				SIGNUP_OPEN: '1',
-				PORT: String(PORT),
+				PORT: new URL(BASE_URL).port,
 				// Override .env (:5173) so a non-default E2E_PORT passes the CSRF origin check.
 				ORIGIN: BASE_URL,
 				BETTER_AUTH_URL: BASE_URL,

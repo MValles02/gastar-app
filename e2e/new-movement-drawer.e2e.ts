@@ -1,29 +1,25 @@
 // "Nuevo movimiento" as a drawer opened from the + button over the current screen. Runs as `otro`.
 import { expect, test, type Page } from '@playwright/test';
 import {
-	deleteMovements,
+	deleteRows,
 	findMovements,
-	login,
 	OTHER_EMAIL,
 	PHONE,
 	pick,
 	save,
 	setCurrencyCookie,
 	toast,
+	signedInAs,
 	unique,
 	gotoHydrated
 } from './helpers';
 
-test.use({ viewport: PHONE });
+test.use({ viewport: PHONE, ...signedInAs(OTHER_EMAIL) });
 
 const created: string[] = [];
 
-test.beforeEach(async ({ page }) => {
-	await login(page, OTHER_EMAIL);
-});
-
-test.afterEach(async ({ page, baseURL }) => {
-	for (const prefix of created.splice(0)) await deleteMovements(page, baseURL!, prefix);
+test.afterEach(async () => {
+	for (const prefix of created.splice(0)) await deleteRows('movements', OTHER_EMAIL, prefix);
 });
 
 const drawer = (page: Page) => page.getByRole('dialog', { name: 'Nuevo movimiento' });
@@ -42,14 +38,11 @@ async function fill(page: Page, description: string) {
 	await page.locator('input[name="description"]').fill(description);
 }
 
-test('Cuenta comes preselected and the movement is saved to that account', async ({
-	page,
-	baseURL
-}) => {
+test('Cuenta comes preselected and the movement is saved to that account', async ({ page }) => {
 	const description = unique(created, 'Preseleccion');
 	// The default is the first account in the selected currency. movement-detail.e2e.ts creates and deletes
 	// ARS accounts for `otro`, so pin USD, where the only account is the seeded one.
-	await setCurrencyCookie(page, baseURL!, 'USD');
+	await setCurrencyCookie(page, 'USD');
 	await open(page);
 	const account = drawer(page).getByRole('button', { name: /^Cuenta/ });
 	await expect(account).not.toContainText('Elegir');

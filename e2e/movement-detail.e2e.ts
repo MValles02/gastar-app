@@ -1,93 +1,72 @@
 // A movement's drawer over the list: the movement form, prefilled; Guardar saves every change at
 // once, closes the drawer and toasts "Guardado."; Eliminar always confirms. Runs as `otro` (the demo
-// user's totals are read by other specs): each test creates its own ARS accounts "<desc> A"/"<desc> B"
+// user's totals are read by other specs): each test inserts its own ARS accounts "<desc> A"/"<desc> B"
 // and categories "<desc> C1"/"<desc> C2", plus a movement dated in the past, and removes them afterwards.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import {
-	createVia,
-	deleteMovements,
+	dayStart,
+	deleteRows,
 	fillRate,
 	gotoHydrated,
-	linkId,
-	login,
+	insert,
 	OTHER_EMAIL,
 	PHONE,
 	pick,
 	pickMovementDate,
 	post,
-	postDelete,
-	save
+	save,
+	signedInAs,
+	userId
 } from './helpers';
 
-test.use({ viewport: PHONE });
+test.use({ viewport: PHONE, ...signedInAs(OTHER_EMAIL) });
 
-const created: string[] = [];
-const createdUrls: string[] = [];
+let description = '';
 
-test.beforeEach(async ({ page }) => {
-	await login(page, OTHER_EMAIL);
+test.afterEach(async () => {
+	for (const table of ['movements', 'categories', 'financial_accounts'] as const)
+		await deleteRows(table, OTHER_EMAIL, description);
 });
-
-test.afterEach(async ({ page, baseURL }) => {
-	for (const prefix of created.splice(0)) await deleteMovements(page, baseURL!, prefix);
-	for (const url of createdUrls.splice(0)) await postDelete(page, baseURL!, url);
-});
-
-type Seed = {
-	type?: 'outcome' | 'transfer';
-	amount?: string;
-	/** 'A' or 'B' (this test's ARS accounts) or 'USD' (the seeded USD account). */
-	account?: 'A' | 'B' | 'USD';
-	destination?: 'A' | 'B' | 'USD';
-	rate?: string;
-	date?: string;
-};
 
 const fixture = { c1: '', c2: '', A: '', B: '' };
 
-/** Creates this test's accounts and categories and one movement (2023-03-27, a Monday); returns its description. */
-async function arrange(page: Page, baseURL: string, seed: Seed = {}) {
-	const description = `Detalle ${Date.now()}`;
-	created.push(description);
-	const create = async (path: string, form: Record<string, string>) => {
-		const id = await createVia(page, baseURL, path, form);
-		createdUrls.push(path.replace('/new', '/' + id));
-		return id;
-	};
-	const account = (name: string, color: string) =>
-		create('/accounts/new', { name, currency: 'ARS', initialBalance: '0', icon: 'bank', color });
-	const ids = {
-		A: await account(`${description} A`, 'green'),
-		B: await account(`${description} B`, 'blue'),
-		USD: ''
-	};
-	const c1 = await create('/categories/new', {
-		name: `${description} C1`,
-		color: 'blue',
-		icon: 'tag',
-		kind: ''
-	});
-	Object.assign(fixture, { c1, A: ids.A, B: ids.B });
-	fixture.c2 = await create('/categories/new', {
-		name: `${description} C2`,
-		color: 'red',
-		icon: 'tag',
-		kind: ''
-	});
-	await page.goto('/accounts');
-	ids.USD = await linkId(page.getByRole('link', { name: /^Otra cuenta(?! pesos)/ }));
-	const res = await post(page, baseURL, '/movements/new', {
-		type: seed.type ?? 'outcome',
-		amount: seed.amount ?? '1000',
-		description,
-		accountId: ids[seed.account ?? 'A'],
-		...(seed.type === 'transfer'
-			? { destinationAccountId: ids[seed.destination ?? 'USD'], exchangeRate: seed.rate ?? '' }
-			: { categoryId: c1 }),
-		occurredAt: seed.date ?? '2023-03-27'
-	});
-	expect(res.ok()).toBe(true);
+/**
+ * Inserts this test's ARS accounts "<desc> A"/"<desc> B", categories "<desc> C1"/"<desc> C2" and a $1.000
+ * movement (2023-03-27, a Monday): an outcome on A in C1, or a transfer from A to B. Returns its description.
+ */
+async function arrange(transfer = false) {
+	description = `Detalle ${Date.now()}`;
+	const [user_id, color, icon] = [await userId(OTHER_EMAIL), 'blue', 'tag'];
+	const [A, B] = await insert(
+		'financial_accounts',
+		['A', 'B'].map((s) => ({
+			owner_id: user_id,
+			name: `${description} ${s}`,
+			currency: 'ARS',
+			initial_balance: 0,
+			icon,
+			color
+		}))
+	);
+	const [c1, c2] = await insert(
+		'categories',
+		['C1', 'C2'].map((s) => ({ user_id, name: `${description} ${s}`, color, icon }))
+	);
+	Object.assign(fixture, { c1, c2, A, B });
+	await insert('movements', [
+		{
+			user_id,
+			type: transfer ? 'transfer' : 'outcome',
+			amount: 100_000,
+			description,
+			account_id: A,
+			category_id: transfer ? null : c1,
+			destination_account_id: transfer ? B : null,
+			destination_amount: transfer ? 100_000 : null,
+			occurred_at: dayStart('2023-03-27')
+		}
+	]);
 	return description;
 }
 
@@ -112,11 +91,8 @@ async function saveDrawer(page: Page, drawer: Locator) {
 	await expect(page.getByText('Guardado.', { exact: true })).toBeVisible();
 }
 
-test('Guardar saves description, amount, account, category and date at once', async ({
-	page,
-	baseURL
-}) => {
-	const desc = await arrange(page, baseURL!);
+test('Guardar saves description, amount, account, category and date at once', async ({ page }) => {
+	const desc = await arrange();
 	const drawer = await openDrawer(page, desc);
 	await expect(drawer.locator('input[name="description"]')).toHaveValue(desc);
 	await drawer.locator('input[name="description"]').fill(`${desc} nuevo`);
@@ -135,10 +111,9 @@ test('Guardar saves description, amount, account, category and date at once', as
 });
 
 test('Eliminar confirms: Cancelar keeps the movement, Eliminar removes it for good', async ({
-	page,
-	baseURL
+	page
 }) => {
-	const desc = await arrange(page, baseURL!);
+	const desc = await arrange();
 	const drawer = await openDrawer(page, desc);
 	const url = page.url();
 	const remove = { name: es.ui.delete, exact: true };
@@ -159,11 +134,8 @@ test('Eliminar confirms: Cancelar keeps the movement, Eliminar removes it for go
 	await expect(page.getByRole('button', { name: 'Deshacer' })).toHaveCount(0);
 });
 
-test('a cross-currency Hacia needs a Cotización and saves converted at it', async ({
-	page,
-	baseURL
-}) => {
-	const desc = await arrange(page, baseURL!, { type: 'transfer', account: 'A', destination: 'B' });
+test('a cross-currency Hacia needs a Cotización and saves converted at it', async ({ page }) => {
+	const desc = await arrange(true);
 	const drawer = await openDrawer(page, desc);
 	await pick(page, 'Hacia', 'Otra cuenta');
 	await save(drawer).click();
@@ -179,28 +151,29 @@ test('a cross-currency Hacia needs a Cotización and saves converted at it', asy
 });
 
 /** Archives an account or category of this test through its own action. */
-async function archive(page: Page, baseURL: string, path: string) {
-	expect((await post(page, baseURL, `${path}?/archive`, {})).ok()).toBe(true);
+async function archive(page: Page, path: string) {
+	expect((await post(page, `${path}?/archive`)).ok()).toBe(true);
 }
 
 test('a movement keeps its own archived category and account on save; picking another archived one is rejected', async ({
-	page,
-	baseURL
+	page
 }) => {
-	const desc = await arrange(page, baseURL!);
-	await archive(page, baseURL!, `/categories/${fixture.c1}`);
-	await archive(page, baseURL!, `/accounts/${fixture.A}`);
+	const desc = await arrange();
+	await archive(page, `/categories/${fixture.c1}`);
+	await archive(page, `/accounts/${fixture.A}`);
 	const drawer = await openDrawer(page, desc);
 	await drawer.locator('input[name="amount"]').fill('1500');
 	await saveDrawer(page, drawer);
 	await expect(rowOf(page, desc)).toContainText('$1.500');
 
-	await archive(page, baseURL!, `/categories/${fixture.c2}`);
-	await archive(page, baseURL!, `/accounts/${fixture.B}`);
+	await archive(page, `/categories/${fixture.c2}`);
+	await archive(page, `/accounts/${fixture.B}`);
 	const href = await rowOf(page, desc).getAttribute('href');
 	const update = async (form: Record<string, string>) => {
-		const res = await page.request.post(`${href}?/update`, {
-			form: {
+		const res = await post(
+			page,
+			`${href}?/update`,
+			{
 				type: 'outcome',
 				amount: '1500',
 				description: desc,
@@ -209,8 +182,8 @@ test('a movement keeps its own archived category and account on save; picking an
 				occurredAt: '2023-03-27',
 				...form
 			},
-			headers: { origin: baseURL!, 'x-sveltekit-action': 'true' }
-		});
+			true
+		);
 		const body = await res.json();
 		expect(body.type).toBe('failure');
 		return body.data as string;

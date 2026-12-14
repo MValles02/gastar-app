@@ -1,55 +1,103 @@
-import { expect, test, type Browser } from '@playwright/test';
-import { login, OTHER_EMAIL, pathOf, post, SEED_EMAIL } from './helpers';
+import { expect, test } from '@playwright/test';
+import {
+	dayStart,
+	deleteRows,
+	gotoHydrated,
+	insert,
+	monthDay,
+	idByName,
+	OTHER_EMAIL,
+	post,
+	SEED_EMAIL,
+	signedInAs,
+	userId,
+	withDb
+} from './helpers';
 
-// Cross-user isolation: the seeded user B (`otro`) against the demo user A's account and movement.
-// Only rejected writes are posted, so A's data is never changed. The targets are seeded rows no other
-// spec writes: the account "Ahorro USD" and the "Compra de dólares" transfer (name and amount in the list row).
-
-const TARGETS = {
-	accounts: { list: '/accounts', name: /Ahorro USD/ },
-	movements: { list: '/movements?q=Compra+de+d%C3%B3lares&all=1', name: /Compra de dólares/ }
-} as const;
-
-/** A's row for the target on its list page: the detail path and the row text (name/description, amount). */
-async function demoRow(
-	browser: Browser,
-	baseURL: string,
-	entity: keyof typeof TARGETS,
-	path?: string
-) {
-	const context = await browser.newContext({ baseURL });
-	try {
-		const page = await context.newPage();
-		await login(page, SEED_EMAIL);
-		await page.goto(TARGETS[entity].list);
-		const row = path
-			? page.locator(`main a[href$="${path}"]`)
-			: page
-					.locator(`main a[href*="${entity}/"]`)
-					.filter({ hasText: TARGETS[entity].name })
-					.first();
-		return { path: path ?? (await pathOf(row)), text: await row.innerText() };
-	} finally {
-		await context.close();
-	}
-}
-
-for (const [entity, update] of [
-	['accounts', { name: 'Hackeada' }],
-	['movements', { description: 'Hackeado' }]
+// Cross-user isolation: a user opens another user's detail URL and posts its update and delete actions; all
+// are 404s and the seeded row (one no spec writes) comes out unchanged. Otro targets the demo user's account
+// and movement; the demo user, whose plan gets the plan screens past their "no plan" redirect, targets otro's
+// category, rule, and that category's limit screen.
+for (const [path, table, owner, name, update] of [
+	['/accounts', 'financial_accounts', SEED_EMAIL, 'Ahorro USD', { name: 'Hackeada' }],
+	['/movements', 'movements', SEED_EMAIL, 'Compra de dólares', { description: 'Hackeado' }],
+	['/categories', 'categories', OTHER_EMAIL, 'Ajena', { name: 'Hackeada' }],
+	['/plan/recurring', 'recurring_movements', OTHER_EMAIL, 'Regla ajena', { amount: '1' }],
+	['/plan/limits', 'categories', OTHER_EMAIL, 'Ajena', { amount: '1' }]
 ] as const) {
-	test(`another user cannot read or write the demo user's ${entity}`, async ({
-		page,
-		browser,
-		baseURL
+	test(`another user cannot read or write a ${path} row, and a malformed id is a 404`, async ({
+		browser
 	}) => {
-		const { path, text } = await demoRow(browser, baseURL!, entity);
-
-		await login(page, OTHER_EMAIL);
-		expect((await page.goto(path))!.status()).toBe(404);
-		expect((await post(page, baseURL!, `${path}?/update`, update)).status()).toBe(404);
-		expect((await post(page, baseURL!, `${path}?/delete`, {})).status()).toBe(404);
-
-		expect((await demoRow(browser, baseURL!, entity, path)).text).toBe(text);
+		const id = await idByName(table, owner, name);
+		const row = () => withDb((sql) => sql`select * from ${sql(table)} where id = ${id}`);
+		const before = await row();
+		const page = await browser.newPage(signedInAs(owner === SEED_EMAIL ? OTHER_EMAIL : SEED_EMAIL));
+		try {
+			expect((await page.goto(`${path}/${id}`))!.status()).toBe(404);
+			expect((await post(page, `${path}/${id}?/update`, update)).status()).toBe(404);
+			expect((await post(page, `${path}/${id}?/delete`)).status()).toBe(404);
+			expect((await page.goto(`${path}/x`))!.status()).toBe(404);
+		} finally {
+			await page.close();
+		}
+		expect(await row()).toEqual(before);
 	});
 }
+
+test("another user's category, rule and repeated outcome are never listed or offered", async ({
+	page,
+	browser
+}) => {
+	// The demo user: otro's category is not offered for a limit, nor taken when posted anyway.
+	await gotoHydrated(page, '/plan/limits/new');
+	await page.getByRole('button', { name: /Categoría/ }).click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByText('Servicios', { exact: true })).toBeVisible();
+	await expect(dialog.getByText('Ajena')).toHaveCount(0);
+	const categoryId = await idByName('categories', OTHER_EMAIL, 'Ajena');
+	const form = { categoryId, amount: '5', currency: 'ARS' };
+	const body = await (await post(page, '/plan/limits/new', form, true)).json();
+	expect(body.status).toBe(400);
+	expect(body.data).toContain('Elegí una categoría.');
+	await page.goto('/plan');
+	await expect(page.getByText('Ajena')).toHaveCount(0);
+	await expect(page.getByText('Regla ajena')).toHaveCount(0);
+
+	// The demo user: otro's outcome repeated 3 months is not suggested, and its suggestion id leaves the rule form empty.
+	const stamp = `Repetido ajeno ${Date.now()}`;
+	const owner_id = await userId(OTHER_EMAIL);
+	const [icon, color] = ['tag', 'green'];
+	const [account_id] = await insert('financial_accounts', [
+		{ owner_id, name: stamp, currency: 'ARS', initial_balance: 0, icon, color }
+	]);
+	const [category_id] = await insert('categories', [
+		{ user_id: owner_id, name: stamp, kind: 'outcome', icon, color }
+	]);
+	await insert(
+		'movements',
+		[2, 3, 4].map((back) => ({
+			user_id: owner_id,
+			type: 'outcome',
+			amount: 12_345_00,
+			description: stamp,
+			account_id,
+			category_id,
+			occurred_at: dayStart(monthDay(back))
+		}))
+	);
+	const other = await browser.newPage(signedInAs(OTHER_EMAIL));
+	try {
+		await other.goto('/plan/setup?step=2');
+		const href = (await other.getByRole('link', { name: new RegExp(stamp) }).getAttribute('href'))!;
+		await page.goto('/plan/setup?step=2');
+		await expect(page.getByText(stamp)).toHaveCount(0);
+		await gotoHydrated(page, href);
+		await expect(page.getByRole('dialog', { name: 'Nuevo pago fijo' })).toBeVisible();
+		await expect(page.locator('input[name="description"]')).toHaveValue('');
+		await expect(page.locator('input[name="amount"]')).toHaveValue('');
+	} finally {
+		await other.close();
+		for (const table of ['movements', 'financial_accounts', 'categories'] as const)
+			await deleteRows(table, OTHER_EMAIL, stamp);
+	}
+});
