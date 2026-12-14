@@ -99,7 +99,8 @@
 		labelledby="type-label"
 		onchange={submit}
 	/>
-	<div class="filter-fields">
+	<!-- Rows of one card, like the movement form. -->
+	<div class="overflow-hidden rounded-card border border-card-edge bg-card">
 		<OptionPicker
 			name="account"
 			legend={es.ui.account}
@@ -131,7 +132,7 @@
 	onfilters={() => (filtersOpen = true)}
 />
 
-<div class="page">
+<div class="relative flex flex-col gap-6">
 	<MovementFiltersDrawer
 		bind:open={filtersOpen}
 		filters={data.filters}
@@ -142,7 +143,8 @@
 	/>
 
 	{#key listKey}
-		<div class="list" in:fade>
+		<!-- pt-group: the band above has no bottom spacing of its own. -->
+		<div class="flex flex-col gap-6 pt-group" in:fade>
 			{#if data.months.length === 0}
 				{#if data.page > 1}
 					<EmptyState icon="search" text={es.movements.empty.noMore}>
@@ -171,15 +173,20 @@
 				{/if}
 			{:else}
 				{#if data.summary}
-					<p class="summary" role="status">
+					<p class="font-size-sm text-muted-foreground" role="status">
 						{data.summary.count}
 						{es.movements.count[data.summary.count === 1 ? 0 : 1]}
 					</p>
 				{/if}
-				<div class="groups" bind:this={groups} aria-busy={navigating.to !== null}>
+				<!-- The groups and each day are offset parents for the row slide (motion.ts `slide`). -->
+				<div
+					class="relative flex flex-col gap-6 transition-opacity duration-(--dur-base) ease-out aria-busy:opacity-50"
+					bind:this={groups}
+					aria-busy={navigating.to !== null}
+				>
 					{#each data.months.flatMap((mo) => mo.days) as g (g.day)}
 						<section
-							class="day"
+							class="relative"
 							aria-labelledby="day-{g.day}"
 							data-slide
 							animate:slide
@@ -187,7 +194,8 @@
 						>
 							<SectionLabel text={g.heading} id="day-{g.day}">
 								{#snippet aside()}
-									<span class="day-total">
+									<!-- `day-total`: an e2e hook. -->
+									<span class="day-total text-right font-size-xs font-semibold tracking-normal">
 										<span class="sr-only">{es.movements.dayNet}: </span>
 										{#each g.net as n, i (n.currency)}
 											{#if i > 0}{CURRENCY_SEP}{/if}
@@ -208,7 +216,10 @@
 				</div>
 
 				{#if data.page > 1 || data.hasNext}
-					<nav class="pager" aria-label={es.movements.pagerLabel}>
+					<nav
+						class="grid grid-cols-2 gap-3 [&>:only-child]:col-span-2"
+						aria-label={es.movements.pagerLabel}
+					>
 						{#if data.page > 1}
 							<Button href={resolve(`movements?${pageQuery(data.page - 1)}`)} variant="outline">
 								<Icon name="chevron-left" size="sm" />{es.movements.pager.newer}
@@ -225,68 +236,3 @@
 		</div>
 	{/key}
 </div>
-
-<style>
-	.page {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	/* Rows of one card, like the movement form. */
-	.filter-fields {
-		overflow: hidden;
-		background: var(--color-card);
-		border: 1px solid var(--color-card-edge);
-		border-radius: var(--radius-card);
-	}
-
-	.list,
-	.groups {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	/* The band above has no bottom spacing of its own. */
-	.list {
-		padding-block-start: var(--spacing-group);
-	}
-
-	/* Offset parents for the row slide (motion.ts `slide`). */
-	.groups,
-	.day {
-		position: relative;
-	}
-
-	.groups {
-		transition: opacity var(--dur-base) var(--ease-out);
-	}
-
-	.groups[aria-busy='true'] {
-		opacity: 0.5;
-	}
-
-	.summary {
-		font-size: var(--text-sm);
-		color: var(--color-muted-foreground);
-	}
-
-	.day-total {
-		font-size: var(--text-xs);
-		font-weight: 600;
-		letter-spacing: normal;
-		text-align: right;
-	}
-
-	.pager {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--space-3);
-	}
-
-	.pager > :global(:only-child) {
-		grid-column: 1 / 3;
-	}
-</style>

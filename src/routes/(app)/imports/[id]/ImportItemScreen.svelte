@@ -28,7 +28,7 @@
 
 <FormScreen title={t.review.title} {onclose}>
 	<ImportItemForm {data} ondone={done} />
-	<div class="discard">
+	<div class="mt-4">
 		<Group>
 			<DangerRow
 				title={t.review.discard}
@@ -42,9 +42,3 @@
 		</Group>
 	</div>
 </FormScreen>
-
-<style>
-	.discard {
-		margin-top: var(--space-4);
-	}
-</style>

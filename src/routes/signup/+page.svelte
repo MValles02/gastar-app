@@ -33,7 +33,7 @@
 		<AuthTabs current="signup" />
 
 		{#if !data.signupOpen}
-			<p class="closed">{es.auth.signup.closed}</p>
+			<p class="text-center text-muted-foreground">{es.auth.signup.closed}</p>
 		{:else}
 			{#if data.googleEnabled}
 				<GoogleButton />
@@ -41,7 +41,7 @@
 
 			<AuthForm action="?/signup" submitLabel={es.auth.signup.submit} error={form?.errors?.form}>
 				<Group outlineErrors>
-					<li class:bad={!!form?.errors?.name}>
+					<li data-invalid={!!form?.errors?.name || undefined}>
 						<TextField
 							id="name"
 							name="name"
@@ -53,7 +53,7 @@
 							error={form?.errors?.name}
 						/>
 					</li>
-					<li class:bad={!!form?.errors?.email}>
+					<li data-invalid={!!form?.errors?.email || undefined}>
 						<TextField
 							id="email"
 							name="email"
@@ -66,7 +66,7 @@
 							error={form?.errors?.email}
 						/>
 					</li>
-					<li class:bad={!!form?.errors?.password}>
+					<li data-invalid={!!form?.errors?.password || undefined}>
 						<TextField
 							id="password"
 							name="password"
@@ -84,11 +84,3 @@
 		{/if}
 	</AuthPage>
 {/if}
-
-<style>
-	.closed {
-		margin: 0;
-		color: var(--color-muted-foreground);
-		text-align: center;
-	}
-</style>

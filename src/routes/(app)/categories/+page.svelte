@@ -49,7 +49,7 @@
 	action={data.hasAnyCategory ? add : undefined}
 />
 
-<div class="page">
+<div class="flex flex-col gap-6">
 	{#if !data.hasAnyCategory}
 		<EmptyState icon="categories" text={es.categories.empty}>
 			{#snippet action()}
@@ -75,9 +75,10 @@
 					<Group>
 						{#each g.categories as c (c.id)}
 							{#snippet value()}
-								<span class="totals">
+								<!-- Month totals stacked on the right (ARS on top). -->
+								<span class="flex flex-col items-end">
 									{#each shown(c.totals) as cur (cur)}
-										<span class:zero={!c.totals[cur]}>
+										<span class={[!c.totals[cur] && 'text-muted-foreground']}>
 											<Amount
 												cents={c.totals[cur] ?? 0}
 												currency={cur}
@@ -118,22 +119,3 @@
 	{kindOptions}
 	noun={[es.categories.noun[0], es.categories.noun[1]]}
 />
-
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	/* Month totals stacked on the right (ARS on top). */
-	.totals {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
-	}
-
-	.zero {
-		color: var(--color-muted-foreground);
-	}
-</style>

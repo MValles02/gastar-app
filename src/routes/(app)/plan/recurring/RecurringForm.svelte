@@ -88,8 +88,8 @@
 	canSave={isPositiveAmount(amount) && description.trim() !== ''}
 	scroll={edit ? false : 'drawer'}
 >
-	<div class="fields">
-		<div class="field">
+	<div class="flex flex-col gap-6">
+		<div class="flex flex-col gap-1">
 			<span id="rtype-label" class="sr-only">{es.ui.type}</span>
 			<Segmented
 				name="type"
@@ -111,7 +111,7 @@
 		/>
 
 		<Group outlineErrors>
-			<li class:bad={shown.description}>
+			<li data-invalid={!!shown.description || undefined}>
 				<Field
 					icon="pencil"
 					id="rdescription"
@@ -123,7 +123,7 @@
 					error={shown.description}
 				/>
 			</li>
-			<li class:bad={shown.categoryId}>
+			<li data-invalid={!!shown.categoryId || undefined}>
 				<OptionPicker
 					name="categoryId"
 					icon="tag"
@@ -146,7 +146,7 @@
 					errorId="rcategory-error"
 				/>
 			</li>
-			<li class:bad={shown.accountId}>
+			<li data-invalid={!!shown.accountId || undefined}>
 				<OptionPicker
 					name="accountId"
 					icon="wallet"
@@ -167,7 +167,7 @@
 					errorId="raccount-error"
 				/>
 			</li>
-			<li class:bad={shown.dayOfMonth}>
+			<li data-invalid={!!shown.dayOfMonth || undefined}>
 				<DayOfMonthPicker bind:value={day} error={shown.dayOfMonth} />
 			</li>
 			{#if endsMonthLabel}
@@ -184,17 +184,3 @@
 </FormShell>
 
 <CreateInPlace kind={type} bind:this={create} />
-
-<style>
-	.fields {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-	}
-</style>

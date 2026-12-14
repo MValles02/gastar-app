@@ -32,8 +32,8 @@
 </script>
 
 {#snippet trailing()}
-	<span class="inline">
-		<span class="pct tone-{tone}">{pct}%</span><Amount
+	<span class="inline-flex items-baseline gap-2">
+		<span class="font-size-sm font-medium text-(--tone) tone-{tone}">{pct}%</span><Amount
 			cents={l.spent}
 			currency={l.currency}
 			tone="expense"
@@ -60,17 +60,3 @@
 	{trailing}
 	{footer}
 />
-
-<style>
-	.inline {
-		display: inline-flex;
-		align-items: baseline;
-		gap: var(--space-2);
-	}
-
-	.pct {
-		font-size: var(--text-sm);
-		font-weight: 500;
-		color: var(--tone);
-	}
-</style>

@@ -38,9 +38,9 @@
 	}
 </script>
 
-<!-- Bleeds to the content edges (--gutter from the layout) so scrolled content hides under it. -->
+<!-- Bleeds to the content edges (the layout's gutter) so scrolled content hides under it. -->
 <header
-	class="-mx-(--gutter) mb-4 flex items-center gap-2 bg-background/92 px-(--gutter) pt-safe-top pb-3 backdrop-blur-lg tall:sticky tall:top-0 tall:z-9"
+	class="-mx-gutter mb-4 flex items-center gap-2 bg-background/92 px-gutter pt-safe-top pb-3 backdrop-blur-lg tall:sticky tall:top-0 tall:z-9"
 >
 	{#if back}
 		<CircleButton

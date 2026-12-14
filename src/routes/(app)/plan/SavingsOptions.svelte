@@ -66,7 +66,7 @@
 	];
 </script>
 
-<div class="list">
+<div class="flex flex-col gap-4">
 	<input type="hidden" name={SAVINGS_FIELDS.option} value={option} />
 	<OptionList
 		items={rows}
@@ -111,11 +111,3 @@
 		<FieldError message={error} />
 	{/if}
 </div>
-
-<style>
-	.list {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-</style>

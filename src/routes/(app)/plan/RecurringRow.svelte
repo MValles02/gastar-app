@@ -39,7 +39,7 @@
 {/snippet}
 
 {#snippet paid()}
-	<span class="paid tone-muted">{r.label}</span>
+	<span class="text-muted-foreground">{r.label}</span>
 {/snippet}
 
 <Row
@@ -54,9 +54,3 @@
 	subtitle={r.reason ?? (r.status === 'paid' ? paid : es.plan.recurring.meta(r.day, r.accountName))}
 	dimmed={!!r.reason}
 />
-
-<style>
-	.paid {
-		color: var(--tone);
-	}
-</style>

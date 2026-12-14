@@ -17,7 +17,7 @@
 		cents: number;
 		currency: Currency;
 		tone?: 'income' | 'expense' | 'transfer' | 'neutral';
-		size?: 'inline' | 'row' | 'tile' | 'hero';
+		size?: 'inline' | 'row' | 'value' | 'tile' | 'hero';
 		as?: 'span' | 'p' | 'dd';
 	} = $props();
 
@@ -36,8 +36,9 @@
 	const SIZE = {
 		inline: '',
 		row: 'font-display font-size-base font-medium',
+		value: 'font-display font-size-value font-medium',
 		tile: 'font-display font-size-lg font-medium',
-		hero: 'mt-1 block @container max-w-full font-display text-hero font-medium tracking-hero'
+		hero: 'mt-1 block @container max-w-full self-stretch font-display text-hero font-medium tracking-hero'
 	};
 </script>
 

@@ -16,6 +16,8 @@
 		r.type === 'limit'
 			? es.notifications.limit(formatMoney(r.amount, r.currency))
 			: es.notifications[r.type];
+
+	const PERCENT = { over: 'text-destructive', warn: 'text-warning' };
 </script>
 
 <svelte:head>
@@ -24,14 +26,14 @@
 
 <Header title={es.notifications.title} back={resolve('')} />
 
-<div class="page">
+<div class="flex flex-col gap-6">
 	{#if data.items.length === 0}
 		<EmptyState icon="check" text={es.notifications.empty} />
 	{:else}
 		<Group>
 			{#each data.items as n (n.id)}
 				{#snippet figure()}
-					<span class="percent" data-tone={n.tone}>{n.figure.percent}%</span>
+					<span class={PERCENT[n.tone as keyof typeof PERCENT]}>{n.figure.percent}%</span>
 				{/snippet}
 				<Row
 					href={n.href}
@@ -46,19 +48,3 @@
 		</Group>
 	{/if}
 </div>
-
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	.percent[data-tone='over'] {
-		color: var(--color-destructive);
-	}
-
-	.percent[data-tone='warn'] {
-		color: var(--color-warning);
-	}
-</style>

@@ -214,8 +214,9 @@
 	{canSave}
 	scroll={edit ? false : 'drawer'}
 >
-	<div class="fields">
-		<div class="field">
+	<!-- The page dims the fields while saving (the drawer dims its scroll area). -->
+	<div class="flex flex-col gap-6 [form.submitting>&]:opacity-55">
+		<div class="flex flex-col gap-1">
 			<span id="type-label" class="sr-only">{es.ui.type}</span>
 			<Segmented name="type" options={typeOptions} bind:value={type} labelledby="type-label" />
 			<FieldError message={shown.type} />
@@ -230,7 +231,7 @@
 		/>
 
 		<Group outlineErrors>
-			<li class:bad={shown.description}>
+			<li data-invalid={!!shown.description || undefined}>
 				<Field
 					icon="pencil"
 					id="description"
@@ -244,7 +245,7 @@
 				/>
 			</li>
 			{#if !isTransfer}
-				<li class:bad={shown.categoryId}>
+				<li data-invalid={!!shown.categoryId || undefined}>
 					<OptionPicker
 						name="categoryId"
 						icon="tag"
@@ -262,7 +263,7 @@
 				</li>
 			{/if}
 
-			<li class:bad={shown.accountId}>
+			<li data-invalid={!!shown.accountId || undefined}>
 				<OptionPicker
 					name="accountId"
 					icon="wallet"
@@ -278,7 +279,7 @@
 			</li>
 
 			{#if isTransfer}
-				<li class:bad={shown.destinationAccountId}>
+				<li data-invalid={!!shown.destinationAccountId || undefined}>
 					<OptionPicker
 						name="destinationAccountId"
 						icon="wallet"
@@ -305,7 +306,7 @@
 				{/if}
 			{/if}
 
-			<li class:bad={shown.occurredAt}>
+			<li data-invalid={!!shown.occurredAt || undefined}>
 				<DatePicker
 					presets
 					name="occurredAt"
@@ -318,7 +319,7 @@
 			</li>
 
 			{#if canLink}
-				<li class:bad={shown.recurringId}>
+				<li data-invalid={!!shown.recurringId || undefined}>
 					<OptionPicker
 						name="recurringId"
 						icon="repeat"
@@ -352,22 +353,3 @@
 </FormShell>
 
 <CreateInPlace kind={type} bind:this={create} />
-
-<style>
-	.fields {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	/* The page dims the fields while saving (the drawer dims its scroll area). */
-	:global(form.submitting) > .fields {
-		opacity: 0.55;
-	}
-
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-	}
-</style>

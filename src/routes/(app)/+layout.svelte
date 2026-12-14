@@ -83,8 +83,15 @@
 
 <!-- Catches clicks on the links inside (Enter on a link is a click too). -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="shell" onclick={openDrawerLink}>
-	<main class="content" class:with-bar={showBar} use:pullRefresh>
+<div class="flex min-h-dvh flex-col" onclick={openDrawerLink}>
+	<!-- The bottom padding clears the tab bar, or the page end on screens without it. -->
+	<main
+		class={[
+			'mx-auto w-full max-w-content flex-1 px-gutter',
+			showBar ? 'pb-page-end-bar' : 'pb-page-end'
+		]}
+		use:pullRefresh
+	>
 		{@render children()}
 	</main>
 
@@ -98,26 +105,3 @@
 		{/if}
 	{/each}
 </div>
-
-<style>
-	.shell {
-		min-height: 100vh;
-		min-height: 100dvh;
-		display: flex;
-		flex-direction: column;
-	}
-
-	.content {
-		flex: 1;
-		width: 100%;
-		max-width: var(--container-content);
-		margin-inline: auto;
-		--gutter: var(--space-5);
-		padding: 0 var(--gutter);
-		padding-bottom: calc(var(--space-8) + 4.5rem + env(safe-area-inset-bottom));
-	}
-
-	.content.with-bar {
-		padding-bottom: calc(var(--tabbar-clearance) + var(--space-6));
-	}
-</style>

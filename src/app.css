@@ -104,6 +104,8 @@
 	--radius-xl: calc(var(--radius) + 4px);
 	--radius-card: 1.25rem;
 	--radius-pill: 999px;
+	/* A report bar: rounded top, nearly square base. */
+	--radius-bar: 0.25rem 0.25rem 1px 1px;
 
 	--font-body: 'Geist Mono Variable', ui-monospace, monospace;
 	/* Amounts and page titles also use Geist Mono, per the shadcn preset. */
@@ -125,6 +127,7 @@
 	--text-glyph-chip: 0.5625rem;
 	--text-glyph-lead: 1.0125rem;
 	--text-glyph-hero: 1.575rem;
+	--leading-heading: 1.2;
 	--tracking-label: 0.06em;
 	--tracking-title: -0.015em;
 	--tracking-hero: -0.02em;
@@ -157,6 +160,11 @@
 	--spacing-safe-top: calc(1rem + env(safe-area-inset-top));
 	--spacing-safe-bottom: calc(1rem + env(safe-area-inset-bottom));
 	--spacing-safe-bottom-sm: calc(0.75rem + env(safe-area-inset-bottom));
+	/* The (app) page end: clears the tab bar, or leaves room for the toasts on screens without it. */
+	--spacing-page-end: calc(7.5rem + env(safe-area-inset-bottom));
+	--spacing-page-end-bar: calc(var(--tabbar-clearance) + 2rem);
+	/* The plan wizard's footer, 18px off the home indicator. */
+	--spacing-wizard-end: calc(1.125rem + env(safe-area-inset-bottom));
 	--container-content: 560px;
 	--container-auth: 25rem;
 	--container-sheet: 35rem;
@@ -177,6 +185,8 @@
 	--shadow-error-outline: inset 0 0 0 1.5px var(--color-destructive);
 	/* A checked radio: a card-coloured ring inside the filled dot. */
 	--shadow-radio-checked: inset 0 0 0 3px var(--color-card);
+	/* A hairline on top of a pinned bottom bar. */
+	--shadow-bar-top: 0 -1px 0 var(--color-border);
 
 	/* Motion curves; src/lib/motion.ts mirrors them and the --dur-* below for Svelte transitions. */
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -228,6 +238,21 @@
 
 @utility tone-* {
 	--tone: --value(--tone-*);
+}
+
+/* Inicio's Disponible: a bigger hero (Amount still shrinks it to fit). */
+@utility hero-lg {
+	--text-hero: 3.5rem;
+}
+
+/* One column per month, each at least a tap target wide. */
+@utility grid-cols-months {
+	grid-template-columns: repeat(auto-fit, minmax(var(--spacing-control), 1fr));
+}
+
+/* A report bar slid down its slot to show --h of it (at least 2px): the height changes as a transform. */
+@utility bar-height {
+	transform: translateY(min(calc(100% - var(--h)), calc(100% - 2px)));
 }
 
 /* A hero amount shrinks only when it would overflow: Geist Mono advances ~0.59em per glyph (--chars, set by Amount). */

@@ -29,7 +29,7 @@
 	>
 		<AuthForm action="?/request" submitLabel={es.auth.forgot.submit}>
 			<Group outlineErrors>
-				<li class:bad={!!form?.errors?.email}>
+				<li data-invalid={!!form?.errors?.email || undefined}>
 					<Field
 						id="email"
 						name="email"

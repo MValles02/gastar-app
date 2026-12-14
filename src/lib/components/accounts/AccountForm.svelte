@@ -96,7 +96,7 @@
 			invalid={!!shown.name}
 			describedby={shown.name ? 'name-error' : undefined}
 		/>
-		<li class:bad={shown.initialBalance}>
+		<li data-invalid={!!shown.initialBalance || undefined}>
 			<Field
 				icon="coins"
 				id="initialBalance"

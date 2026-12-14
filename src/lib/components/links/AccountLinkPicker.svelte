@@ -32,7 +32,7 @@
 	let create: CreateInPlace;
 </script>
 
-<li class:bad={!!error}>
+<li data-invalid={!!error || undefined}>
 	<OptionPicker
 		{name}
 		icon={currency === 'USD' ? 'dollar' : 'cash'}

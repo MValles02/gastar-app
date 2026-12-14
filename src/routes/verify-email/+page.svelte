@@ -36,7 +36,7 @@
 	<LinkExpired description={es.auth.expired.verify}>
 		<AuthForm action="?/resend" submitLabel={es.auth.expired.again}>
 			<Group outlineErrors>
-				<li class:bad={!!form?.errors?.email}>
+				<li data-invalid={!!form?.errors?.email || undefined}>
 					<Field
 						id="email"
 						name="email"

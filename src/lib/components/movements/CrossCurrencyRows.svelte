@@ -21,7 +21,7 @@
 	} = $props();
 </script>
 
-<li class:bad={!!error}>
+<li data-invalid={!!error || undefined}>
 	<Field
 		icon="arrow-down-up"
 		id="exchangeRate"
