@@ -46,7 +46,6 @@
 		onsubmit={() => (error = '')}
 		onfailure={(failed: { errors?: { savings?: string } }) =>
 			(error = failed.errors?.savings ?? '')}
-		cancel={false}
 	>
 		<input type="hidden" name={SAVINGS_FIELDS.option} value="other" />
 		<span id="savings-unit-label" class="visually-hidden">{es.plan.savings.title}</span>

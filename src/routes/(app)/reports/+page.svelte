@@ -14,7 +14,6 @@
 	import { es } from '#lib/copy/es.ts';
 	import { CURRENCY_NAME, formatMoney, signTone } from '#lib/money.ts';
 	import { markReplace } from '#lib/nav-stack.svelte.ts';
-	import { openShallow } from '#lib/open-shallow.ts';
 	import { toneOf } from '#lib/appearance.ts';
 	import MonthBar from './MonthBar.svelte';
 	import type { PageData } from './$types';
@@ -49,10 +48,7 @@
 	{#if !data.hasCurrency}
 		<EmptyState icon="accounts" text={es.reports.noAccounts(CURRENCY_NAME[data.currency])}>
 			{#snippet action()}
-				<Button
-					href={resolve('accounts/new')}
-					onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-				>
+				<Button href={resolve('accounts/new')}>
 					{es.accounts.create}
 				</Button>
 			{/snippet}
@@ -91,7 +87,6 @@
 					{#each data.bars as b (b.ym)}
 						<li class:current={b.ym === data.nav.ym}>
 							<a
-								data-press
 								href={resolve(`reports?month=${b.ym}`)}
 								data-sveltekit-replacestate
 								onclick={markReplace}
@@ -134,8 +129,6 @@
 					<Row
 						href={resolve(`categories/${s.id}?month=${data.nav.ym}`)}
 						glyph={{ category: { icon: s.icon ?? null, color: s.color } }}
-						onclick={(e) =>
-							openShallow(e, resolve(`categories/${s.id}?month=${data.nav.ym}`), 'category')}
 						title={s.name}
 						trailing={sliceValue}
 					/>
@@ -192,15 +185,8 @@
 		color: var(--text-muted);
 	}
 
-	/* Touch: data-pressed (src/lib/press.ts); mouse: :active. */
-	.bars a:global([data-pressed]) {
+	.bars a:active {
 		background: var(--muted);
-	}
-
-	@media (hover: hover) and (pointer: fine) {
-		.bars a:active {
-			background: var(--muted);
-		}
 	}
 
 	.cols {

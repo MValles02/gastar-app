@@ -34,7 +34,6 @@
 		height: 3px;
 		overflow: hidden;
 		pointer-events: none;
-		view-transition-name: nav-progress;
 	}
 
 	span {

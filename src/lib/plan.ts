@@ -17,10 +17,7 @@ export type RecurringStatus = 'paid' | 'pending';
 export type RecurringType = Exclude<MovementType, 'transfer'>;
 
 /** The /plan status pill; "warn" shows none (Co-review 2: the meter colour says it). */
-export const PLAN_STATUS_LABEL: Partial<Record<PlanStatus, string>> = {
-	ok: 'Vas bien',
-	over: 'Te pasaste'
-};
+export const PLAN_STATUS_LABEL: Partial<Record<PlanStatus, string>> = es.plan.status;
 
 export const PLAN_TONE = {
 	ok: 'ok',
@@ -56,9 +53,9 @@ export function isRecurringActive(r: RuleState): boolean {
 /** Why a rule is inactive (the rule itself first, then its account, then its category); null when active. */
 export function inactiveReason(r: RuleState): string | null {
 	if (r.archivedAt) return es.plan.recurring.deactivated;
-	if (r.accountArchivedAt) return 'Cuenta archivada';
-	if (r.categoryArchivedAt) return 'Categoría archivada';
-	if (r.ended) return 'Terminado';
+	if (r.accountArchivedAt) return es.plan.recurring.accountArchived;
+	if (r.categoryArchivedAt) return es.plan.recurring.categoryArchived;
+	if (r.ended) return es.plan.recurring.ended;
 	return null;
 }
 
@@ -107,7 +104,7 @@ export const SAVINGS_FIELDS = {
 	value: 'savingsValue'
 } as const;
 
-export type SavingsChoice = { option: SavingsOption; unit: SavingsUnit; value: string };
+type SavingsChoice = { option: SavingsOption; unit: SavingsUnit; value: string };
 export type PlanSavings = { savings: number; savingsPercent: number | null };
 
 const isPreset = (raw: string) => SAVINGS_PRESETS.some((n) => String(n) === raw);
@@ -166,9 +163,7 @@ export function readSavings(
 	if (!other)
 		return {
 			ok: false,
-			message: percent
-				? 'Ingresá un porcentaje entre 0 y 100.'
-				: 'Ingresá un monto de ahorro válido.'
+			message: percent ? es.plan.errors.savingsPercent : es.plan.errors.savingsAmount
 		};
 	if (!percent && !isWholeFor(other.savings, currency))
 		return { ok: false, message: `Revisá “Monto a ahorrar”: ${es.common.amount.arsWhole}` };

@@ -3,13 +3,13 @@
 </script>
 
 <!--
-	The pull-to-refresh indicator (`pullRefresh`, src/lib/pull-refresh.ts, which positions it below
-	the header and drives its opacity, offset and `data-state`): an arrow that turns as the pull
-	nears the threshold and points up in the primary colour once armed, then a spinner while the
-	data reloads. Decorative (aria-hidden); the status line announces "Actualizando…" and "Actualizado".
+	The pull-to-refresh indicator (`pullRefresh` in src/lib/pull-refresh.ts positions it below the
+	header and sets its opacity, offset, `--pull` and `data-state`): an arrow that turns as the pull
+	nears the threshold, primary once armed, then a spinner while the data reloads. Decorative; the
+	status line announces the refresh.
 -->
 <div class="pull-indicator" data-pull-indicator data-state="idle" aria-hidden="true">
-	<span class="arrow" data-pull-arrow><Icon name="arrow-down" size="sm" /></span>
+	<span class="arrow"><Icon name="arrow-down" size="sm" /></span>
 	<span class="spinner"><Icon name="loader" size="sm" /></span>
 </div>
 <!-- A live region without role="status": it is always mounted, and screens keep their own status lines. -->
@@ -55,6 +55,11 @@
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
+		.pull-indicator:global([data-state='pulling']) .arrow,
+		.pull-indicator:global([data-state='armed']) .arrow {
+			transform: rotate(calc(var(--pull, 0) * 180deg));
+		}
+
 		.pull-indicator:global([data-state='refreshing']) .spinner {
 			animation: pull-spin 0.8s linear infinite;
 		}

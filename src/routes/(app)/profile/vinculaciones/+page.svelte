@@ -28,6 +28,18 @@
 <Header title={es.profile.links.title} back={resolve('profile')} />
 
 <div class="page">
+	{#if data.pending !== null}
+		{#snippet count()}<span class="count">{data.pending}</span>{/snippet}
+		<Group>
+			<Row
+				href={resolve('imports')}
+				glyph={{ icon: 'movements', tone: data.pending ? 'warning' : 'neutral' }}
+				title={es.imports.inbox.title}
+				trailing={count}
+			/>
+		</Group>
+	{/if}
+
 	{#snippet mpLogo()}<SourceLogo source="mp" />{/snippet}
 	{#snippet gmailLogo()}<SourceLogo source="gmail" />{/snippet}
 	{#snippet galiciaLogo()}<SourceLogo source="galicia" />{/snippet}
@@ -64,7 +76,6 @@
 		<FormShell
 			action="?/importFrom"
 			errors={{ from: error }}
-			cancel={false}
 			canSave={!data.running && importFrom !== data.importFrom}
 			onsaved={savedInPlace}
 		>
@@ -102,6 +113,11 @@
 		margin: 0;
 		padding: 0;
 		border: 0;
+	}
+
+	.count {
+		color: var(--text-muted);
+		font-variant-numeric: tabular-nums;
 	}
 
 	.note {

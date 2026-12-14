@@ -8,7 +8,6 @@
 	 * muted `caption` below. Names itself with `ariaLabel`, else with the visible caption. With `href`
 	 * the whole card is a link; `indicator` marks it: `arrow` at the end of the eyebrow line,
 	 * `chevron` at the card's end. `lead` (a glyph, a ring) or a chevron lays the card out as a row.
-	 * `onclick` applies to the link variant only (a drawer opener calls `openShallow` from it).
 	 */
 	let {
 		eyebrow,
@@ -17,7 +16,6 @@
 		align = 'start',
 		href,
 		indicator,
-		onclick,
 		lead,
 		top,
 		children
@@ -30,7 +28,6 @@
 		/** Already resolved: the card becomes a link. */
 		href?: string;
 		indicator?: 'arrow' | 'chevron';
-		onclick?: (e: MouseEvent) => void;
 		lead?: Snippet;
 		top?: Snippet;
 		children?: Snippet;
@@ -63,7 +60,6 @@
 <svelte:element
 	this={href ? 'a' : 'section'}
 	{href}
-	{...href ? { onclick } : {}}
 	class="tile"
 	data-align={align}
 	data-row={row ? '' : undefined}

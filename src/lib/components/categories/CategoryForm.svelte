@@ -75,7 +75,6 @@
 	onsubmit={() => (shown = {})}
 	onfailure={(data: { errors?: Errors }) => (shown = data.errors ?? {})}
 	onsaved={oncreated && created}
-	cancel={false}
 	canSave={!!name.trim()}
 >
 	<Group outlineErrors>

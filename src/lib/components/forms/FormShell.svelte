@@ -6,7 +6,6 @@
 	import { followRedirect } from '#lib/nav-stack.svelte.ts';
 	import { es } from '#lib/copy/es.ts';
 	import Button from '#lib/components/base/Button.svelte';
-	import FormActions from '#lib/components/FormActions.svelte';
 	import { focusFirstError, formScreen } from './form-enhance.ts';
 
 	/**
@@ -14,9 +13,8 @@
 	 * the action bar. `page`: follows the action's redirect, failures re-render from the server
 	 * (`errors` refocuses the first invalid field). `drawer`: a redirect calls `onsaved` (follows it
 	 * when unset), a failure hands its data to `onfailure` and refocuses, anything else toasts
-	 * `errorToast`; the bar is Cancelar (`onclose`) and the submit, disabled once hydrated until
-	 * `canSave`. `variant`, `onsaved` and `onclose`
-	 * default to the enclosing FormScreen's; an explicit prop wins.
+	 * `errorToast`. The bar is the full-width submit, disabled once hydrated until `canSave`.
+	 * `variant` and `onsaved` default to the enclosing FormScreen's; an explicit prop wins.
 	 */
 	let {
 		action,
@@ -28,11 +26,8 @@
 		onsubmit,
 		onfailure,
 		onsaved,
-		onclose,
 		errorToast = es.ui.saveFailed,
-		cancelHref,
 		submitLabel = es.ui.save,
-		cancel = true,
 		canSave = true,
 		danger = false,
 		scroll = false,
@@ -55,17 +50,11 @@
 		onfailure?: (data: Partial<Failure>) => void;
 		/** Drawer: the action redirected to `location` (the save succeeded). */
 		onsaved?: (location: string) => void;
-		/** Drawer: Cancelar. */
-		onclose?: () => void;
 		errorToast?: string;
-		/** Page: Cancelar's unresolved path. */
-		cancelHref?: string;
 		submitLabel?: string;
-		/** false: no Cancelar; the bar is the full-width submit alone. */
-		cancel?: boolean;
-		/** Drawer: the submit is enabled. */
+		/** The submit is enabled (once hydrated). */
 		canSave?: boolean;
-		/** Red submit; on the page the bar is not pinned. */
+		/** Red submit. */
 		danger?: boolean;
 		/** Fields in a scroll area above a pinned drawer bar: always, or only in the drawer. */
 		scroll?: boolean | 'drawer';
@@ -80,8 +69,6 @@
 	const screen = formScreen();
 	const drawer = $derived((variant ?? screen.variant) === 'drawer');
 	const saved = $derived(onsaved ?? screen.onsaved);
-	const close = $derived(onclose ?? screen.onclose);
-	const cancelTo = $derived(cancelHref ?? '/');
 	const local = $derived(drawer || inPlace);
 	const wrap = $derived(scroll === true || (scroll === 'drawer' && drawer));
 	let form = $state<HTMLFormElement>();
@@ -131,20 +118,8 @@
 		{@render children()}
 	{/if}
 
-	{#if !bar}
-		<!-- The fields bring their own submit. -->
-	{:else if drawer || !cancel}
+	{#if bar}
 		<div class="actions">
-			{#if cancel}
-				<Button
-					type="button"
-					variant="outline"
-					class="min-w-0 flex-1 basis-0"
-					onclick={() => close?.()}
-				>
-					{es.ui.cancel}
-				</Button>
-			{/if}
 			<Button
 				type="submit"
 				variant={danger ? 'danger' : 'default'}
@@ -155,21 +130,6 @@
 				{submitLabel}
 			</Button>
 		</div>
-	{:else if danger}
-		<FormActions cancelHref={cancelTo} sticky={false}>
-			{#snippet primary()}
-				<Button
-					type="submit"
-					variant="danger"
-					class="min-w-0 flex-1 basis-0 whitespace-normal"
-					disabled={submitting}
-				>
-					{submitLabel}
-				</Button>
-			{/snippet}
-		</FormActions>
-	{:else}
-		<FormActions cancelHref={cancelTo} {submitLabel} {submitting} />
 	{/if}
 </form>
 

@@ -11,7 +11,6 @@
 	import FilterBar from '#lib/components/FilterBar.svelte';
 	import ListFilterDrawer from '#lib/components/ListFilterDrawer.svelte';
 	import { activeListFilters } from '#lib/list-filter.ts';
-	import { openShallow } from '#lib/open-shallow.ts';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import Header from '#lib/components/base/Header.svelte';
 	import type { PageData } from './$types';
@@ -22,12 +21,7 @@
 </script>
 
 {#snippet add()}
-	<CircleButton
-		icon="plus"
-		label={es.accounts.new}
-		href={resolve('accounts/new')}
-		onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-	/>
+	<CircleButton icon="plus" label={es.accounts.new} href={resolve('accounts/new')} />
 {/snippet}
 
 <svelte:head>
@@ -44,10 +38,7 @@
 	{#if !data.hasAnyAccount}
 		<EmptyState icon="accounts" text={es.accounts.empty}>
 			{#snippet action()}
-				<Button
-					href={resolve('accounts/new')}
-					onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-				>
+				<Button href={resolve('accounts/new')}>
 					{es.accounts.create}
 				</Button>
 			{/snippet}
@@ -81,7 +72,6 @@
 							{/snippet}
 							<Row
 								href={resolve(`accounts/${a.id}`)}
-								onclick={(e) => openShallow(e, resolve(`accounts/${a.id}`), 'account')}
 								glyph={{ account: { icon: a.icon, color: a.color } }}
 								title={a.name}
 								trailing={value}

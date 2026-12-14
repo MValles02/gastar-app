@@ -19,7 +19,8 @@ test.describe.configure({ mode: 'serial' });
 let page: Page;
 
 /** The pending /imports row whose title contains `text`. */
-const rows = () => page.getByRole('main').getByRole('listitem');
+// The items to review: not the "Aprobados solos" section below them.
+const rows = () => page.locator('main li:not([aria-labelledby="auto-title"] *)');
 const row = (text: string) => rows().filter({ hasText: text });
 
 /** The user's imported items with their account, local day and signed amount, oldest key first. */

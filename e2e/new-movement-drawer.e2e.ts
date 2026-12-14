@@ -55,15 +55,12 @@ test('Cuenta comes preselected and the movement is saved to that account', async
 	await page.goto(href);
 	await expect(page.getByRole('button', { name: `Cuenta ${name}` })).toBeVisible();
 
-	// Deshacer on the saved toast removes the created movement.
-	const undone = unique(created, 'Deshacer');
+	// Saved from Movimientos: the drawer closes and the list behind it shows the new movement.
+	const listed = unique(created, 'Listado');
 	await open(page, '/movements');
-	await fill(page, undone);
+	await fill(page, listed);
 	await pick(page, 'Categoría', 'Ajena');
 	await save(drawer(page)).click();
 	await expect(drawer(page)).toBeHidden();
-	await expect(page.getByText(undone)).toBeVisible();
-	await toast(page).getByRole('button', { name: 'Deshacer' }).click();
-	await expect(page.getByText(undone)).toHaveCount(0);
-	expect(await findMovements(page, undone)).toHaveLength(0);
+	await expect(page.getByText(listed)).toBeVisible();
 });

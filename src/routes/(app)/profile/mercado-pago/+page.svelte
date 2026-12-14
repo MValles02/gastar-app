@@ -25,7 +25,6 @@
 		<FormShell
 			action="?/account"
 			errors={{ accountId: error }}
-			cancel={false}
 			canSave={!!accountId && accountId !== (data.connection?.accountId ?? '')}
 			onsaved={savedInPlace}
 		>

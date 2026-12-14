@@ -6,7 +6,7 @@ import { auth } from '#lib/server/auth.ts';
 import { checkEnv } from '#lib/server/env-check.ts';
 import { startGmailScheduler } from '#lib/server/imports/gmail/scheduler.ts';
 import { startMpScheduler } from '#lib/server/imports/mercado-pago/scheduler.ts';
-import { drawerHref, drawerOf } from '#lib/drawer-routes.ts';
+import { drawerHref, drawerOf } from './routes/(app)/drawers.ts';
 import { themeColors } from '#lib/theme.ts';
 import { THEME_COOKIE } from '#lib/server/cookies.ts';
 

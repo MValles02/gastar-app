@@ -7,7 +7,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { emptyMovementValues, parseMovementForm } from '#lib/server/movements/form.ts';
 import { requireUser } from '#lib/server/guards.ts';
 import { drawerPickers, failIfUnavailable } from '#lib/server/movements/detail.ts';
-import { createNewMovement, newMovementExtras } from '#lib/server/movements/create.ts';
+import { createNewMovement } from '#lib/server/movements/create.ts';
 import { resolvePostedMovement } from '#lib/server/movements/pickers.ts';
 
 /** Remembers the account of the last saved movement as the next form's default. */
@@ -33,12 +33,13 @@ export const load: PageServerLoad = async ({ locals, cookies }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ request, locals, cookies, url }) => {
+	default: async ({ request, locals, cookies }) => {
 		const userId = requireUser(locals).id;
 		const fd = await request.formData();
 		const parsed = parseMovementForm(fd);
 		const { values } = parsed;
-		newMovementExtras(fd, values);
+		// Keeps the switch state when the form is shown again with errors.
+		if (fd.get('repeat') === 'on') values.repeat = 'on';
 		if (!parsed.ok) return formFail(400, { values, errors: parsed.errors });
 		const { data } = parsed;
 
@@ -47,7 +48,7 @@ export const actions: Actions = {
 
 		let next: string;
 		try {
-			next = await createNewMovement(userId, resolved.row, fd, url);
+			next = await createNewMovement(userId, resolved.row, fd);
 		} catch (e) {
 			return failIfUnavailable(e, values);
 		}

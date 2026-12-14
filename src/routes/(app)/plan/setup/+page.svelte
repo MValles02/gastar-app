@@ -4,23 +4,15 @@
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { followRedirect } from '#lib/nav-stack.svelte.ts';
+	import { followRedirect, markReplace, upOnClick } from '#lib/nav-stack.svelte.ts';
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/base/Button.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { es } from '#lib/copy/es.ts';
-	import FormActions from '#lib/components/FormActions.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import Toggle from '#lib/components/base/Toggle.svelte';
-	import { openShallow } from '#lib/open-shallow.ts';
 	import { PLAN_CURRENCY } from '#lib/plan.ts';
-	import {
-		setupStepHref,
-		WIZARD_STEPS,
-		WIZARD_TITLES,
-		withWizard,
-		wizardStep
-	} from '#lib/plan-wizard.ts';
+	import { setupStepHref, WIZARD_STEPS, wizardStep } from '#lib/plan-wizard.ts';
 	import LimitList from '../LimitList.svelte';
 	import RecurringRow from '../RecurringRow.svelte';
 	import SavingsOptions from '../SavingsOptions.svelte';
@@ -30,30 +22,41 @@
 
 	// Steps share this component, so the switch starts on until step 5 is the first one loaded.
 	let repeat = $state(untrack(() => data.repeats ?? true));
-	const newRule = (type: 'income' | 'outcome') =>
-		withWizard(`/plan/recurring/new?type=${type}`, data.step);
 </script>
 
 <svelte:head>
 	<title>{es.ui.docTitle(es.plan.setup.title)}</title>
 </svelte:head>
 
+<!-- Cancelar (step 1) or Atrás, and Siguiente/Guardar: steps replace each other in the history. -->
 {#snippet bar(submitLabel: string, nextHref?: string)}
-	<FormActions
-		cancelHref={data.step === 1 ? '/plan' : setupStepHref(data.step - 1)}
-		cancelLabel={data.step === 1 ? es.ui.cancel : es.plan.setup.prev}
-		{submitLabel}
-		submitHref={nextHref}
-	/>
+	{@const backHref = resolve((data.step === 1 ? '/plan' : setupStepHref(data.step - 1)) as '')}
+	<div class="bar">
+		<Button href={backHref} onclick={upOnClick(backHref)} variant="outline" class="action">
+			{data.step === 1 ? es.ui.cancel : es.plan.setup.prev}
+		</Button>
+		{#if nextHref}
+			<Button
+				href={resolve(nextHref as '')}
+				data-sveltekit-replacestate
+				onclick={markReplace}
+				class="action"
+			>
+				{submitLabel}
+			</Button>
+		{:else}
+			<Button type="submit" class="action">{submitLabel}</Button>
+		{/if}
+	</div>
 {/snippet}
 
 {#snippet question()}
-	<h1 class="question">{WIZARD_TITLES[data.step - 1]}</h1>
+	<h1 class="question">{es.plan.setup.questions[data.step - 1]}</h1>
 {/snippet}
 
 <div class="wizard root">
 	<ol class="steps" aria-label={es.plan.setup.steps}>
-		{#each WIZARD_TITLES as label, i (label)}
+		{#each es.plan.setup.questions as label, i (label)}
 			<li
 				class:done={i + 1 < data.step}
 				class:current={i + 1 === data.step}
@@ -67,7 +70,7 @@
 
 	{#if data.step === 1 || data.step === 2}
 		{@const income = data.step === 1}
-		{@const ruleHref = newRule(income ? 'income' : 'outcome')}
+		{@const ruleHref = `/plan/recurring/new?type=${income ? 'income' : 'outcome'}`}
 		{@render question()}
 		<section class="group">
 			<SectionLabel
@@ -75,13 +78,12 @@
 				text={income ? es.plan.recurring.incomeTitle : es.plan.recurring.outcomeTitle}
 				action={{
 					href: resolve(ruleHref as ''),
-					label: income ? es.plan.recurring.newIncome : es.plan.recurring.newOutcome,
-					onclick: (e) => openShallow(e, resolve(ruleHref as ''), 'newRule')
+					label: income ? es.plan.recurring.newIncome : es.plan.recurring.newOutcome
 				}}
 			/>
 			<Group>
 				{#each data.active as r (r.id)}
-					<RecurringRow row={r} wizard={data.step} />
+					<RecurringRow row={r} />
 				{:else}
 					<p class="empty">{income ? es.plan.recurring.noIncomes : es.plan.recurring.noOutcomes}</p>
 				{/each}
@@ -101,7 +103,7 @@
 			<SectionLabel as="h3" text={es.plan.recurring.inactiveTitle} />
 			<Group>
 				{#each data.inactive as r (r.id)}
-					<RecurringRow row={r} wizard={data.step} />
+					<RecurringRow row={r} />
 				{/each}
 			</Group>
 		{/if}
@@ -110,13 +112,12 @@
 			<p class="muted small">{es.plan.setup.suggestionsHint}</p>
 			<Group>
 				{#each data.suggestions as s (s.id)}
-					{@const href = `${withWizard('/plan/recurring/new?type=outcome', wizardStep('bills'))}&suggestion=${s.id}`}
+					{@const href = `/plan/recurring/new?type=outcome&suggestion=${s.id}`}
 					{#snippet value()}
 						<Amount cents={-s.amount} currency={s.currency} tone="expense" />
 					{/snippet}
 					<Row
 						href={resolve(href as '')}
-						onclick={(e) => openShallow(e, resolve(href as ''), 'newRule')}
 						glyph={{ category: null }}
 						title={s.description}
 						trailing={value}
@@ -145,9 +146,8 @@
 		</form>
 	{:else if data.step === 4}
 		{@render question()}
-		{@const limitHref = withWizard('/plan/limits/new', wizardStep('limits'))}
 		{#if data.canSuggest}
-			<form method="POST" action="?/suggested" use:enhance class="suggest">
+			<form method="POST" action="?/suggested" use:enhance={() => followRedirect} class="suggest">
 				<Button type="submit" variant="outline" class="w-full">{es.plan.setup.useSuggested}</Button>
 			</form>
 		{/if}
@@ -156,18 +156,17 @@
 				as="h3"
 				text={es.plan.limits.title}
 				action={{
-					href: resolve(limitHref as ''),
-					label: es.plan.limits.new,
-					onclick: (e) => openShallow(e, resolve(limitHref as ''), 'newLimit')
+					href: resolve('plan/limits/new'),
+					label: es.plan.limits.new
 				}}
 			/>
-			<LimitList limits={data.limits} wizard={wizardStep('limits')} />
+			<LimitList limits={data.limits} />
 		</section>
 		{@render bar(es.plan.setup.next, setupStepHref(wizardStep('summary')))}
 	{:else}
 		{@const s = data.summary!}
 		<h1 class="question">
-			{es.plan.setup.summaryTitle(WIZARD_TITLES[data.step - 1], data.monthName ?? '')}
+			{es.plan.setup.summaryTitle(es.plan.setup.questions[data.step - 1], data.monthName ?? '')}
 		</h1>
 		<dl class="figures">
 			<div class="kv">
@@ -254,12 +253,25 @@
 		flex: 1;
 	}
 
-	.wizard :global(.bar) {
-		margin-top: auto;
+	/* Pinned to the bottom of the viewport: Cancelar/Atrás 1 : Siguiente 2. */
+	.bar {
+		position: sticky;
+		bottom: 0;
+		z-index: 2;
+		display: flex;
+		gap: var(--space-3);
+		margin: auto calc(var(--gutter) * -1) 0;
+		padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom));
+		background: var(--bg);
+		box-shadow: 0 -1px 0 var(--border);
 	}
 
-	/* Cancelar/Atrás 1 : Siguiente 2. */
-	.wizard :global(.bar > :last-child) {
+	.bar :global(.action) {
+		flex: 1 1 0;
+		min-width: 0;
+	}
+
+	.bar :global(.action:last-child) {
 		flex-grow: 2;
 	}
 

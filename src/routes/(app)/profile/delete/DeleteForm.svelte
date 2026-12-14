@@ -49,7 +49,6 @@
 		errorToast={es.profile.delete.failed}
 		submitLabel={es.profile.delete.action}
 		canSave={!hasPassword || !!password}
-		cancel={false}
 		danger
 	>
 		{@render intro()}

@@ -19,7 +19,6 @@
 	import Header from '#lib/components/base/Header.svelte';
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import Segmented from '#lib/components/base/Segmented.svelte';
-	import { openShallow } from '#lib/open-shallow.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -156,10 +155,7 @@
 				{:else if data.activeCount === 0}
 					<EmptyState icon="movements" text={es.movements.empty.none}>
 						{#snippet action()}
-							<Button
-								href={resolve('movements/new')}
-								onclick={(e) => openShallow(e, resolve('movements/new'), 'newMovement')}
-							>
+							<Button href={resolve('movements/new')}>
 								{es.ui.newMovement}
 							</Button>
 						{/snippet}

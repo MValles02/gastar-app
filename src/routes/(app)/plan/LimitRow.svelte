@@ -6,9 +6,7 @@
 	import Row from '#lib/components/base/Row.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import { formatMoney, type Currency } from '#lib/money.ts';
-	import { openShallow } from '#lib/open-shallow.ts';
 	import { wholePercent } from '#lib/plan.ts';
-	import { withWizard } from '#lib/plan-wizard.ts';
 
 	type Limit = {
 		categoryId: string;
@@ -25,10 +23,9 @@
 	/**
 	 * One category limit as Inicio's category rows: glyph, name, then % of the limit (muted) and what was
 	 * spent inline, the meter below; the % and the meter follow the limit's tone (red over it, amber
-	 * when spending fast). Outside the wizard a
-	 * click opens the limit's drawer over the screen; in the wizard (`wizard` step) the row links to the page.
+	 * when spending fast). A click opens the limit's drawer.
 	 */
-	let { l, wizard }: { l: Limit; wizard?: number } = $props();
+	let { l }: { l: Limit } = $props();
 
 	const pct = $derived(wholePercent(l.spent, l.amount));
 	const tone = $derived(l.over ? 'expense' : l.fast ? 'warning' : toneOf(l.color));
@@ -56,12 +53,8 @@
 	/>
 {/snippet}
 
-<!-- An unmodified click opens the drawer (shallow route, URL unchanged); anything else follows the link. -->
 <Row
-	href={withWizard(resolve(`plan/limits/${l.categoryId}`), wizard)}
-	onclick={wizard
-		? undefined
-		: (e) => openShallow(e, resolve(`plan/limits/${l.categoryId}`), 'limit')}
+	href={resolve(`plan/limits/${l.categoryId}`)}
 	glyph={{ category: { icon: l.icon ?? null, color: l.color } }}
 	title={l.name}
 	{trailing}

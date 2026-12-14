@@ -5,7 +5,6 @@
 	import { es } from '#lib/copy/es.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { markReplace } from '#lib/nav-stack.svelte.ts';
-	import { openShallow } from '#lib/open-shallow.ts';
 
 	/** Floating glass tab bar: the four main screens plus the "Nuevo movimiento" button. */
 	const navItems = [
@@ -47,12 +46,7 @@
 		{/each}
 	</div>
 
-	<a
-		href={newMovementHref}
-		class="fab"
-		onclick={(e) => openShallow(e, newMovementHref, 'newMovement')}
-		aria-label={es.ui.newMovement}
-	>
+	<a href={newMovementHref} class="fab" aria-label={es.ui.newMovement}>
 		<Icon name="plus" size="lg" />
 	</a>
 </nav>
@@ -68,8 +62,6 @@
 		gap: var(--space-3);
 		align-items: center;
 		z-index: 10;
-		/* Stays put while the page underneath slides (page transitions, app.css). */
-		view-transition-name: tab-bar;
 	}
 
 	.tabs {

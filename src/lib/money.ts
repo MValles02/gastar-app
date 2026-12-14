@@ -40,7 +40,7 @@ export const toCurrency = (value: unknown): Currency =>
 const intFmt = new Intl.NumberFormat(LOCALE);
 
 /** Smallest unit shown and entered, in cents: whole pesos in ARS, the cent in USD. */
-export const currencyStep = (currency: Currency) => (currency === 'ARS' ? 100 : 1);
+const currencyStep = (currency: Currency) => (currency === 'ARS' ? 100 : 1);
 
 /** `cents` rounded half up to the currency step (whole pesos in ARS; USD cents are unchanged). */
 export const roundToStep = (cents: number, currency: Currency) => {

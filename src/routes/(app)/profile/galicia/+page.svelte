@@ -40,7 +40,6 @@
 	<FormShell
 		action="?/account"
 		{errors}
-		cancel={false}
 		canSave={ars !== (data.arsAccountId ?? '') || usd !== (data.usdAccountId ?? '')}
 		onsaved={savedInPlace}
 	>

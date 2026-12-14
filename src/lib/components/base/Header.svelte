@@ -45,7 +45,6 @@
 			tone="ghost"
 			href={back}
 			label={es.ui.back}
-			data-edge-back
 			onclick={goBack}
 		/>
 	{/if}
@@ -85,8 +84,6 @@
 		background: color-mix(in srgb, var(--bg) var(--tint-header), transparent);
 		-webkit-backdrop-filter: var(--backdrop-header);
 		backdrop-filter: var(--backdrop-header);
-		/* Crossfades in place while the page underneath slides (page transitions, app.css). */
-		view-transition-name: page-header;
 	}
 
 	/* Sticky only with room to spare: `em` here is the browser's text size, so large text or zoom turns it off (WCAG 2.4.11, 1.4.10). */

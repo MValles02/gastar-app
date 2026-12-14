@@ -3,7 +3,6 @@
 	import { toneOf } from '#lib/appearance.ts';
 	import { es } from '#lib/copy/es.ts';
 	import { balanceTone, formatMoney, signTone } from '#lib/money.ts';
-	import { openShallow } from '#lib/open-shallow.ts';
 	import ActionLink from '#lib/components/ActionLink.svelte';
 	import CurrencyTabs from '#lib/components/CurrencyTabs.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -35,10 +34,7 @@
 		<div class="fill">
 			<EmptyState icon="accounts" text={es.home.empty}>
 				{#snippet action()}
-					<Button
-						href={resolve('accounts/new')}
-						onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-					>
+					<Button href={resolve('accounts/new')}>
 						{es.accounts.create}
 					</Button>
 				{/snippet}
@@ -144,7 +140,6 @@
 							title={cat.name}
 							trailing={catValue}
 							href={resolve(`categories/${cat.id}`)}
-							onclick={(e) => openShallow(e, resolve(`categories/${cat.id}`), 'category')}
 						/>
 					{/each}
 				</Group>

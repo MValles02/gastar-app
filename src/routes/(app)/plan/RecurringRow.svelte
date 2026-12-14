@@ -1,11 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { openShallow } from '#lib/open-shallow.ts';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import Row from '#lib/components/base/Row.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import type { RecurringStatus } from '#lib/plan.ts';
-	import { withWizard } from '#lib/plan-wizard.ts';
 	import type { CategoryIconKey, SwatchKey } from '#lib/appearance.ts';
 	import type { Currency } from '#lib/money.ts';
 
@@ -24,8 +22,7 @@
 		| { reason: string; status?: undefined; label?: undefined }
 	);
 
-	/** Outside the wizard a click opens the rule's drawer over the screen; in the wizard it links to the page. */
-	let { row, wizard }: { row: Rule; wizard?: number } = $props();
+	let { row }: { row: Rule } = $props();
 	const r = $derived(row);
 </script>
 
@@ -47,8 +44,7 @@
 
 <Row
 	class="rule"
-	href={withWizard(resolve(`plan/recurring/${r.id}`), wizard)}
-	onclick={wizard ? undefined : (e) => openShallow(e, resolve(`plan/recurring/${r.id}`), 'rule')}
+	href={resolve(`plan/recurring/${r.id}`)}
 	glyph={{
 		category:
 			r.categoryIcon || r.categoryColor ? { icon: r.categoryIcon, color: r.categoryColor } : null
