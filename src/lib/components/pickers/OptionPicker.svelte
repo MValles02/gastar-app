@@ -191,7 +191,7 @@
 		<legend>{legend}</legend>
 		{#each visible as item (item.id)}
 			<label class="pre">
-				<input class="visually-hidden" type="radio" {name} value={item.id} bind:group={value} />
+				<input class="sr-only" type="radio" {name} value={item.id} bind:group={value} />
 				<Glyph icon={item.icon} tone={toneOf(item.color)} />
 				<span class="name">{item.name}</span>
 				{#if meta(item)}<span class="meta">{meta(item)}</span>{/if}
@@ -208,9 +208,9 @@
 	}
 
 	.hint {
-		padding: var(--space-row-y) var(--space-row-x);
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
+		padding: var(--spacing-row-y) var(--spacing-row-x);
+		color: var(--color-muted-foreground);
+		font-size: var(--text-sm);
 	}
 
 	.search {
@@ -218,9 +218,9 @@
 	}
 
 	legend {
-		padding: var(--space-row-y) var(--space-row-x) 0;
-		font-size: var(--font-size-sm);
-		color: var(--text-muted);
+		padding: var(--spacing-row-y) var(--spacing-row-x) 0;
+		font-size: var(--text-sm);
+		color: var(--color-muted-foreground);
 	}
 
 	fieldset {
@@ -236,15 +236,15 @@
 		flex-direction: row;
 		align-items: center;
 		gap: var(--space-3);
-		min-height: var(--size-hero);
-		padding: 0 var(--space-row-x);
-		font-size: var(--font-size-base);
-		color: var(--text);
+		min-height: var(--spacing-hero);
+		padding: 0 var(--spacing-row-x);
+		font-size: var(--text-base);
+		color: var(--color-foreground);
 		cursor: pointer;
 	}
 
 	.pre + .pre {
-		border-top: 1px solid var(--border);
+		border-top: 1px solid var(--color-border);
 	}
 
 	.pre::after {
@@ -252,18 +252,18 @@
 		flex: none;
 		width: 1.25rem;
 		height: 1.25rem;
-		border: 2px solid var(--border-strong);
+		border: 2px solid var(--color-input);
 		border-radius: var(--radius-pill);
 	}
 
 	.pre:has(input:checked)::after {
-		border-color: var(--primary);
-		background: var(--primary);
-		box-shadow: inset 0 0 0 3px var(--card);
+		border-color: var(--color-primary);
+		background: var(--color-primary);
+		box-shadow: inset 0 0 0 3px var(--color-card);
 	}
 
 	.pre:has(input:focus-visible) {
-		outline: 2px solid var(--primary);
+		outline: 2px solid var(--color-primary);
 		outline-offset: -2px;
 	}
 
@@ -280,7 +280,7 @@
 
 	.meta {
 		flex: none;
-		font-size: var(--font-size-sm);
-		color: var(--text-muted);
+		font-size: var(--text-sm);
+		color: var(--color-muted-foreground);
 	}
 </style>

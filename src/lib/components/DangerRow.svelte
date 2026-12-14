@@ -54,8 +54,8 @@
 
 <style>
 	.fallback {
-		padding: var(--space-row-y) var(--space-row-x);
-		color: var(--negative);
+		padding: var(--spacing-row-y) var(--spacing-row-x);
+		color: var(--color-destructive);
 		list-style: none;
 	}
 </style>

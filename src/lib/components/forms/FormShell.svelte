@@ -173,6 +173,6 @@
 
 	.boxed .actions {
 		padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
-		background: var(--popover);
+		background: var(--color-popover);
 	}
 </style>

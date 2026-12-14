@@ -85,10 +85,10 @@
 <Sheet title={es.ui.filters} bind:open {footer}>
 	<div class="filters">
 		{#if kindOptions}
-			<span id="kind-label" class="visually-hidden">{es.ui.type}</span>
+			<span id="kind-label" class="sr-only">{es.ui.type}</span>
 			<Segmented name="kind" options={kindOptions} bind:value={kind} labelledby="kind-label" />
 		{/if}
-		<span id="currency-label" class="visually-hidden">{es.ui.currency}</span>
+		<span id="currency-label" class="sr-only">{es.ui.currency}</span>
 		<Segmented
 			name="currency"
 			options={currencyOptions}

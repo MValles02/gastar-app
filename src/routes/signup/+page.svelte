@@ -88,7 +88,7 @@
 <style>
 	.closed {
 		margin: 0;
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 		text-align: center;
 	}
 </style>

@@ -38,7 +38,10 @@
 	}
 </script>
 
-<header class="top-bar">
+<!-- Bleeds to the content edges (--gutter from the layout) so scrolled content hides under it. -->
+<header
+	class="-mx-(--gutter) mb-4 flex items-center gap-2 bg-background/92 px-(--gutter) pt-safe-top pb-3 backdrop-blur-lg tall:sticky tall:top-0 tall:z-9"
+>
 	{#if back}
 		<CircleButton
 			icon="chevron-left"
@@ -48,9 +51,12 @@
 			onclick={goBack}
 		/>
 	{/if}
-	<div class="titles">
-		{#if eyebrow}<p class="eyebrow">{eyebrow}</p>{/if}
-		<h1>{title}</h1>
+	<div class="min-w-0 flex-1">
+		{#if eyebrow}<p class="font-size-xs text-muted-foreground">{eyebrow}</p>{/if}
+		<!-- Long titles (a card, a source) wrap instead of truncating. -->
+		<h1 class="font-display text-page font-medium tracking-title text-balance wrap-anywhere">
+			{title}
+		</h1>
 	</div>
 	{#if back}
 		{@render action?.()}
@@ -63,7 +69,11 @@
 			dot={alertCount > 0}
 			alert={alertCount > 0 ? page.data.alertTone : null}
 		/>
-		<a class="avatar" href={resolve('profile')} aria-label={es.ui.profile}>
+		<a
+			class="inline-flex size-control flex-none rounded-full no-underline"
+			href={resolve('profile')}
+			aria-label={es.ui.profile}
+		>
 			<Avatar.Root class="size-full">
 				<Avatar.Fallback class="bg-primary text-primary-foreground font-semibold">
 					{header.initials}
@@ -72,56 +82,3 @@
 		</a>
 	{/if}
 </header>
-
-<style>
-	/* Bleeds to the content edges (--gutter from the layout) so scrolled content hides under it. */
-	.top-bar {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		margin: 0 calc(var(--gutter) * -1) var(--space-4);
-		padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--gutter) var(--space-3);
-		background: color-mix(in srgb, var(--bg) var(--tint-header), transparent);
-		-webkit-backdrop-filter: var(--backdrop-header);
-		backdrop-filter: var(--backdrop-header);
-	}
-
-	/* Sticky only with room to spare: `em` here is the browser's text size, so large text or zoom turns it off (WCAG 2.4.11, 1.4.10). */
-	@media (min-height: 40em) {
-		.top-bar {
-			position: sticky;
-			top: 0;
-			z-index: 9;
-		}
-	}
-
-	.titles {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.eyebrow {
-		font-size: var(--font-size-xs);
-		color: var(--text-muted);
-	}
-
-	/* Long titles (a card, a source) wrap instead of truncating. */
-	h1 {
-		overflow-wrap: anywhere;
-		font-family: var(--font-display);
-		font-size: var(--font-size-xl);
-		font-weight: 500;
-		letter-spacing: -0.015em;
-		line-height: 1.2;
-		text-wrap: balance;
-	}
-
-	.avatar {
-		flex: none;
-		display: inline-flex;
-		width: var(--size-control);
-		height: var(--size-control);
-		border-radius: 50%;
-		text-decoration: none;
-	}
-</style>

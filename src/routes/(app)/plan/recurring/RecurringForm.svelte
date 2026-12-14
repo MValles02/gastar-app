@@ -90,7 +90,7 @@
 >
 	<div class="fields">
 		<div class="field">
-			<span id="rtype-label" class="visually-hidden">{es.ui.type}</span>
+			<span id="rtype-label" class="sr-only">{es.ui.type}</span>
 			<Segmented
 				name="type"
 				options={typeOptions}

@@ -22,7 +22,7 @@
 		subtitle,
 		status,
 		glyph,
-		lead,
+		lead: leadSnippet,
 		trailing,
 		readonly = false,
 		chevron: showChevron,
@@ -93,74 +93,107 @@
 		'aria-invalid': invalid ? ('true' as const) : undefined,
 		...(rest as Record<string, unknown>)
 	});
+
+	const ROW =
+		'relative flex w-full flex-wrap items-center gap-3 px-row-x py-row-y text-start font-size-base no-underline focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+	// Interactive rows: long-press neither selects text nor opens the link callout.
+	const TAP = 'cursor-pointer select-none callout-none active:bg-muted';
+	const titleTone = $derived(
+		danger ? 'text-destructive' : dimmed ? 'text-muted-foreground' : 'text-foreground'
+	);
+	const TITLE = 'block min-w-0 flex-1 truncate font-normal';
+	const SECOND = 'flex min-w-0 font-size-sm text-muted-foreground';
+	const lead = $derived([
+		'inline-flex flex-none',
+		dimmed && 'text-muted-foreground opacity-50',
+		danger && '[&_.glyph]:tone-expense'
+	]);
 </script>
 
 {#snippet sub()}
-	<span class="meta">
+	<span class="meta min-w-0 flex-initial truncate">
 		{#if typeof subtitle === 'string'}{subtitle}{:else if subtitle}{@render subtitle()}{/if}
 	</span>
 {/snippet}
 
 {#snippet body()}
-	{#if lead}
-		<span class="lead" class:dimmed class:danger>{@render lead()}</span>
+	{#if leadSnippet}
+		<span class={lead}>{@render leadSnippet()}</span>
 	{:else if glyph}
-		<span class="lead" class:dimmed class:danger><Glyph {...glyph} /></span>
+		<span class={lead}><Glyph {...glyph} /></span>
 	{/if}
-	<span class="content">
-		<span class="line">
-			{#if href && action}<span class="title" class:danger id={titleId}>
+	<span class="flex min-w-0 flex-1 flex-col gap-1">
+		<span class="flex min-w-0 items-center gap-3">
+			{#if href && action}<span
+					class={[TITLE, danger ? 'text-destructive' : 'text-foreground']}
+					id={titleId}
+				>
+					<!-- The title link covers the whole row; the row's own controls sit above it. -->
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass a resolved href --><a
 						{href}
 						{onclick}
 						bind:this={ref}
-						class="stretch tap"
+						data-stretch
+						class={[
+							TAP,
+							'no-underline after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring'
+						]}
 					>
 						{title}
 					</a>
 				</span>{:else if labelFor}<label
-					class="title"
-					class:dimmed
-					class:danger
+					class={[TITLE, titleTone, 'font-size-base']}
 					id={titleId}
 					for={labelFor}
 				>
 					{title}
-				</label>{:else}<span class="title" class:dimmed class:danger id={titleId}>
+				</label>{:else}<span class={[TITLE, titleTone]} id={titleId}>
 					{title}
 				</span>{/if}
-			{#if trailing}<span class="trailing" class:dimmed class:readonly id={trailingId}>
+			{#if trailing}<span
+					class={[
+						'max-w-3/4 flex-none text-end tabular-nums',
+						readonly ? 'font-normal' : 'font-medium',
+						(readonly || dimmed) && 'text-muted-foreground',
+						dimmed && '[&_.amount]:text-muted-foreground'
+					]}
+					id={trailingId}
+				>
 					{@render trailing()}
 				</span>{/if}
 		</span>
 		{#if stacked}
-			{#if status}<span class="second">
+			{#if status}<span class={SECOND}>
 					<Status tone={status.tone} label={status.label} />
 				</span>{/if}
-			{#if subtitle}<span class="second">{@render sub()}</span>{/if}
+			{#if subtitle}<span class={SECOND}>{@render sub()}</span>{/if}
 		{:else if status || subtitle}
-			<span class="second gap">
+			<span class={[SECOND, 'items-center gap-2']}>
 				{#if status}<Status tone={status.tone} label={status.label} />{/if}
 				{#if subtitle}{@render sub()}{/if}
 			</span>
 		{/if}
 	</span>
-	{#if action}<span class="action">{@render action()}</span>{/if}
-	{#if chevron}<span class="chevron"><Icon name="chevron-right" size="sm" /></span>{/if}
-	{#if footer}<span class="footer">{@render footer()}</span>{/if}
+	{#if action}<span class="relative z-1 flex flex-none flex-col items-end gap-1">
+			{@render action()}
+		</span>{/if}
+	{#if chevron}<span class="flex flex-none text-muted-foreground">
+			<Icon name="chevron-right" size="sm" />
+		</span>{/if}
+	{#if footer}<span class="min-w-0 shrink-0 grow basis-full">{@render footer()}</span>{/if}
 {/snippet}
 
 {#snippet face()}
 	{#if href && action}
-		<div class="row stretched">{@render body()}</div>
+		<div class={[ROW, 'has-[[data-stretch]:active]:bg-muted']}>{@render body()}</div>
 	{:else if href}
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass a resolved href -->
-		<a {href} {onclick} bind:this={ref} class={['row tap', !item && className]} {...aria}>
+		<a {href} {onclick} bind:this={ref} class={[ROW, TAP, !item && className]} {...aria}>
 			{@render body()}
 		</a>
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{:else if submit}
-		<button type="submit" bind:this={ref} class={['row tap', !item && className]} {...aria}>
+		<button type="submit" bind:this={ref} class={[ROW, TAP, !item && className]} {...aria}>
 			{@render body()}
 		</button>
 	{:else if onclick}
@@ -168,196 +201,20 @@
 			type="button"
 			{onclick}
 			bind:this={ref}
-			class={['row tap', !item && className]}
+			class={[ROW, TAP, !item && className]}
 			aria-haspopup={popup}
 			{...aria}
 		>
 			{@render body()}
 		</button>
 	{:else}
-		<div class={['row', !item && className]}>{@render body()}</div>
+		<div class={[ROW, !item && className]}>{@render body()}</div>
 	{/if}
 	<FieldError message={error} id={errorId} inset />
 {/snippet}
 
 {#if item}
-	<li role="listitem" class={className}>{@render face()}</li>
+	<li role="listitem" class={['list-none', className]}>{@render face()}</li>
 {:else}
 	{@render face()}
 {/if}
-
-<style>
-	li {
-		list-style: none;
-	}
-
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-3);
-		position: relative;
-		width: 100%;
-		padding: var(--space-row-y) var(--space-row-x);
-		border: 0;
-		background: transparent;
-		color: inherit;
-		font: inherit;
-		font-size: var(--font-size-base);
-		text-align: start;
-		text-decoration: none;
-	}
-
-	.row.stretched:has(.stretch:active) {
-		background: var(--muted);
-	}
-
-	/* Interactive rows: long-press neither selects text nor opens the link callout. */
-	.tap {
-		cursor: pointer;
-		-webkit-user-select: none;
-		user-select: none;
-		-webkit-touch-callout: none;
-	}
-
-	.tap:active {
-		background: var(--muted);
-	}
-
-	.row:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
-
-	.row:focus-visible {
-		outline: 2px solid var(--ring);
-		outline-offset: -2px;
-	}
-
-	.lead {
-		display: inline-flex;
-		flex: none;
-	}
-
-	.lead.dimmed {
-		opacity: var(--opacity-dimmed);
-	}
-
-	.content {
-		display: flex;
-		flex: 1 1 0;
-		flex-direction: column;
-		min-width: 0;
-		gap: var(--space-1);
-	}
-
-	.line {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		min-width: 0;
-	}
-
-	.title {
-		display: block;
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		color: var(--text);
-		font-size: inherit;
-		font-weight: 400;
-	}
-
-	.trailing {
-		flex: none;
-		max-width: 75%;
-		text-align: end;
-		font-weight: 500;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.trailing.readonly {
-		color: var(--text-muted);
-		font-weight: 400;
-	}
-
-	.trailing.dimmed :global(.amount) {
-		color: var(--text-muted);
-	}
-
-	.dimmed {
-		color: var(--text-muted);
-	}
-
-	.title.danger {
-		color: var(--negative);
-	}
-
-	.lead.danger :global(.glyph[data-tone]) {
-		--tone: var(--negative);
-	}
-
-	.second {
-		display: flex;
-		min-width: 0;
-		font-size: var(--font-size-sm);
-		color: var(--text-muted);
-	}
-
-	.second.gap {
-		align-items: center;
-		gap: var(--space-2);
-	}
-
-	.meta {
-		flex: 0 1 auto;
-		min-width: 0;
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-	}
-
-	.action {
-		position: relative;
-		z-index: 1;
-		display: flex;
-		flex: none;
-		flex-direction: column;
-		align-items: flex-end;
-		gap: var(--space-1);
-	}
-
-	.chevron {
-		display: flex;
-		flex: none;
-		color: var(--text-muted);
-	}
-
-	.footer {
-		flex: 1 0 100%;
-		min-width: 0;
-	}
-
-	/* The title link covers the whole row; the row's own controls sit above it. */
-	.stretch {
-		color: inherit;
-		text-decoration: none;
-	}
-
-	.stretch::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-	}
-
-	.stretch:focus-visible {
-		outline: none;
-	}
-
-	.stretch:focus-visible::after {
-		outline: 2px solid var(--ring);
-		outline-offset: -2px;
-	}
-</style>

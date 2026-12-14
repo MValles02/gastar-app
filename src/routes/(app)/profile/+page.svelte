@@ -196,12 +196,12 @@
 		display: grid;
 		flex: none;
 		place-items: center;
-		width: var(--size-hero);
-		height: var(--size-hero);
+		width: var(--spacing-hero);
+		height: var(--spacing-hero);
 		border-radius: var(--radius-pill);
-		background: var(--primary);
-		color: var(--on-primary);
-		font-size: var(--font-size-xl);
+		background: var(--color-primary);
+		color: var(--color-primary-foreground);
+		font-size: var(--text-page);
 		font-weight: 600;
 	}
 
@@ -213,15 +213,15 @@
 	}
 
 	.name {
-		font-size: var(--font-size-xl);
+		font-size: var(--text-page);
 		font-weight: 600;
 		line-height: 1.2;
 		overflow-wrap: anywhere;
 	}
 
 	.email {
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
+		color: var(--color-muted-foreground);
+		font-size: var(--text-sm);
 		overflow-wrap: anywhere;
 	}
 
@@ -231,7 +231,7 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 		font-weight: 400;
 	}
 

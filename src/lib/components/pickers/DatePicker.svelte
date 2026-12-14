@@ -153,7 +153,7 @@
 	}
 
 	label {
-		font-size: var(--font-size-base);
-		color: var(--text);
+		font-size: var(--text-base);
+		color: var(--color-foreground);
 	}
 </style>

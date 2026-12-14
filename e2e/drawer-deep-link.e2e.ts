@@ -7,8 +7,10 @@ test('a direct load of a movement URL opens it over /movements and closes back t
 }) => {
 	await gotoHydrated(page, '/movements');
 	const row = page.locator('main li', { has: page.locator('a[href*="movements/"]') }).first();
-	const href = await pathOf(row.locator('a[href*="movements/"]').first());
-	const description = (await row.locator('.title').first().innerText()).trim();
+	const link = row.locator('a[href*="movements/"]').first();
+	const href = await pathOf(link);
+	// The row's first line is its title.
+	const description = (await link.innerText()).split('\n')[0].trim();
 
 	await gotoHydrated(page, href);
 	const dialog = page.getByRole('dialog');

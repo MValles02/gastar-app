@@ -55,10 +55,10 @@
 	}
 
 	.percent[data-tone='over'] {
-		color: var(--negative);
+		color: var(--color-destructive);
 	}
 
 	.percent[data-tone='warn'] {
-		color: var(--warning);
+		color: var(--color-warning);
 	}
 </style>

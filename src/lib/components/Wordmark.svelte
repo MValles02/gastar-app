@@ -18,16 +18,16 @@
 	}
 
 	svg {
-		width: var(--size-control);
-		height: var(--size-control);
+		width: var(--spacing-control);
+		height: var(--spacing-control);
 	}
 
 	.tile {
-		fill: var(--primary);
+		fill: var(--color-primary);
 	}
 
 	.bars {
-		stroke: var(--on-primary);
+		stroke: var(--color-primary-foreground);
 		stroke-width: 2.25;
 		stroke-linecap: round;
 		fill: none;
@@ -35,9 +35,9 @@
 
 	.text {
 		font-family: var(--font-body);
-		font-size: var(--font-size-xl);
+		font-size: var(--text-page);
 		font-weight: 700;
 		line-height: 1;
-		color: var(--text);
+		color: var(--color-foreground);
 	}
 </style>

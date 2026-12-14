@@ -17,7 +17,7 @@
 		{sideOffset}
 		data-slot="select-content"
 		class={cn(
-			'bg-popover text-popover-foreground border-border pointer-events-auto z-[100] max-h-72 min-w-[var(--bits-select-anchor-width)] overflow-y-auto rounded-lg border p-1 shadow-md',
+			'bg-popover text-foreground border-border pointer-events-auto z-[100] max-h-72 min-w-[var(--bits-select-anchor-width)] overflow-y-auto rounded-lg border p-1 shadow-md',
 			className
 		)}
 		{...restProps}

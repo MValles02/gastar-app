@@ -13,7 +13,7 @@
 	bind:ref
 	data-slot="alert-dialog-description"
 	class={cn(
-		'text-muted-foreground *:[a]:hover:text-foreground text-[15px] leading-normal text-pretty *:[a]:text-(--link)',
+		'text-muted-foreground *:[a]:hover:text-foreground text-[15px] leading-normal text-pretty *:[a]:text-link',
 		className
 	)}
 	{...restProps}

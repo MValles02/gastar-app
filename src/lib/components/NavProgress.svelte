@@ -41,7 +41,7 @@
 		width: 40%;
 		height: 100%;
 		border-radius: var(--radius-pill);
-		background: var(--primary);
+		background: var(--color-primary);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

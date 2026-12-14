@@ -113,13 +113,13 @@
 
 	.name {
 		margin: 0;
-		font-size: var(--font-size-xl);
+		font-size: var(--text-page);
 		font-weight: 600;
 	}
 
 	.muted {
 		margin: 0;
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 
 	.upload {
@@ -136,16 +136,16 @@
 		align-items: center;
 		justify-content: center;
 		gap: var(--space-3);
-		min-height: var(--size-hero);
+		min-height: var(--spacing-hero);
 		padding: var(--space-3) var(--space-4);
-		border: 1px dashed var(--border-strong);
+		border: 1px dashed var(--color-input);
 		border-radius: var(--radius-card);
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 		cursor: pointer;
 	}
 
 	.file.chosen {
-		color: var(--text);
+		color: var(--color-foreground);
 	}
 
 	.file-name {
@@ -163,7 +163,7 @@
 	}
 
 	.file:focus-within {
-		outline: 2px solid var(--primary);
+		outline: 2px solid var(--color-primary);
 		outline-offset: 2px;
 	}
 </style>

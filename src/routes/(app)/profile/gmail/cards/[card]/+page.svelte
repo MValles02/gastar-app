@@ -35,7 +35,7 @@
 			<FieldError message={errors.type} />
 		{:else}
 			<div class="field">
-				<span id="type-label" class="visually-hidden">{es.profile.gmail.card.type}</span>
+				<span id="type-label" class="sr-only">{es.profile.gmail.card.type}</span>
 				<Segmented
 					name="type"
 					options={[

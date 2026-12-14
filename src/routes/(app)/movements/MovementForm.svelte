@@ -216,7 +216,7 @@
 >
 	<div class="fields">
 		<div class="field">
-			<span id="type-label" class="visually-hidden">{es.ui.type}</span>
+			<span id="type-label" class="sr-only">{es.ui.type}</span>
 			<Segmented name="type" options={typeOptions} bind:value={type} labelledby="type-label" />
 			<FieldError message={shown.type} />
 		</div>

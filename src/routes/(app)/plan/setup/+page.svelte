@@ -62,7 +62,7 @@
 				class:current={i + 1 === data.step}
 				aria-current={i + 1 === data.step ? 'step' : undefined}
 			>
-				<span class="visually-hidden">{i + 1}. {label}</span>
+				<span class="sr-only">{i + 1}. {label}</span>
 			</li>
 		{/each}
 	</ol>
@@ -262,8 +262,8 @@
 		gap: var(--space-3);
 		margin: auto calc(var(--gutter) * -1) 0;
 		padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom));
-		background: var(--bg);
-		box-shadow: 0 -1px 0 var(--border);
+		background: var(--color-background);
+		box-shadow: 0 -1px 0 var(--color-border);
 	}
 
 	.bar :global(.action) {
@@ -277,7 +277,7 @@
 
 	.question {
 		font-family: var(--font-display);
-		font-size: var(--font-size-xl);
+		font-size: var(--text-page);
 		font-weight: 500;
 		letter-spacing: -0.015em;
 		line-height: 1.2;
@@ -297,12 +297,12 @@
 	.steps li {
 		height: 4px;
 		border-radius: 2px;
-		background: var(--muted);
+		background: var(--color-muted);
 	}
 
 	.steps .done,
 	.steps .current {
-		background: var(--primary);
+		background: var(--color-primary);
 	}
 
 	/* A warning, not an error: muted box, alert icon in the text colour. */
@@ -312,17 +312,17 @@
 		gap: var(--space-2);
 		padding: var(--space-3) var(--space-4);
 		border-radius: var(--radius);
-		background: var(--muted);
-		font-size: var(--font-size-sm);
+		background: var(--color-muted);
+		font-size: var(--text-sm);
 		font-weight: 500;
 	}
 
 	.muted {
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 
 	.small {
-		font-size: var(--font-size-sm);
+		font-size: var(--text-sm);
 	}
 
 	.suggest {
@@ -331,7 +331,7 @@
 
 	.empty {
 		padding: var(--space-3) var(--space-4);
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 
 	.total {
@@ -345,11 +345,11 @@
 	.figures {
 		margin: 0;
 		padding: 0 1.25rem;
-		background: var(--surface);
-		border: 1px solid var(--card-edge);
+		background: var(--color-card);
+		border: 1px solid var(--color-card-edge);
 		border-radius: var(--radius-card);
-		box-shadow: var(--shadow-1);
-		font-size: var(--font-size-sm);
+		box-shadow: var(--shadow-card);
+		font-size: var(--text-sm);
 	}
 
 	.kv {
@@ -362,7 +362,7 @@
 
 	.figures dt {
 		font-weight: 500;
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 
 	.figures dd {
@@ -373,7 +373,7 @@
 
 	.figures .sum dt,
 	.figures .sum dd {
-		color: var(--text);
+		color: var(--color-foreground);
 		font-weight: 600;
 	}
 </style>

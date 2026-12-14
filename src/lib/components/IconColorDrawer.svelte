@@ -87,7 +87,7 @@
 						aria-label={option.label}
 						class="absolute inset-0 size-full rounded-full border-0 opacity-0"
 					/>
-					<span class="dot" data-tone={option.key}></span>
+					<span class="dot tone-{option.key}"></span>
 				</Label>
 			{/each}
 		</RadioGroup.Root>
@@ -127,19 +127,19 @@
 		display: block;
 		aspect-ratio: 1;
 		width: 100%;
-		max-width: var(--size-lead);
+		max-width: var(--spacing-lead);
 		border-radius: var(--radius-pill);
 		background: var(--tone);
 	}
 
 	:global([data-state='checked']) ~ .dot {
 		box-shadow:
-			0 0 0 2px var(--surface),
+			0 0 0 2px var(--color-card),
 			0 0 0 4px var(--tone);
 	}
 
 	:global(:focus-visible) ~ .dot {
-		outline: 2px solid var(--ring);
+		outline: 2px solid var(--color-ring);
 		outline-offset: 6px;
 	}
 </style>

@@ -104,7 +104,7 @@
 
 	.name {
 		margin: 0;
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 
 	.month-nav {

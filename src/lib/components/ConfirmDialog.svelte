@@ -107,7 +107,7 @@
 
 	.body {
 		margin-top: var(--space-3);
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 
 	.fallback form {

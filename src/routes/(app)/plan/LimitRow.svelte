@@ -33,7 +33,7 @@
 
 {#snippet trailing()}
 	<span class="inline">
-		<span class="pct" data-tone={tone}>{pct}%</span><Amount
+		<span class="pct tone-{tone}">{pct}%</span><Amount
 			cents={l.spent}
 			currency={l.currency}
 			tone="expense"
@@ -69,7 +69,7 @@
 	}
 
 	.pct {
-		font-size: var(--font-size-sm);
+		font-size: var(--text-sm);
 		font-weight: 500;
 		color: var(--tone);
 	}

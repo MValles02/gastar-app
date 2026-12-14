@@ -108,7 +108,7 @@
 
 <style>
 	.placeholder {
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 		font-weight: 400;
 	}
 

@@ -13,7 +13,7 @@
 	} as const;
 </script>
 
-<span class="source-status" data-tone={TONE[state]}>
+<span class="source-status tone-{TONE[state]}">
 	<span class="state-dot" aria-hidden="true"></span>{es.profile.links.status[state]}
 </span>
 
@@ -22,7 +22,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-2);
-		font-size: var(--font-size-sm);
+		font-size: var(--text-sm);
 		color: var(--tone);
 	}
 

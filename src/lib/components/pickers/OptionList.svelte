@@ -154,14 +154,14 @@
 	}
 
 	.meta {
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
+		color: var(--color-muted-foreground);
+		font-size: var(--text-sm);
 		font-weight: 400;
 	}
 
 	.check {
 		display: flex;
-		color: var(--primary);
+		color: var(--color-primary);
 		visibility: hidden;
 	}
 
@@ -172,7 +172,7 @@
 	/* The dashed plus glyph: an empty slot, not an option. */
 	.options :global(.create .glyph) {
 		background: transparent;
-		outline: 1px dashed var(--border-strong);
+		outline: 1px dashed var(--color-input);
 		outline-offset: -1px;
 	}
 </style>

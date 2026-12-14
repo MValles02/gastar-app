@@ -208,7 +208,7 @@
 	}
 
 	.note {
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 
 	.hero {

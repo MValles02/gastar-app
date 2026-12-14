@@ -104,11 +104,11 @@
 		align-self: flex-start;
 		display: inline-flex;
 		align-items: center;
-		min-height: var(--tap-target);
+		min-height: var(--spacing-control);
 		margin-block: calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
-		font-size: var(--font-size-sm);
+		font-size: var(--text-sm);
 		font-weight: 500;
-		color: var(--link);
+		color: var(--color-link);
 		text-decoration: none;
 	}
 </style>

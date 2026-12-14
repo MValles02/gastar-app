@@ -26,10 +26,10 @@
 		margin-left: -1rem;
 		display: grid;
 		place-items: center;
-		border: 1px solid var(--border);
+		border: 1px solid var(--color-border);
 		border-radius: var(--radius-pill);
-		background: var(--surface);
-		color: var(--text-muted);
+		background: var(--color-card);
+		color: var(--color-muted-foreground);
 		opacity: 0;
 		pointer-events: none;
 		transition: color var(--dur-fast) var(--ease-out);
@@ -51,7 +51,7 @@
 
 	.pull-indicator:global([data-state='armed']),
 	.pull-indicator:global([data-state='refreshing']) {
-		color: var(--primary);
+		color: var(--color-primary);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

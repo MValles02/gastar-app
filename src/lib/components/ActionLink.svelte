@@ -12,9 +12,9 @@
 	.action {
 		display: inline-flex;
 		align-items: center;
-		min-height: var(--tap-target);
-		color: var(--link);
-		font-size: var(--font-size-sm);
+		min-height: var(--spacing-control);
+		color: var(--color-link);
+		font-size: var(--text-sm);
 		font-weight: 500;
 		text-decoration: none;
 	}

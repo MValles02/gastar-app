@@ -185,25 +185,25 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		min-height: var(--size-empty-fill);
+		min-height: var(--spacing-empty-fill);
 	}
 
 	/* Inicio's Disponible is bigger than other heroes; Amount still shrinks to fit. */
 	.hero {
-		--font-size-hero: 3.5rem;
+		--text-hero: 3.5rem;
 	}
 
 	.dashboard :global(.amount[data-size='tile']) {
-		font-size: var(--font-size-value);
+		font-size: var(--text-value);
 	}
 
 	.muted {
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 
 	.value {
 		font-family: var(--font-display);
-		font-size: var(--font-size-value);
+		font-size: var(--text-value);
 		font-weight: 500;
 		white-space: nowrap;
 	}
@@ -219,19 +219,19 @@
 		align-items: center;
 		align-self: flex-start;
 		gap: var(--space-2);
-		min-height: var(--tap-target);
+		min-height: var(--spacing-control);
 		padding-inline: var(--space-4);
-		border: 1px solid var(--border);
+		border: 1px solid var(--color-border);
 		border-radius: var(--radius-pill);
-		background: var(--surface);
-		color: var(--text);
-		font-size: var(--font-size-sm);
+		background: var(--color-card);
+		color: var(--color-foreground);
+		font-size: var(--text-sm);
 		font-weight: 500;
 		text-decoration: none;
 	}
 
 	.pending:focus-visible {
-		outline: 2px solid var(--ring);
+		outline: 2px solid var(--color-ring);
 		outline-offset: 2px;
 	}
 
@@ -239,6 +239,6 @@
 		width: var(--space-2);
 		height: var(--space-2);
 		border-radius: 50%;
-		background: var(--link);
+		background: var(--color-link);
 	}
 </style>

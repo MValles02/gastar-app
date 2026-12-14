@@ -61,7 +61,7 @@
 		min-height: 100vh;
 		min-height: 100dvh;
 		width: 100%;
-		max-width: var(--auth-width);
+		max-width: var(--container-auth);
 		margin-inline: auto;
 		display: flex;
 		flex-direction: column;
@@ -106,7 +106,7 @@
 
 	h1 {
 		margin: 0;
-		font-size: var(--font-size-title);
+		font-size: var(--text-title);
 		font-weight: 700;
 		line-height: 1.15;
 		text-wrap: balance;
@@ -114,14 +114,14 @@
 
 	p {
 		margin: 0;
-		font-size: var(--font-size-base);
+		font-size: var(--text-base);
 		line-height: 1.5;
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 		overflow-wrap: anywhere;
 	}
 
 	p :global(b) {
 		font-weight: 600;
-		color: var(--text);
+		color: var(--color-foreground);
 	}
 </style>

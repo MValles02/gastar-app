@@ -20,54 +20,22 @@
 	} = $props();
 </script>
 
-<label class="search" class:on-primary={onPrimary}>
+<label
+	class={[
+		'flex h-control min-w-0 flex-1 flex-row items-center gap-2 rounded-full border bg-card px-3 font-size-base text-muted-foreground focus-within:border-ring focus-within:ring-3',
+		onPrimary
+			? 'border-transparent focus-within:ring-primary-foreground'
+			: 'border-border focus-within:ring-ring/50'
+	]}
+>
 	<Icon name="search" size="sm" />
-	<input type="search" {name} {value} {placeholder} aria-label={label} {oninput} />
+	<input
+		type="search"
+		class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-input text-foreground outline-none placeholder:text-muted-foreground"
+		{name}
+		{value}
+		{placeholder}
+		aria-label={label}
+		{oninput}
+	/>
 </label>
-
-<style>
-	.search {
-		display: flex;
-		flex: 1;
-		flex-direction: row;
-		align-items: center;
-		gap: var(--space-2);
-		min-width: 0;
-		height: var(--size-control);
-		padding-inline: var(--space-3);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
-		background: var(--surface);
-		color: var(--text-muted);
-		font-size: var(--font-size-base);
-	}
-
-	.search:focus-within {
-		border-color: var(--ring);
-		box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-	}
-
-	.on-primary {
-		border-color: transparent;
-	}
-
-	.on-primary:focus-within {
-		box-shadow: 0 0 0 3px var(--on-primary);
-	}
-
-	input {
-		flex: 1;
-		min-width: 0;
-		height: 100%;
-		padding: 0;
-		border: 0;
-		outline: 0;
-		background: transparent;
-		color: var(--text);
-		font-size: var(--font-size-input);
-	}
-
-	input::placeholder {
-		color: var(--text-muted);
-	}
-</style>

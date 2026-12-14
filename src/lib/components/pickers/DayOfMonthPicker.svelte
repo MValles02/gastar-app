@@ -79,7 +79,7 @@
 		gap: var(--space-3);
 		min-height: 3.5rem;
 		padding: 0 var(--space-4);
-		font-size: var(--font-size-base);
+		font-size: var(--text-base);
 	}
 
 	.row input {

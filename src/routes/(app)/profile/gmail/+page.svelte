@@ -39,6 +39,6 @@
 
 <style>
 	.kind {
-		color: var(--text-muted);
+		color: var(--color-muted-foreground);
 	}
 </style>
