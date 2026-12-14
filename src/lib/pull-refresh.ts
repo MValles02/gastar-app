@@ -54,7 +54,7 @@ export function pullRefresh(node: HTMLElement) {
 		if (state === 'pulling') {
 			indicator.dataset.state = y >= THRESHOLD_PX ? 'armed' : 'pulling';
 			indicator.style.opacity = String(p);
-			indicator.style.setProperty('--pull', String(p));
+			indicator.style.setProperty('--pull-angle', `${p * 180}deg`);
 		}
 	}
 

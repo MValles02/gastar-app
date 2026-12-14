@@ -90,7 +90,7 @@
 </script>
 
 {#if mounted.current}
-	<div class="field">
+	<div class="flex flex-col">
 		<Picker
 			{labelId}
 			{label}
@@ -134,26 +134,9 @@
 		<FieldError message={error} id={errorId} inset />
 	</div>
 {:else}
-	<div class="field native">
-		<label for="{labelId}-native">{label}</label>
+	<div class="flex flex-col gap-1 p-4">
+		<label class="font-size-base text-foreground" for="{labelId}-native">{label}</label>
 		<input id="{labelId}-native" type="date" {name} {min} {max} bind:value />
 		<FieldError message={error} id={errorId} />
 	</div>
 {/if}
-
-<style>
-	.field {
-		display: flex;
-		flex-direction: column;
-	}
-
-	.native {
-		gap: var(--space-1);
-		padding: var(--space-4);
-	}
-
-	label {
-		font-size: var(--text-base);
-		color: var(--color-foreground);
-	}
-</style>

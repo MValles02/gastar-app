@@ -78,12 +78,12 @@
 </script>
 
 {#snippet footer()}
-	<Button variant="outline" onclick={clear}>{es.ui.clear}</Button>
-	<Button class="wide" onclick={apply}>{es.ui.showResults(count, noun)}</Button>
+	<Button variant="outline" class="min-w-0 flex-1" onclick={clear}>{es.ui.clear}</Button>
+	<Button class="min-w-0 flex-2" onclick={apply}>{es.ui.showResults(count, noun)}</Button>
 {/snippet}
 
 <Sheet title={es.ui.filters} bind:open {footer}>
-	<div class="filters">
+	<div class="flex flex-col gap-4">
 		{#if kindOptions}
 			<span id="kind-label" class="sr-only">{es.ui.type}</span>
 			<Segmented name="kind" options={kindOptions} bind:value={kind} labelledby="kind-label" />
@@ -104,11 +104,3 @@
 		</Group>
 	</div>
 </Sheet>
-
-<style>
-	.filters {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-</style>

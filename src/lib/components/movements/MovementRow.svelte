@@ -47,13 +47,24 @@
 
 <!-- The day never truncates: only the category and account give way on a narrow phone. -->
 {#snippet subtitle()}
-	<span class="where">{where}</span>{#if date}<span class="day">&nbsp;· {date}</span>{/if}
+	<span class="flex min-w-0">
+		<span class="min-w-0 truncate">{where}</span>{#if date}<span class="flex-none">
+				&nbsp;· {date}
+			</span>{/if}
+	</span>
 {/snippet}
 
-<!-- "Categoría · Cuenta · día" on the left, the amount alone on the right. -->
+<!-- "Categoría · Cuenta · día" on the left, the amount alone on the right. Just saved: a primary tint
+     behind the row, held while `highlight` flags it, then faded out (an opacity transition, so a new
+     highlight retargets instead of restarting). -->
 <Row
 	{item}
-	class={highlighted ? 'movement highlighted' : 'movement'}
+	class={[
+		'relative isolate before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-primary/14',
+		highlighted
+			? 'before:opacity-100'
+			: 'before:opacity-0 before:transition-opacity before:duration-1200 before:ease-out'
+	]}
 	href={resolve(`movements/${m.id}`)}
 	glyph={m.type === 'transfer'
 		? { icon: 'transfer', tone: 'transfer' }
@@ -67,42 +78,3 @@
 	{trailing}
 	{subtitle}
 />
-
-<style>
-	/* Just saved: a primary tint behind the row, held while `highlight` flags it, then faded out
-	   (an opacity transition, so a new highlight retargets instead of restarting). */
-	:global(.movement) {
-		position: relative;
-		isolation: isolate;
-	}
-
-	:global(.movement)::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		z-index: -1;
-		background: color-mix(in srgb, var(--color-primary) var(--tint-soft), transparent);
-		opacity: 0;
-		pointer-events: none;
-		transition: opacity 1.2s var(--ease-out);
-	}
-
-	:global(.meta:has(> .where)) {
-		display: flex;
-	}
-
-	.where {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.day {
-		flex: none;
-	}
-
-	:global(.highlighted)::before {
-		opacity: 1;
-		transition: none;
-	}
-</style>

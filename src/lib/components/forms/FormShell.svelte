@@ -3,6 +3,7 @@
 	import { toast } from 'svelte-sonner';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
+	import { cn } from '#lib/utils.js';
 	import { followRedirect } from '#lib/nav-stack.svelte.ts';
 	import { es } from '#lib/copy/es.ts';
 	import Button from '#lib/components/base/Button.svelte';
@@ -32,7 +33,7 @@
 		danger = false,
 		scroll = false,
 		bar = true,
-		style,
+		class: className,
 		submitting = $bindable(false),
 		children
 	}: {
@@ -60,8 +61,8 @@
 		scroll?: boolean | 'drawer';
 		/** false: no action bar; the fields bring their own submit. */
 		bar?: boolean;
-		/** Layout overrides: `--form-gap`, `--form-pb`, `--actions-mt`. */
-		style?: string;
+		/** Layout overrides (e.g. a tighter `gap-3`). */
+		class?: string;
 		submitting?: boolean;
 		children: Snippet;
 	} = $props();
@@ -104,22 +105,31 @@
 	{id}
 	method="POST"
 	{action}
-	class="form"
-	class:boxed={scroll !== false}
-	class:drawer
-	class:submitting
-	{style}
+	class={cn(
+		scroll !== false && drawer ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-col gap-4 pt-1',
+		// `submitting`: a hook for the screens that dim their own fields while saving.
+		submitting && 'submitting',
+		className
+	)}
 	novalidate
 	use:enhance={submit}
 >
 	{#if wrap}
-		<div class="scroll">{@render children()}</div>
+		<div
+			class={[
+				'flex min-h-0 flex-col gap-4 overflow-y-auto',
+				drawer && 'px-4 pt-1 pb-4',
+				submitting && 'opacity-55'
+			]}
+		>
+			{@render children()}
+		</div>
 	{:else}
 		{@render children()}
 	{/if}
 
 	{#if bar}
-		<div class="actions">
+		<div class={['flex gap-3', scroll !== false && 'bg-popover px-4 pt-3 pb-safe-bottom-sm']}>
 			<Button
 				type="submit"
 				variant={danger ? 'danger' : 'default'}
@@ -132,47 +142,3 @@
 		</div>
 	{/if}
 </form>
-
-<style>
-	.form {
-		display: flex;
-		flex-direction: column;
-		gap: var(--form-gap, var(--space-4));
-		padding-top: var(--space-1);
-		padding-bottom: var(--form-pb, 0);
-	}
-
-	.form.boxed.drawer {
-		flex: 1;
-		min-height: 0;
-		gap: 0;
-		padding: 0;
-	}
-
-	.scroll {
-		display: flex;
-		flex-direction: column;
-		gap: var(--form-gap, var(--space-4));
-		min-height: 0;
-		overflow-y: auto;
-	}
-
-	.drawer .scroll {
-		padding: var(--space-1) var(--space-4) var(--space-4);
-	}
-
-	.submitting .scroll {
-		opacity: 0.55;
-	}
-
-	.actions {
-		display: flex;
-		gap: var(--space-3);
-		margin-top: var(--actions-mt, 0);
-	}
-
-	.boxed .actions {
-		padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
-		background: var(--color-popover);
-	}
-</style>

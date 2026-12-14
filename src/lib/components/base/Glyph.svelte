@@ -6,9 +6,16 @@
 
 	/** What a glyph shows: a category's look (null: unknown), an account's look, or a plain icon. */
 	export type GlyphSpec =
-		| { category: Look | null; account?: never; icon?: never; tone?: never }
-		| { account: Look; category?: never; icon?: never; tone?: never }
-		| { icon: IconName; tone?: Tone | 'transfer'; category?: never; account?: never };
+		| { category: Look | null; account?: never; icon?: never; tone?: never; dashed?: never }
+		| { account: Look; category?: never; icon?: never; tone?: never; dashed?: never }
+		| {
+				/** `dashed`: an empty slot (a "Nueva …" row), not an item. */
+				icon: IconName;
+				tone?: Tone | 'transfer';
+				dashed?: boolean;
+				category?: never;
+				account?: never;
+		  };
 
 	export type GlyphProps = GlyphSpec & { size?: 'chip' | 'lead' | 'hero' };
 </script>
@@ -19,7 +26,14 @@
 	import { es } from '#lib/copy/es.ts';
 
 	/** The round tinted badge of a category, an account or an action. Decorative: the row's text names it. */
-	let { category, account, icon, tone = 'neutral', size = 'lead' }: GlyphProps = $props();
+	let {
+		category,
+		account,
+		icon,
+		tone = 'neutral',
+		dashed = false,
+		size = 'lead'
+	}: GlyphProps = $props();
 
 	// A category with no look at all is unknown: neutral question mark, never an initial.
 	const look = $derived.by(() => {
@@ -37,10 +51,12 @@
 	};
 </script>
 
-<!-- `glyph`: a hook for callers that restyle it (Row `danger`, OptionList's create row). -->
 <span
 	class={[
-		'glyph inline-flex flex-none items-center justify-center rounded-full bg-(--tone)/20 text-(--tone) [&_svg]:flex-none',
+		'inline-flex flex-none items-center justify-center rounded-full text-(--tone) [&_svg]:flex-none',
+		dashed
+			? 'bg-transparent outline-1 -outline-offset-1 outline-input outline-dashed'
+			: 'bg-(--tone)/20',
 		`tone-${look.tone}`,
 		SIZE[size]
 	]}

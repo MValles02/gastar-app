@@ -75,7 +75,7 @@
 	submitLabel={edit ? es.ui.save : es.accounts.create}
 	canSave={!!name.trim()}
 >
-	<div class="field">
+	<div class="flex flex-col gap-1">
 		<span id="currency-label" class="sr-only">{es.ui.currency}</span>
 		<Segmented
 			name="currency"
@@ -116,11 +116,3 @@
 	<FieldError message={shown.icon} />
 	<FieldError message={shown.color} />
 </FormShell>
-
-<style>
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-	}
-</style>

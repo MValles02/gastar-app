@@ -35,8 +35,10 @@
 	method="POST"
 	{action}
 	novalidate
-	class="form"
-	class:busy
+	class={[
+		'flex flex-col gap-4 transition-opacity duration-(--dur-fast) ease-out',
+		busy && 'opacity-55'
+	]}
 	aria-busy={busy}
 	use:enhance={() => {
 		busy = true;
@@ -54,16 +56,3 @@
 	<Button type="submit" class="w-full" disabled={busy}>{submitLabel}</Button>
 	{@render after?.()}
 </form>
-
-<style>
-	.form {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-		transition: opacity var(--dur-fast) var(--ease-out);
-	}
-
-	.form.busy {
-		opacity: 0.55;
-	}
-</style>
