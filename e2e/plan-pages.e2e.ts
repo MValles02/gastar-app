@@ -52,7 +52,7 @@ test.beforeAll(async () => {
 });
 
 /** A row of the Disponible card by its label. */
-const kv = (page: Page, label: string) => page.locator('.figures .tile', { hasText: label });
+const kv = (page: Page, label: string) => page.locator('.tile', { hasText: label });
 const available = (page: Page) =>
 	page.getByRole('region', { name: /^Disponible$/ }).locator(".amount[data-size='hero']");
 
@@ -83,7 +83,7 @@ test('the wizard saves the income, savings and limits its summary shows', async 
 	await expect(page.getByRole('link', { name: /Gym e2e/ })).toBeVisible();
 
 	await page.getByRole('link', { name: 'Siguiente' }).click();
-	const summary = page.locator('dl.figures');
+	const summary = page.locator('dl');
 	await expect(summary).toContainText('1.000.000');
 	await expect(summary).toContainText('100.000');
 	await expect(summary).toContainText('900.000');

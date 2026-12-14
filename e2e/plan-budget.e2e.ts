@@ -122,7 +122,7 @@ async function figures(page: Page) {
 	await page.goto('/plan');
 	const out: Record<string, number> = {};
 	// Savings, pending fixed payments and spent show a minus; the equation uses their magnitudes.
-	for (const tile of await page.locator('.figures .tile').all()) {
+	for (const tile of await page.locator('.tile').all()) {
 		const label = ((await tile.locator('p').first().textContent()) ?? '').trim();
 		const amount = tile.locator('.amount');
 		if (await amount.count()) out[label] = Number((await amount.innerText()).replace(/\D/g, ''));
