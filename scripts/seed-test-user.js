@@ -3,6 +3,11 @@
 // The user must already exist (create it with scripts/create-user.js, which sets its password) and its
 // email must end in @gastar.local, so this never touches a real account. Each run replaces that user's
 // financial data in one transaction; login, sessions and connections are left alone.
+// Data: ~580 movements over 7 accounts (ARS and USD, an archived one emptied by a transfer, one unused), 18 categories
+// (one archived, two with no kind, a long name), ~3 % monthly inflation, quarterly rent increases ("Antes"), aguinaldo
+// in June and December, a running and a finished installment rule, a paused rule, a bill skipped one month, ARS<->USD
+// transfers at a rising rate, a dollar sale, USD travel spending, reimbursements, one-peso and 60-character edge
+// cases, and an ARS plan with 15 % savings and a USD limit.
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';
 import { APP_TZ, LOCAL_EMAIL_DOMAIN } from '../src/lib/shared/runtime.js';
