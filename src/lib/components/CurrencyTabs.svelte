@@ -20,7 +20,6 @@
 <form
 	method="POST"
 	action="/currency"
-	class="currency-tabs"
 	bind:this={form}
 	use:enhance={() => {
 		error = '';
