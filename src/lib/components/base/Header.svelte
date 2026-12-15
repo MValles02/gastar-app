@@ -2,7 +2,6 @@
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import CircleButton from '#lib/components/base/CircleButton.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import { backOrUp } from '#lib/nav-stack.svelte.ts';
@@ -70,15 +69,11 @@
 			alert={alertCount > 0 ? page.data.alertTone : null}
 		/>
 		<a
-			class="inline-flex size-control flex-none rounded-full no-underline"
+			class="inline-flex size-control flex-none items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground no-underline"
 			href={resolve('profile')}
 			aria-label={es.ui.profile}
 		>
-			<Avatar.Root class="size-full">
-				<Avatar.Fallback class="bg-primary text-primary-foreground font-semibold">
-					{header.initials}
-				</Avatar.Fallback>
-			</Avatar.Root>
+			{header.initials}
 		</a>
 	{/if}
 </header>
