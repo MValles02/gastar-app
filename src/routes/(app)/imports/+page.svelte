@@ -47,19 +47,16 @@
 		}
 	});
 
+	// A run seen on this page ends in "Listo"; on a fresh load the last sync time stands alone.
+	let watched = $state(false);
 	// Poll while the lease is held (also a scheduled run found on load): the progress and the list
 	// fill in on their own, payments first and the report items when the report lands (1-3 min).
 	// refreshAll keeps the review drawer's shallow-route state (invalidateAll would reset it and close it).
 	$effect(() => {
 		if (!data.running) return;
+		watched = true;
 		const id = setInterval(() => refreshAll(), 2000);
 		return () => clearInterval(id);
-	});
-
-	// A run seen on this page ends in "Listo"; on a fresh load the last sync time stands alone.
-	let watched = $state(false);
-	$effect(() => {
-		if (data.running) watched = true;
 	});
 
 	// After a statement upload: "3 movimientos nuevos, 2 aprobados automáticamente."

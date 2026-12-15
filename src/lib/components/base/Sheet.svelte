@@ -17,6 +17,7 @@
 	let {
 		title,
 		open = $bindable(false),
+		onopen,
 		onclose,
 		onclosed,
 		nested = insideSheet,
@@ -28,6 +29,8 @@
 	}: {
 		title: string;
 		open?: boolean;
+		/** Runs each time it opens, however it was opened (e.g. to re-seed staged values). */
+		onopen?: () => void;
 		onclose?: () => void;
 		/** Runs once the close animation has ended (focus is back on the trigger by then). */
 		onclosed?: () => void;
@@ -46,11 +49,12 @@
 
 	let drawerEl = $state<HTMLElement | null>(null);
 	let wasOpen = false;
-	// `onclosed` fires once per open -> closed change, whoever closed it (vaul's own onAnimationEnd only
-	// runs for closes it handles itself, not when the parent sets `open`). Reopening cancels it.
+	// `onopen` and `onclosed` fire once per change, whoever made it (vaul's callbacks and onAnimationEnd only
+	// run for changes it handles itself, not when the parent sets `open`). Reopening cancels `onclosed`.
 	$effect(() => {
 		if (open) {
 			wasOpen = true;
+			untrack(() => onopen?.());
 			return;
 		}
 		if (!wasOpen) return;

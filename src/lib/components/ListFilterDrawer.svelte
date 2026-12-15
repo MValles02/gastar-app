@@ -1,12 +1,10 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
 	import { listRowShown } from '#lib/list-filter.ts';
 	import { replaceGoto } from '#lib/nav-stack.svelte.ts';
 	import { es } from '#lib/copy/es.ts';
-	import Sheet from '#lib/components/base/Sheet.svelte';
-	import Button from '#lib/components/base/Button.svelte';
+	import FilterSheet from '#lib/components/FilterSheet.svelte';
 	import Segmented from '#lib/components/base/Segmented.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
@@ -15,8 +13,8 @@
 	type Option = { value: string; label: string };
 
 	/**
-	 * The accounts/categories FilterDrawer configuration: re-seeded from the applied `filters` every
-	 * time it opens, counted client-side from `facets`. `currencyCounts`:
+	 * The accounts/categories filters: re-seeded from the applied `filters` every time the sheet
+	 * opens, counted client-side from `facets`. `currencyCounts`:
 	 * the currency picks which rows are listed (accounts), not only which amounts show (categories).
 	 */
 	let {
@@ -45,13 +43,12 @@
 
 	let archived = $state(false);
 	let kind = $state('');
-	let currency = $state(untrack(() => currencyDefault));
-	$effect(() => {
-		if (!open) return;
+	let currency = $state('');
+	const seed = () => {
 		archived = filters.archived;
 		kind = filters.kind ?? '';
 		currency = filters.currency;
-	});
+	};
 	const count = $derived(
 		facets.filter((r) =>
 			listRowShown(r, { archived, kind, currency: currencyCounts ? currency : undefined })
@@ -70,37 +67,32 @@
 		if (archived) sp.set('archived', '1');
 		return resolve(`${path}?${sp}` as '');
 	});
-
-	const apply = () => {
-		open = false;
-		void replaceGoto(href, { reset: false });
-	};
 </script>
 
-{#snippet footer()}
-	<Button variant="outline" class="min-w-0 flex-1" onclick={clear}>{es.ui.clear}</Button>
-	<Button class="min-w-0 flex-2" onclick={apply}>{es.ui.showResults(count, noun)}</Button>
-{/snippet}
-
-<Sheet title={es.ui.filters} bind:open {footer}>
-	<div class="flex flex-col gap-4">
-		{#if kindOptions}
-			<span id="kind-label" class="sr-only">{es.ui.type}</span>
-			<Segmented name="kind" options={kindOptions} bind:value={kind} labelledby="kind-label" />
-		{/if}
-		<span id="currency-label" class="sr-only">{es.ui.currency}</span>
-		<Segmented
-			name="currency"
-			options={currencyOptions}
-			bind:value={currency}
-			labelledby="currency-label"
-		/>
-		<Group>
-			<Row title={es.ui.showArchived} labelFor="archived">
-				{#snippet trailing()}
-					<Toggle id="archived" name="archived" value="1" bind:checked={archived} />
-				{/snippet}
-			</Row>
-		</Group>
-	</div>
-</Sheet>
+<FilterSheet
+	bind:open
+	{count}
+	{noun}
+	onopen={seed}
+	onclear={clear}
+	onapply={() => void replaceGoto(href, { reset: false })}
+>
+	{#if kindOptions}
+		<span id="kind-label" class="sr-only">{es.ui.type}</span>
+		<Segmented name="kind" options={kindOptions} bind:value={kind} labelledby="kind-label" />
+	{/if}
+	<span id="currency-label" class="sr-only">{es.ui.currency}</span>
+	<Segmented
+		name="currency"
+		options={currencyOptions}
+		bind:value={currency}
+		labelledby="currency-label"
+	/>
+	<Group>
+		<Row title={es.ui.showArchived} labelFor="archived">
+			{#snippet trailing()}
+				<Toggle id="archived" name="archived" value="1" bind:checked={archived} />
+			{/snippet}
+		</Row>
+	</Group>
+</FilterSheet>
