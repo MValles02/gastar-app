@@ -44,7 +44,7 @@ export const appDayStart = (at) => toZoned(toCalendarDate(fromDate(at, APP_TZ)),
 /**
  * Deletes the user's app data (accounts, categories, movements, plans, rules, imports); login, sessions,
  * connections and sync state stay (the last cascades with its account). Runs in the caller's transaction.
- * @param {import('postgres').TransactionSql} tx
+ * @param {import('postgres').Sql} tx
  * @param {string} userId
  */
 export const deleteAppData = (tx, userId) =>

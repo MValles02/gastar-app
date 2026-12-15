@@ -13,6 +13,8 @@ export default defineConfig({
 	// writers use the seeded `otro` user, so a spec that asserts exact figures uses data no other
 	// file writes, or its own `newUser`.
 	fullyParallel: false,
+	// A forgotten test.only would silently shrink the CI run.
+	forbidOnly: !!process.env.CI,
 	// One per-test budget for the whole suite (Playwright's 30s default is too short for the multi-page
 	// plan flows and MP syncs on CI runners); specs don't override it. Hooks get the same budget.
 	timeout: 90_000,
@@ -23,6 +25,8 @@ export default defineConfig({
 	reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
 	use: {
 		baseURL: BASE_URL,
+		// Lands in the html report CI uploads on failure.
+		trace: 'retain-on-failure',
 		launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}
 	},
 	projects: [
@@ -77,7 +81,7 @@ export default defineConfig({
 				MP_API_BASE_URL: FAKE_MP.url,
 				MP_REPORT_POLL_MS: '100',
 				MP_REPORT_TIMEOUT_MS: '5000',
-				// Scheduler off so e2e stays deterministic (syncs only via "Sincronizar ahora").
+				// Schedulers off (MP and Gmail) so e2e stays deterministic: syncs run only from the UI.
 				MP_SYNC_INTERVAL_HOURS: '0',
 				GOOGLE_CLIENT_ID: FAKE_GOOGLE.clientId,
 				GOOGLE_CLIENT_SECRET: FAKE_GOOGLE.clientSecret,
@@ -87,7 +91,6 @@ export default defineConfig({
 				GMAIL_TOKEN_KEY: FAKE_GMAIL.tokenKey,
 				GMAIL_AUTH_BASE_URL: FAKE_GMAIL.url,
 				GMAIL_API_BASE_URL: FAKE_GMAIL.url,
-				// Scheduler off so e2e stays deterministic (syncs only via "Sincronizar").
 				GMAIL_SYNC_INTERVAL_MINUTES: '0'
 			}
 		}
