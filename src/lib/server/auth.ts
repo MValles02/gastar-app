@@ -97,10 +97,11 @@ export const auth = betterAuth({
 	// No DEV_BASE_URL fallback on purpose: unset (dev), Better Auth infers the base URL from the request.
 	baseURL: env.BETTER_AUTH_URL,
 	advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
-	// ponytail: in-memory, single instance; move to DB/Redis if the app is scaled out
+	// In Postgres (rate_limit table): counters survive deploys and are shared while start-first
+	// deploys run the old and new container side by side.
 	rateLimit: {
 		enabled: true,
-		storage: 'memory',
+		storage: 'database',
 		window: MINUTE,
 		max: 100,
 		customRules: BETTER_AUTH_RULES
