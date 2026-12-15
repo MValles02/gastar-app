@@ -11,7 +11,6 @@ import { descriptionField, kindMismatchMessage } from '../movements/form';
 import { recurringSuggestions } from '../plan/month-plan';
 
 const FIELDS = ['type', 'description', 'amount', 'accountId', 'categoryId', 'dayOfMonth'] as const;
-export const EDITABLE = ['description', 'amount', 'accountId', 'categoryId', 'dayOfMonth'] as const;
 
 export const toFormValues = (r: {
 	type: MovementType;
@@ -65,8 +64,9 @@ export async function newRuleInitial(
 			};
 }
 
+/** The form `?/update` validates: every field but the type, which never changes. */
 export const editedForm = (row: Parameters<typeof toFormValues>[0], posted: FormData) =>
-	editFormData(toFormValues(row), posted, EDITABLE);
+	editFormData(toFormValues(row), posted, FIELDS.slice(1));
 
 type RecurringFormValues = Record<
 	'type' | 'description' | 'amount' | 'accountId' | 'categoryId' | 'dayOfMonth',
@@ -120,7 +120,7 @@ function parseRecurringForm(fd: FormData): RecurringFormResult {
 
 /**
  * Parses the rule form and checks its account and category. On an edit, `fd` is
- * `editFormData(toFormValues(rule), posted, EDITABLE)` and `current` the rule's own refs.
+ * `editedForm(rule, posted)` and `current` the rule's own refs.
  */
 export async function readRecurringForm(
 	userId: string,

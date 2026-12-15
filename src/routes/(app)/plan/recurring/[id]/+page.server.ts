@@ -25,9 +25,9 @@ export const actions: Actions = {
 	},
 	...archiveActions(setRecurringArchived, ruleGuards),
 	delete: async ({ locals, params }) => {
-		const userId = requireUser(locals).id;
-		await findRule(userId, params.id);
-		await deleteRecurring(userId, params.id);
+		ruleGuards.requireId(params.id);
+		const rows = await deleteRecurring(requireUser(locals).id, params.id);
+		if (rows.length === 0) ruleGuards.notFound();
 		redirect(303, '/plan');
 	}
 };

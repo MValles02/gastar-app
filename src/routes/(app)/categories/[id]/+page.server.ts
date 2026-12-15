@@ -21,12 +21,11 @@ import { notFoundHelpers, requireUser } from '#lib/server/guards.ts';
 import { CATEGORY_KINDS } from '#lib/movement.ts';
 
 const guards = notFoundHelpers(es.categories.errors.notFound);
-const { notFound, requireId } = guards;
+const { notFound, find } = guards;
 
 /** The category as the drawer shows it. */
 async function categoryOf(userId: string, id: string) {
-	const [category] = await getCategory(userId, id);
-	if (!category) notFound();
+	const category = await find(id, async () => (await getCategory(userId, id))[0]);
 	const fits = await kindLock(userId, id);
 	// A kind is allowed only when every movement fits it; the saved kind stays selectable, every other blocked kind is disabled.
 	const disabledKinds = CATEGORY_KINDS.filter((k) => k !== category.kind && !fits(k));
@@ -36,7 +35,6 @@ async function categoryOf(userId: string, id: string) {
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const userId = requireUser(locals).id;
-	requireId(params.id);
 	const detail = await categoryOf(userId, params.id);
 
 	const now = new Date();
@@ -59,7 +57,6 @@ export const actions: Actions = {
 	/** Saves the category form, with the create form's validation. */
 	update: async ({ locals, params, request }) => {
 		const userId = requireUser(locals).id;
-		requireId(params.id);
 		const { category: current } = await categoryOf(userId, params.id);
 		const parsed = parseCategoryForm(await request.formData());
 		if (!parsed.ok) return formFail(400, { values: parsed.values, errors: parsed.errors });

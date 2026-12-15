@@ -10,14 +10,11 @@ import { type KeptRefs, toFormValues } from './form';
 import { movementPickers } from './pickers';
 import { categoryUsage, getMovement } from './queries';
 
-export const { notFound, requireId } = notFoundHelpers(es.movements.errors.notFound);
+const guards = notFoundHelpers(es.movements.errors.notFound);
+export const { notFound, requireId } = guards;
 
-export async function findMovement(userId: string, id: string) {
-	requireId(id);
-	const [m] = await getMovement(userId, id);
-	if (!m) notFound();
-	return m;
-}
+export const findMovement = (userId: string, id: string) =>
+	guards.find(id, async () => (await getMovement(userId, id))[0]);
 
 export const keptRefs = (m: {
 	accountId: string;

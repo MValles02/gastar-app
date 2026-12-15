@@ -4,20 +4,38 @@ import { es } from '#lib/copy/es.ts';
 import { canAccessOwn, userOwned } from '../../access';
 import { db } from '../../db';
 import { mpConnections, mpSyncState } from '../../db/schema';
-import { callbackUrl, type OAuthLink, pkce } from '../oauth-link';
-import { requestToken as postToken, tokenStore } from '../oauth-tokens';
+import { featureOn, type OAuthLink, pkce } from '../oauth-link';
+import { requestToken, tokenStore } from '../oauth-tokens';
 import { MP_VARS, mpApiBaseUrl } from './env';
 
 const DEFAULT_AUTH_BASE_URL = 'https://auth.mercadopago.com';
 
 const LINK_PATH = '/profile/mercado-pago';
 
-/** The feature is on only when the client id, client secret and token key are all set. */
-export function mpOauthEnabled(): boolean {
-	return MP_VARS.every((name) => !!env[name]);
-}
+export const mpOauthEnabled = featureOn(MP_VARS);
 
-const redirectUri = (origin: string) => callbackUrl(LINK_PATH, origin);
+const store = tokenStore({
+	table: mpConnections,
+	key: () => env.MP_TOKEN_KEY,
+	request: (body) =>
+		requestToken(
+			{
+				url: mpApiBaseUrl() + '/oauth/token',
+				contentType: 'application/json',
+				body: JSON.stringify({
+					...body,
+					client_id: env.MP_CLIENT_ID,
+					client_secret: env.MP_CLIENT_SECRET
+				})
+			},
+			// MP answers 400/401 for a bad grant; the body is not read.
+			(res) => res.status === 400 || res.status === 401,
+			(j) => (j.user_id == null ? null : { mpUserId: String(j.user_id) })
+		),
+	refreshRotates: true,
+	path: LINK_PATH
+});
+export const { getAccessToken, refreshConnection } = store;
 
 /** New PKCE verifier and CSRF state, plus the authorization URL for them. */
 function startAuthorization(origin: string) {
@@ -27,37 +45,13 @@ function startAuthorization(origin: string) {
 		response_type: 'code',
 		platform_id: 'mp',
 		state,
-		redirect_uri: redirectUri(origin),
+		redirect_uri: store.redirectUri(origin),
 		code_challenge: challenge,
 		code_challenge_method: 'S256'
 	});
 	const base = env.MP_AUTH_BASE_URL || DEFAULT_AUTH_BASE_URL;
 	return { state, verifier, url: `${base}/authorization?${params}` };
 }
-
-const requestToken = (body: Record<string, string>) =>
-	postToken(
-		{
-			url: mpApiBaseUrl() + '/oauth/token',
-			contentType: 'application/json',
-			body: JSON.stringify({
-				...body,
-				client_id: env.MP_CLIENT_ID,
-				client_secret: env.MP_CLIENT_SECRET
-			})
-		},
-		// MP answers 400/401 for a bad grant; the body is not read.
-		(res) => res.status === 400 || res.status === 401,
-		(j) => (j.user_id == null ? null : { mpUserId: String(j.user_id) })
-	);
-
-const store = tokenStore({
-	table: mpConnections,
-	key: () => env.MP_TOKEN_KEY,
-	request: requestToken,
-	refreshRotates: true
-});
-export const { getAccessToken, refreshConnection } = store;
 
 /** Exchanges the authorization code and stores the connection (keeps the chosen account). 'exchange' on any failure. */
 async function exchangeCode(
@@ -66,12 +60,7 @@ async function exchangeCode(
 	verifier: string,
 	origin: string
 ): Promise<'ok' | 'exchange'> {
-	const r = await requestToken({
-		grant_type: 'authorization_code',
-		code,
-		redirect_uri: redirectUri(origin),
-		code_verifier: verifier
-	});
+	const r = await store.exchange(code, verifier, origin);
 	if (!r.ok) return 'exchange';
 	const { grant } = r;
 	const tokens = {

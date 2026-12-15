@@ -27,6 +27,19 @@ export function installmentAmounts(total: number, n: number, currency: Currency)
 	return { first: total - (n - 1) * cuota, cuota, rule: roundToStep(cuota, currency) };
 }
 
+/** An installment purchase as the inbox and the item show it: N cuotas of the fixed payment amount; null otherwise. */
+export const cuotasOf = (i: {
+	installments: number | null;
+	installmentTotal: number | null;
+	currency: Currency;
+}) =>
+	i.installments && i.installmentTotal
+		? {
+				n: i.installments,
+				amount: installmentAmounts(i.installmentTotal, i.installments, i.currency).rule
+			}
+		: null;
+
 /** The last month ('YYYY-MM') of `n` cuotas whose first is in the month of the local day `day`. */
 export function installmentEndsMonth(day: string, n: number): string {
 	const t = Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) - 1 + n - 1;

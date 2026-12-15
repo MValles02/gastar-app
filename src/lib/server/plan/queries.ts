@@ -189,14 +189,15 @@ export function upsertLimits(
 	});
 }
 
-export async function deleteLimit(userId: string, planId: string, categoryId: string) {
+export function deleteLimit(userId: string, planId: string, categoryId: string) {
 	const plans = db
 		.select({ id: spendingPlans.id })
 		.from(spendingPlans)
 		.where(and(eq(spendingPlans.id, planId), canAccessOwn(userId, spendingPlans)));
-	await db
+	return db
 		.delete(planCategoryLimits)
 		.where(
 			and(eq(planCategoryLimits.categoryId, categoryId), inArray(planCategoryLimits.planId, plans))
-		);
+		)
+		.returning({ categoryId: planCategoryLimits.categoryId });
 }

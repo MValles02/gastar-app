@@ -4,8 +4,6 @@ import { ACCOUNT_ICONS, SWATCHES, toIconKey, toSwatchKey } from '#lib/appearance
 import { amountFor, editFormData, readFields, nameField, type FormParse } from '../forms';
 
 export const FIELDS = ['name', 'currency', 'initialBalance', 'icon', 'color'] as const;
-/** The only fields `?/update` takes; the currency never changes there. */
-export const EDITABLE = ['name', 'icon', 'color', 'initialBalance'] as const;
 
 export type AccountData = {
 	name: string;
@@ -32,8 +30,9 @@ export const toFormValues = (a: {
 	color: toSwatchKey(a.color) ?? 'green'
 });
 
+/** The form `?/update` validates: the currency never changes there. */
 export const editedForm = (row: Parameters<typeof toFormValues>[0], posted: FormData) =>
-	editFormData(toFormValues(row), posted, EDITABLE);
+	editFormData(toFormValues(row), posted, ['name', 'icon', 'color', 'initialBalance']);
 
 export function parseAccountForm(
 	fd: FormData,

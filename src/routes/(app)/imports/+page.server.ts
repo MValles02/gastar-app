@@ -36,16 +36,21 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		listAutoApproved(userId),
 		listUnmatchedAlerts(userId)
 	]);
-	const l = linkedSources({ mp, gmail }, galicia);
-	const mpOn = l.mp;
-	const gmailOn = l.gmail;
+	const linked = linkedSources({ mp, gmail }, galicia);
 	// Nothing to review and no source linked: send the user to the connections.
-	if (!l.mp && !l.galicia && !l.gmail && items.length === 0 && autoRows.length === 0) {
+	if (
+		!linked.mp &&
+		!linked.galicia &&
+		!linked.gmail &&
+		items.length === 0 &&
+		autoRows.length === 0
+	) {
 		redirect(303, '/profile/vinculaciones');
 	}
-	const sync = mpOn ? mp : null;
-	const gmailState = gmailOn ? gmail : null;
-	const unknownCards = gmailOn ? await listUnknownCards(userId) : [];
+	// Each automatic source's status, only while it is linked.
+	const sync = linked.mp ? mp : null;
+	const gmailState = linked.gmail ? gmail : null;
+	const unknownCards = linked.gmail ? await listUnknownCards(userId) : [];
 
 	const now = new Date();
 	const today = localDay(now);
@@ -53,7 +58,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	const { bulk, upload } = readImportFlags(url.searchParams);
 	return {
-		mpLinked: mpOn,
+		mpLinked: linked.mp,
 		gmailLinked: gmail?.state === 'linked',
 		// Cards with alerts whose type the user has not said yet.
 		unknownCards,

@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import { dev } from '$app/env';
+import * as env from '$app/env/private';
 import { es } from '#lib/copy/es.ts';
 import { requireUser } from '../guards';
 import { isBlocked, record } from '../rate-limit';
@@ -41,7 +42,9 @@ export function pkce() {
 	};
 }
 
-export const callbackUrl = (path: string, origin: string) => `${origin}${path}/callback`;
+/** A link is on only when all its env vars (client id, client secret, token key) are set. */
+export const featureOn = (vars: readonly (keyof typeof env)[]) => () =>
+	vars.every((name) => !!env[name]);
 
 /** The link page's notices from its URL: `?linked=1` and the message of a known `?error=` code. */
 export function linkFlash(link: OAuthLink, url: URL) {
