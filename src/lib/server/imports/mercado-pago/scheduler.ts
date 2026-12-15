@@ -4,7 +4,7 @@ import { dayStart, localDay } from '#lib/dates.ts';
 import { runEach, START_DELAY_MS } from '../sync-kit';
 import * as env from '$app/env/private';
 import { listUsableConnections, mpOauthEnabled } from './oauth';
-import { runMpSync } from './sync';
+import { acquireMpSync } from './sync';
 
 const HOUR_MS = 3_600_000;
 /** Buenos Aires hour of the daily release report: MP mails the account owner every time one is ready. */
@@ -43,10 +43,12 @@ function reportDue(syncedUntil: Date | null, now: Date): boolean {
 const runAll = (report: boolean) =>
 	runEach(
 		listUsableConnections,
-		(userId) =>
-			runMpSync(userId, {
-				report: (syncedUntil) => report && reportDue(syncedUntil, new Date())
-			}),
+		async (userId) =>
+			(
+				await acquireMpSync(userId, {
+					report: (syncedUntil) => report && reportDue(syncedUntil, new Date())
+				})
+			)?.run(),
 		'mp'
 	);
 

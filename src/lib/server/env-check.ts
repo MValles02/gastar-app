@@ -1,3 +1,5 @@
+import { GMAIL_VARS } from './imports/gmail/env';
+
 /** Real client IP header behind Cloudflare; ADDRESS_HEADER (adapter-node) must name it too (src/env.ts). */
 export const CLIENT_IP_HEADER = 'cf-connecting-ip';
 
@@ -15,8 +17,8 @@ const REQUIRED = [
  * Features whose vars are set together or not at all: a partial set fails startup instead of leaving the
  * feature off. The Mercado Pago link is not one: a partial set only leaves it off.
  */
-const ALL_OR_NONE = [
-	['GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_TOKEN_KEY'],
+const ALL_OR_NONE: (readonly string[])[] = [
+	GMAIL_VARS,
 	['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET']
 ];
 
