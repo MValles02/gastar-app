@@ -46,7 +46,9 @@
 				)}
 			/>
 		</span>
-		<span class="min-w-10 text-end font-size-sm font-medium tabular-nums text-(--tone) tone-{tone}">
+		<span
+			class="min-w-10 text-end font-size-sm leading-none font-medium tabular-nums text-(--tone) tone-{tone}"
+		>
 			{pct}%
 		</span>
 	</span>
