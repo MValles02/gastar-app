@@ -61,7 +61,7 @@ Notes:
 
 - `CF-Connecting-IP` is trustworthy only because the origin accepts Cloudflare IPs only (firewall ipset); if the origin is ever exposed directly, the header is spoofable.
 - The Content-Security-Policy is enforced (`kit.csp` in `vite.config.ts`); violations are posted to `/csp-report` and logged as `csp-violation` lines.
-- Better Auth's rate limits on its HTTP endpoints (`/api/auth/*`) are kept in Postgres (`rate_limit` table), so they survive deploys and are shared while the old and new containers both run. The app's own limits on form actions and integration links (`src/lib/server/rate-limit.ts`) are in memory: each container counts on its own and they reset on deploy.
+- Rate limits are kept in Postgres (`rate_limit` table), so they survive deploys and are shared while the old and new containers both run: Better Auth's on its HTTP endpoints (`/api/auth/*`, rows keyed by IP + path) and the app's own on form actions and integration links (`src/lib/server/rate-limit.ts`, rows keyed `app:<bucket>:<IP or user id>`). Stale rows are deleted now and then as hits are recorded.
 - Migrations run at container start (`Dockerfile`, `scripts/migrate.js`) and must be backward-compatible with the previous release (`docs/WORKFLOW.md`).
 
 ### Email (Resend)

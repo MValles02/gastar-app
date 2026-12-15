@@ -59,7 +59,7 @@ export const actions: Actions = {
 		} catch (err) {
 			if (!isApiError(err)) throw err;
 			if (isApiError(err, INVALID_PASSWORD)) {
-				gate.recordFailure();
+				await gate.recordFailure();
 				errors.current = es.profile.errors.currentWrong;
 				return formFail(400, { errors });
 			}

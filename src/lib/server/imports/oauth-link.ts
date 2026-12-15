@@ -3,7 +3,7 @@ import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import * as env from '$app/env/private';
 import { es } from '#lib/copy/es.ts';
 import { requireUser } from '../guards';
-import { isBlocked, record } from '../rate-limit';
+import { isBlocked, rateLimited } from '../rate-limit';
 
 /**
  * One OAuth account link (Gmail, Mercado Pago) as data: the profile page at `path` starts it, the provider
@@ -64,8 +64,7 @@ export function connectAction(link: OAuthLink) {
 	return async ({ locals, cookies, url }: RequestEvent) => {
 		if (!link.enabled()) error(404);
 		const user = requireUser(locals);
-		if (isBlocked('oauthStart', user.id)) redirect(303, `${link.path}?error=rate`);
-		record('oauthStart', user.id);
+		if (await rateLimited('oauthStart', user.id)) redirect(303, `${link.path}?error=rate`);
 		const { state, verifier, url: authorizeUrl } = await link.start(url.origin, user);
 		cookies.set(link.cookie, JSON.stringify({ userId: user.id, state, verifier }), {
 			path: link.path,
@@ -98,7 +97,7 @@ export function callbackHandler(link: OAuthLink) {
 			redirect(303, `${link.path}?${query}`);
 		}
 		const userId = requireUser(locals).id;
-		if (isBlocked('oauthStart', userId)) back('error=rate');
+		if (await isBlocked('oauthStart', userId)) back('error=rate');
 
 		let saved: { userId?: unknown; state?: unknown; verifier?: unknown } = {};
 		try {

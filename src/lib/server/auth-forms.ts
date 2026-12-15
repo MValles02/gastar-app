@@ -42,7 +42,7 @@ type ReauthGate =
 	| {
 			mode: 'password' | 'recent';
 			/** Counts a wrong password against the action's rate limit (only failures count). */
-			recordFailure: () => void;
+			recordFailure: () => Promise<number>;
 	  };
 
 /**
@@ -56,7 +56,7 @@ export async function reauthGate(
 	{ limit, staleMessage }: { limit: 'changePassword' | 'deleteAccount'; staleMessage: string }
 ): Promise<ReauthGate> {
 	// Rate limit policy (b): count only failures.
-	if (isBlocked(limit, userId)) {
+	if (await isBlocked(limit, userId)) {
 		return { failure: formFail(429, { errors: { form: es.common.tooManyAttempts('rato') } }) };
 	}
 	const mode = await reauthMode(userId, session);
@@ -87,7 +87,7 @@ async function startGoogle(
 	{ blocked, unavailable, reauth, ...urls }: GoogleStart
 ) {
 	const ip = getClientAddress();
-	if (rateLimited('oauthStart', ip)) redirect(303, blocked);
+	if (await rateLimited('oauthStart', ip)) redirect(303, blocked);
 
 	let url: string | undefined;
 	try {
@@ -145,7 +145,7 @@ export async function resendAction({ request, getClientAddress }: RequestEvent) 
 	const { email, error } = readEmail(await request.formData());
 	if (error) return emailFail(email, error);
 
-	if (!rateLimited('resend', ip)) {
+	if (!(await rateLimited('resend', ip))) {
 		await ignoreApiError(() =>
 			auth.api.sendVerificationEmail({ body: { email, callbackURL: VERIFY_EMAIL_PATH } })
 		);
