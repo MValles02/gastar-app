@@ -67,7 +67,7 @@ Code: `src/lib/server/dashboard/home.ts`.
 <img src="screenshots/08-movement-filters.png" width="240" alt="Filtros">
 </p>
 
-`/movements`. A search box (description) and a **Filtros** drawer: currency (Ambas, Pesos, Dólares), type (Todos, Gastos, Ingresos, Transf.), a date range (default "Este mes"), accounts and categories. The button shows how many filters are on; the drawer's button counts the matching movements ("Ver N movimientos"). An account filter fixes the currency to that account's.
+`/movements`. A search box (description) and a **Filtros** drawer: currency (Ambas, Pesos, Dólares), type (Todos, Gastos, Ingresos, Transf.), a date range (default "Este mes"; Personalizado is a calendar whose month and year selects run from 2000 to the current year), accounts and categories. The button shows how many filters are on; the drawer's button counts the matching movements ("Ver N movimientos"). An account filter fixes the currency to that account's.
 
 The list is grouped by day; each day heading shows that day's income minus outcomes per currency (transfers excluded), over every movement the filters match. 50 rows per page.
 

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { es } from '#lib/copy/es.ts';
-	import CreateInPlace from '#lib/components/forms/CreateInPlace.svelte';
+	import CreateInPlace, { Created } from '#lib/components/forms/CreateInPlace.svelte';
 	import OptionPicker, { type PickerItem } from '#lib/components/pickers/OptionPicker.svelte';
 	import type { Currency } from '#lib/money.ts';
 
@@ -28,8 +28,7 @@
 		error?: string;
 	} = $props();
 
-	let created = $state<PickerItem[]>([]);
-	let create: CreateInPlace;
+	const created = new Created(() => currency);
 </script>
 
 <li data-invalid={!!error || undefined}>
@@ -38,22 +37,14 @@
 		icon={currency === 'USD' ? 'dollar' : 'cash'}
 		{legend}
 		{title}
-		items={[...items, ...created]}
+		items={[...items, ...created.accounts]}
 		bind:value
 		placeholder={currency === 'USD' ? es.profile.optional : es.profile.pick}
 		empty={currency === 'USD' ? es.profile.noUsd : es.profile.needArs}
-		create={{
-			label: es.accounts.new,
-			onclick: () =>
-				create.account((a) => {
-					if (a.currency !== currency) return;
-					created.push(a);
-					value = a.id;
-				})
-		}}
+		create={created.account((a) => (value = a.id))}
 		{error}
 		errorId="{name}-error"
 	/>
 </li>
 
-<CreateInPlace bind:this={create} />
+<CreateInPlace {created} />

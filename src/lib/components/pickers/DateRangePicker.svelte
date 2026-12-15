@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { APP_TZ } from '#lib/shared/runtime.js';
-	import { endOfMonth, startOfMonth, today } from '@internationalized/date';
+	import { endOfMonth, endOfYear, startOfMonth, today } from '@internationalized/date';
 	import Button from '#lib/components/base/Button.svelte';
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
-	import { thisMonth, toCalendarDate } from '#lib/dates.ts';
+	import { MIN_DAY, thisMonth, toCalendarDate } from '#lib/dates.ts';
 	import { shortDay } from '#lib/locale.ts';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { es } from '#lib/copy/es.ts';
@@ -81,9 +81,12 @@
 
 {#snippet body(pick: Pick)}
 	{#if custom}
+		<!-- From the earliest day a movement can have to the end of this year (the year select's range). -->
 		<Calendar
 			range
 			value={range}
+			minValue={toCalendarDate(MIN_DAY)}
+			maxValue={endOfYear(today(APP_TZ))}
 			onValueChange={(v) => v.start && v.end && apply(pick, v.start.toString(), v.end.toString())}
 		/>
 		<Button variant="ghost" class="mt-3 h-11 w-full" onclick={() => (custom = false)}>

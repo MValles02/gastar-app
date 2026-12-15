@@ -26,7 +26,6 @@
 		initial={data.initial}
 		accounts={data.accounts}
 		categories={data.categories}
-		repeatable
 		onsaved={saved}
 	/>
 </FormScreen>
