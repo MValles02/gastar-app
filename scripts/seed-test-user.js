@@ -11,28 +11,17 @@
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';
 import { APP_TZ, LOCAL_EMAIL_DOMAIN } from '../src/lib/shared/runtime.js';
+import { appMidnight, deleteAppData, prng, requireDatabaseUrl } from './lib/seed.js';
 
 const email = (process.argv[2] || `prueba${LOCAL_EMAIL_DOMAIN}`).trim().toLowerCase();
 if (!email.endsWith(LOCAL_EMAIL_DOMAIN)) {
 	console.error(`Refusing: the test user's email must end in ${LOCAL_EMAIL_DOMAIN}`);
 	process.exit(1);
 }
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-	console.error('DATABASE_URL is not set');
-	process.exit(1);
-}
+const databaseUrl = requireDatabaseUrl();
 
 // Deterministic: every run builds the same year relative to today.
-let seed = 20251201;
-function rand() {
-	seed = (seed + 0x6d2b79f5) | 0;
-	let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-	t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-	return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
-const between = (min, max) => min + Math.floor(rand() * (max - min + 1));
-const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+const { between, pick } = prng(20251201);
 
 // --- Calendar (Buenos Aires) ---
 const now = new Date();
@@ -59,10 +48,7 @@ function dateOf(monthsAgo, day) {
 	const { y, m } = ym(monthsAgo);
 	const d = Math.min(day, daysIn(monthsAgo));
 	if (monthsAgo === 0 && d > nowD) return null;
-	// Argentina has no DST: UTC-3 all year.
-	return new Date(
-		`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}T00:00:00-03:00`
-	);
+	return appMidnight(y, m, d);
 }
 const randomDay = (monthsAgo) => between(1, monthsAgo === 0 ? nowD : daysIn(monthsAgo));
 
@@ -441,18 +427,7 @@ try {
 		if (!found) throw new Error(`no user ${email}: create it first with scripts/create-user.js`);
 		userId = found.id;
 
-		// Replace this user's financial data (FK-safe order); auth rows and connections stay.
-		await tx`delete from movements where user_id = ${userId}`;
-		await tx`delete from plan_category_limits where plan_id in (select id from spending_plans where user_id = ${userId})`;
-		await tx`delete from spending_plans where user_id = ${userId}`;
-		await tx`delete from recurring_movements where user_id = ${userId}`;
-		await tx`delete from import_items where user_id = ${userId}`;
-		await tx`delete from import_rules where user_id = ${userId}`;
-		await tx`delete from mp_sync_state where account_id in (select id from financial_accounts where owner_id = ${userId})`;
-		await tx`update mp_connections set account_id = null where user_id = ${userId}`;
-		await tx`delete from galicia_connections where user_id = ${userId}`;
-		await tx`delete from categories where user_id = ${userId}`;
-		await tx`delete from financial_accounts where owner_id = ${userId}`;
+		await deleteAppData(tx, userId);
 
 		const created = dateOf(MONTHS, 1);
 		await tx`insert into financial_accounts ${tx(

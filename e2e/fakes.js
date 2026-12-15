@@ -2,6 +2,7 @@
 // where each seeded user's signed-in state is saved, each fake's port (set E2E_PORT and the FAKE_*_PORT env vars
 // to unique values per worktree), OAuth client and token key, and the fixture date helpers.
 import { existsSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { APP_TZ, DAY_MS } from '../src/lib/shared/runtime.js';
 import { DEFAULT_SEED_EMAIL, DEFAULT_SEED_PASSWORD } from '../scripts/lib/seed-identities.js';
 
@@ -78,3 +79,46 @@ export const appOffset = () =>
  * @param {number} n
  */
 export const arDaysAgo = (n) => appDay(NOW - n * DAY_MS);
+
+// HTTP helpers of the fakes (e2e/fake-*.js).
+
+/** @param {string | Buffer} buf */
+export const b64url = (buf) => Buffer.from(buf).toString('base64url');
+
+/**
+ * @param {import('node:http').ServerResponse} res
+ * @param {number} status
+ * @param {unknown} body a string is sent as is, anything else as JSON
+ */
+export const send = (res, status, body, type = 'application/json') => {
+	res.writeHead(status, { 'content-type': type });
+	res.end(typeof body === 'string' ? body : JSON.stringify(body));
+};
+
+/** @param {import('node:http').ServerResponse} res @param {string} location */
+export const redirect = (res, location) => {
+	res.writeHead(302, { location });
+	res.end();
+};
+
+/** @param {import('node:http').IncomingMessage} req @returns {Promise<string>} */
+export const readBody = (req) =>
+	new Promise((resolve) => {
+		let data = '';
+		req.on('data', (c) => (data += c));
+		req.on('end', () => resolve(data));
+	});
+
+/**
+ * Serves a fake on 127.0.0.1:`port`: /__fake/health answers ok (the config waits on it), every other
+ * request goes to `handle`.
+ * @param {number} port
+ * @param {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse, url: URL) => unknown} handle
+ */
+export function serveFake(port, handle) {
+	createServer((req, res) => {
+		const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
+		if (url.pathname === '/__fake/health') return send(res, 200, { ok: true });
+		return handle(req, res, url);
+	}).listen(port, '127.0.0.1');
+}
