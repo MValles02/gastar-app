@@ -1,6 +1,5 @@
-import { fail } from '@sveltejs/kit';
 import { auth } from '#lib/server/auth.ts';
-import { ignoreApiError, readEmail } from '#lib/server/auth-forms.ts';
+import { emailFail, ignoreApiError, readEmail } from '#lib/server/auth-forms.ts';
 import { isBlocked, record } from '#lib/server/rate-limit.ts';
 import type { Actions, RequestEvent } from './$types';
 
@@ -8,14 +7,15 @@ import type { Actions, RequestEvent } from './$types';
 // cannot be used to probe which emails exist. Every attempt is recorded.
 async function requestReset({ request, getClientAddress }: RequestEvent) {
 	const ip = getClientAddress();
-	const { email, emailError } = readEmail(await request.formData());
-	if (emailError) return fail(400, { email, emailError });
+	const { email, error } = readEmail(await request.formData());
+	if (error) return emailFail(email, error);
 
 	const key = email.toLowerCase();
 	// Rate limit policy (d): check both buckets, then record both even when blocked.
-	const blocked = isBlocked('resetRequestIp', ip) || isBlocked('resetRequestEmail', key);
-	record('resetRequestIp', ip);
-	record('resetRequestEmail', key);
+	const blocked =
+		(await isBlocked('resetRequestIp', ip)) || (await isBlocked('resetRequestEmail', key));
+	await record('resetRequestIp', ip);
+	await record('resetRequestEmail', key);
 	if (!blocked) {
 		await ignoreApiError(() =>
 			auth.api.requestPasswordReset({ body: { email, redirectTo: '/reset-password' } })

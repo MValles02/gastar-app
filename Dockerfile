@@ -26,10 +26,12 @@ COPY --from=build /app/build ./build
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY package.json ./
 COPY drizzle ./drizzle
-COPY src/lib/shared/runtime.js ./src/lib/shared/runtime.js
+COPY src/lib/shared/runtime.js src/lib/shared/user-data.js ./src/lib/shared/
+COPY scripts/lib/users.js scripts/lib/seed.js ./scripts/lib/
 COPY scripts/migrate.js ./scripts/migrate.js
 COPY scripts/sync-dev-user.js ./scripts/sync-dev-user.js
 COPY scripts/create-user.js ./scripts/create-user.js
+COPY scripts/seed-test-user.js ./scripts/seed-test-user.js
 ARG GIT_SHA
 ENV GIT_SHA=$GIT_SHA
 USER node

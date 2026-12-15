@@ -8,7 +8,6 @@
 	 * muted `caption` below. Names itself with `ariaLabel`, else with the visible caption. With `href`
 	 * the whole card is a link; `indicator` marks it: `arrow` at the end of the eyebrow line,
 	 * `chevron` at the card's end. `lead` (a glyph, a ring) or a chevron lays the card out as a row.
-	 * `onclick` applies to the link variant only (a drawer opener calls `openShallow` from it).
 	 */
 	let {
 		eyebrow,
@@ -17,7 +16,6 @@
 		align = 'start',
 		href,
 		indicator,
-		onclick,
 		lead,
 		top,
 		children
@@ -30,7 +28,6 @@
 		/** Already resolved: the card becomes a link. */
 		href?: string;
 		indicator?: 'arrow' | 'chevron';
-		onclick?: (e: MouseEvent) => void;
 		lead?: Snippet;
 		top?: Snippet;
 		children?: Snippet;
@@ -43,116 +40,48 @@
 	const row = $derived(!!lead || indicator === 'chevron');
 </script>
 
+{#snippet indicatorIcon(name: 'arrow-up-right' | 'chevron-right')}
+	<span class="inline-flex flex-none text-muted-foreground"><Icon {name} size="sm" /></span>
+{/snippet}
+
 {#snippet inner()}
 	{#if top}{@render top()}{/if}
 	{#if eyebrow}
 		{#if indicator === 'arrow'}
-			<div class="eyebrow-line">
+			<div class="flex items-center justify-between gap-2">
 				<SectionLabel text={eyebrow} as="p" />
-				<span class="indicator"><Icon name="arrow-up-right" size="sm" /></span>
+				{@render indicatorIcon('arrow-up-right')}
 			</div>
 		{:else}
 			<SectionLabel text={eyebrow} as="p" />
 		{/if}
 	{/if}
 	{#if children}{@render children()}{/if}
-	{#if caption}<p id={ariaLabel ? undefined : captionId} class="caption">{caption}</p>{/if}
+	{#if caption}<p id={ariaLabel ? undefined : captionId} class="font-size-sm text-muted-foreground">
+			{caption}
+		</p>{/if}
 {/snippet}
 
+<!-- `tile`: a hook for the e2e specs. A hero Amount spans the card and starts at its edge. -->
 <!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass a resolved href -->
 <svelte:element
 	this={href ? 'a' : 'section'}
 	{href}
-	{...href ? { onclick } : {}}
-	class="tile"
-	data-align={align}
-	data-row={row ? '' : undefined}
+	class={[
+		'tile flex rounded-card border border-card-edge bg-card p-4 no-underline shadow-card *:data-[size=hero]:self-stretch *:data-[size=hero]:text-start',
+		row ? 'flex-row items-center gap-3' : 'flex-col gap-1',
+		align === 'center' && 'items-center text-center',
+		href && 'active:bg-muted'
+	]}
 	aria-label={ariaLabel}
 	aria-labelledby={ariaLabel || !caption ? undefined : captionId}
 >
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{#if row}
-		{#if lead}<span class="lead">{@render lead()}</span>{/if}
-		<div class="stack">{@render inner()}</div>
-		{#if indicator === 'chevron'}<span class="indicator">
-				<Icon name="chevron-right" size="sm" />
-			</span>{/if}
+		{#if lead}<span class="inline-flex flex-none">{@render lead()}</span>{/if}
+		<div class="flex min-w-0 flex-1 flex-col gap-1">{@render inner()}</div>
+		{#if indicator === 'chevron'}{@render indicatorIcon('chevron-right')}{/if}
 	{:else}
 		{@render inner()}
 	{/if}
 </svelte:element>
-
-<style>
-	.tile {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-		padding: var(--space-4);
-		background: var(--surface);
-		border: 1px solid var(--card-edge);
-		border-radius: var(--radius-card);
-		box-shadow: var(--shadow-1);
-		color: inherit;
-		text-decoration: none;
-	}
-
-	a.tile {
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	a.tile:active {
-		background: var(--muted);
-	}
-
-	a.tile:focus-visible {
-		outline: 2px solid var(--ring);
-		outline-offset: 2px;
-	}
-
-	.tile[data-row] {
-		flex-direction: row;
-		align-items: center;
-		gap: var(--space-3);
-	}
-
-	.stack {
-		display: flex;
-		flex: 1 1 0;
-		flex-direction: column;
-		gap: var(--space-1);
-		min-width: 0;
-	}
-
-	.lead {
-		display: inline-flex;
-		flex: none;
-	}
-
-	.eyebrow-line {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2);
-	}
-
-	.indicator {
-		display: inline-flex;
-		flex: none;
-		color: var(--text-muted);
-	}
-
-	.tile[data-align='center'] {
-		align-items: center;
-		text-align: center;
-	}
-
-	.tile > :global(.amount[data-size='hero']) {
-		align-self: stretch;
-		text-align: start;
-	}
-
-	.caption {
-		font-size: var(--font-size-sm);
-		color: var(--text-muted);
-	}
-</style>

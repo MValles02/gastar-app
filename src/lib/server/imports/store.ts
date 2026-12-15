@@ -1,29 +1,22 @@
-import { and, count, desc, eq, gt, gte, inArray, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, gte, isNotNull, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '../db';
+import { exists } from '../db/sql';
+import { deleteUserRows } from '../delete-user';
 import {
 	cardAlerts,
 	cardStatements,
 	categories,
 	financialAccounts,
-	importSettings,
 	movements,
 	importItems,
 	importRules,
-	mpSyncState,
 	recurringMovements
 } from '../db/schema';
-import { dayOfMonth } from '#lib/dates.ts';
-import { localDay } from '../month';
+import { dayOfMonth, localDay } from '#lib/dates.ts';
 import { ownRule } from '../recurring/queries';
 import { alertKeySql, ALERT_KEYS, statementPurchaseDay } from './keys';
-import {
-	allMovementsOf,
-	canAccessAccount,
-	canAccessMovement,
-	canAccessOwn,
-	userOwned
-} from '../access';
+import { canAccessAccount, canAccessOwn, ownedMovements, ownedOrigin, userOwned } from '../access';
 import type { MovementType } from '#lib/movement.ts';
 import type { MovementRow } from '../movements/form';
 import { createMovement, deleteMovement } from '../movements/queries';
@@ -53,7 +46,7 @@ const itemColumns = {
 	installmentTotal: sql<
 		number | null
 	>`(select ${cardAlerts.amount} from ${cardAlerts} where ${cardAlerts.userId} = ${importItems.userId} and ${alertKeySql(cardAlerts.gmailMessageId)} in (${importItems.externalKey}, ${importItems.aliasKey}) limit 1)`.mapWith(
-		(v) => (v === null ? null : Number(v))
+		Number
 	),
 	status: importItems.status,
 	kind: itemKind,
@@ -82,25 +75,13 @@ export async function pendingImportCount(userId: string): Promise<number> {
 	return row.n;
 }
 
-/** Dev reset: the user's items and rules, plus the sync state of every account they own. */
-export function deleteImportData(userId: string) {
-	return db.transaction(async (tx) => {
-		await tx.delete(importItems).where(canAccessOwn(userId, importItems));
-		await tx.delete(importRules).where(canAccessOwn(userId, importRules));
-		await tx.delete(importSettings).where(canAccessOwn(userId, importSettings));
-		await tx
-			.delete(mpSyncState)
-			.where(
-				inArray(
-					mpSyncState.accountId,
-					tx
-						.select({ id: financialAccounts.id })
-						.from(financialAccounts)
-						.where(canAccessAccount(userId))
-				)
-			);
-	});
-}
+/** Dev reset: the user's items, rules and import settings, plus the sync state of every account they own. */
+export const deleteImportData = (userId: string) =>
+	db.transaction((tx) =>
+		deleteUserRows(tx, userId, {
+			tables: ['import_items', 'import_rules', 'import_settings', 'mp_sync_state']
+		})
+	);
 
 /** The user's item in any status, or undefined (foreign and missing ids alike). */
 export async function getImport(userId: string, id: string) {
@@ -273,11 +254,12 @@ export function undoApproval(userId: string, id: string): Promise<'undone' | 'ch
 			.limit(1);
 		if (!item?.movementId) return 'stale';
 
-		const [movement] = await tx
-			.select({ createdAt: movements.createdAt, updatedAt: movements.updatedAt })
-			.from(movements)
-			.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
-			.where(and(eq(movements.id, item.movementId), canAccessMovement(userId)))
+		const [movement] = await ownedMovements(
+			userId,
+			{ createdAt: movements.createdAt, updatedAt: movements.updatedAt },
+			tx
+		)
+			.where(eq(movements.id, item.movementId))
 			.for('update', { of: movements })
 			.limit(1);
 		if (!movement) return 'stale';
@@ -286,18 +268,10 @@ export function undoApproval(userId: string, id: string): Promise<'undone' | 'ch
 
 		// Later cuotas still linked to the installment rule: undoing the first would orphan them.
 		if (item.installments && item.recurringId) {
-			const [other] = await tx
-				.select({ id: movements.id })
-				.from(movements)
-				.where(
-					and(
-						eq(movements.recurringId, item.recurringId),
-						ne(movements.id, item.movementId),
-						allMovementsOf(userId)
-					)
-				)
-				.limit(1);
-			if (other) return 'changed';
+			const others = ownedMovements(userId, { id: movements.id }, tx).where(
+				and(eq(movements.recurringId, item.recurringId), ne(movements.id, item.movementId))
+			);
+			if (await exists(others)) return 'changed';
 		}
 
 		await deleteMovement(userId, item.movementId, tx);
@@ -327,6 +301,7 @@ export function listAutoApproved(userId: string) {
 	return db
 		.select({
 			id: importItems.id,
+			description: movements.description,
 			source: itemSource,
 			kind: itemKind,
 			isCredit: importItems.isCredit,
@@ -345,7 +320,7 @@ export function listAutoApproved(userId: string) {
 		})
 		.from(importItems)
 		.innerJoin(movements, eq(movements.id, importItems.movementId))
-		.innerJoin(financialAccounts, eq(movements.accountId, financialAccounts.id))
+		.innerJoin(financialAccounts, ownedOrigin(userId))
 		.innerJoin(itemAccount, eq(itemAccount.id, importItems.accountId))
 		.leftJoin(categories, eq(categories.id, movements.categoryId))
 		.leftJoin(
@@ -358,7 +333,6 @@ export function listAutoApproved(userId: string) {
 		.where(
 			and(
 				canAccessOwn(userId, importItems),
-				canAccessMovement(userId),
 				canAccessAccount(userId, itemAccount),
 				eq(importItems.status, 'approved'),
 				isNotNull(importItems.autoApprovedAt),

@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import { statementOf } from './galicia-pdf';
 import {
@@ -6,10 +6,10 @@ import {
 	fakeAlert,
 	gmailSync,
 	linkGmail,
-	login,
 	openItem,
 	pick,
 	reviewDrawer,
+	signedInAs,
 	upload,
 	withDb,
 	gotoHydrated
@@ -23,7 +23,6 @@ const at = (day: string) => `${day}T15:00:00Z`;
 
 test.describe.configure({ mode: 'serial' });
 
-let ctx: BrowserContext;
 let page: Page;
 
 /** The user's items of a merchant (alert, statement and difference items alike), with the movement amount when approved. */
@@ -38,16 +37,16 @@ const items = (merchant: string) =>
 	);
 
 /** Sends an alert of the credit card, syncs, and approves its item in the review drawer (no rule is learned). */
-async function approvedAlert(baseURL: string, merchant: string, amount: string, day: string) {
+async function approvedAlert(merchant: string, amount: string, day: string) {
 	await fakeAlert(mailbox, { merchant, amount, date: at(day) });
-	await gmailSync(page, baseURL);
+	await gmailSync(page);
 	await openItem(page, merchant);
 	await pick(page, 'Categoría', 'Compras Tarjeta');
 	await reviewDrawer(page).getByRole('button', { name: 'Aprobar', exact: true }).click();
 	await expect(reviewDrawer(page)).toHaveCount(0);
 }
 
-test.beforeAll(async ({ browser, baseURL }) => {
+test.beforeAll(async ({ browser }) => {
 	await withDb(async (sql) => {
 		const [u] = await sql`select id from "user" where email = ${CARD_EMAIL}`;
 		await sql`delete from movements where id in (
@@ -60,10 +59,8 @@ test.beforeAll(async ({ browser, baseURL }) => {
 		await sql`delete from gmail_connections where user_id = ${u.id}`;
 		await sql`delete from galicia_connections where user_id = ${u.id}`;
 	});
-	ctx = await browser.newContext({ baseURL });
-	page = await ctx.newPage();
-	await login(page, CARD_EMAIL);
-	await linkGmail(page, baseURL!, mailbox);
+	page = await browser.newPage(signedInAs(CARD_EMAIL));
+	await linkGmail(page, mailbox);
 
 	// The first alert makes the card known; it becomes a credit card on the Banco Galicia accounts.
 	await fakeAlert(mailbox, {
@@ -73,7 +70,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
 		foreign: true,
 		date: at('2026-03-10')
 	});
-	await gmailSync(page, baseURL!);
+	await gmailSync(page);
 	await page.goto('/imports');
 	const href = await page
 		.getByRole('link', { name: es.imports.inbox.cardTitle('Visa', '5678') })
@@ -87,7 +84,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
 });
 
 test.afterAll(async () => {
-	await ctx.close();
+	await page.close();
 });
 
 test('an approved USD alert and its statement line are one movement with nothing new to review', async () => {
@@ -113,10 +110,8 @@ test('an approved USD alert and its statement line are one movement with nothing
 	expect(rows[0]).toMatchObject({ status: 'approved', moved: 1234 });
 });
 
-test('a pesos alert approved at 5% less than its statement line keeps its movement and gets one difference item', async ({
-	baseURL
-}) => {
-	await approvedAlert(baseURL!, 'PESOS DIFERENCIA EJEMPLO', '10000.00', '2026-04-10');
+test('a pesos alert approved at 5% less than its statement line keeps its movement and gets one difference item', async () => {
+	await approvedAlert('PESOS DIFERENCIA EJEMPLO', '10000.00', '2026-04-10');
 	const statement = () =>
 		statementOf({
 			number: 'VI-TARJETA-002',
@@ -151,10 +146,8 @@ test('a pesos alert approved at 5% less than its statement line keeps its moveme
 	expect(await items('PESOS DIFERENCIA EJEMPLO')).toHaveLength(2);
 });
 
-test('an alert for a 6-cuota purchase approved at the total nets to the first cuota after the statement', async ({
-	baseURL
-}) => {
-	await approvedAlert(baseURL!, 'CUOTAS EJEMPLO', '60000.00', '2026-05-10');
+test('an alert for a 6-cuota purchase approved at the total nets to the first cuota after the statement', async () => {
+	await approvedAlert('CUOTAS EJEMPLO', '60000.00', '2026-05-10');
 	await upload(
 		page,
 		statementOf({
@@ -183,13 +176,11 @@ test('an alert for a 6-cuota purchase approved at the total nets to the first cu
 	);
 });
 
-test('two monthly alerts of the same merchant and amount each match their own statement line', async ({
-	baseURL
-}) => {
+test('two monthly alerts of the same merchant and amount each match their own statement line', async () => {
 	const merchant = 'MENSUAL EJEMPLO';
 	await fakeAlert(mailbox, { merchant, amount: '8000.00', date: at('2026-06-05') });
 	await fakeAlert(mailbox, { merchant, amount: '8000.00', date: at('2026-07-05') });
-	await gmailSync(page, baseURL!);
+	await gmailSync(page);
 	expect(await items(merchant)).toHaveLength(2);
 
 	for (const [n, closing, date, voucher] of [
@@ -213,9 +204,7 @@ test('two monthly alerts of the same merchant and amount each match their own st
 	expect(rows.every((r) => r.kind === 'card_purchase' && r.amount === 800_000)).toBe(true);
 });
 
-test('a statement uploaded before its alert arrives leaves the alert without an item', async ({
-	baseURL
-}) => {
+test('a statement uploaded before its alert arrives leaves the alert without an item', async () => {
 	const merchant = 'ADELANTADO EJEMPLO';
 	await upload(
 		page,
@@ -227,7 +216,7 @@ test('a statement uploaded before its alert arrives leaves the alert without an 
 	);
 	await expect(page).toHaveURL(/\/imports/);
 	await fakeAlert(mailbox, { merchant, amount: '3210.00', date: at('2026-02-05') });
-	await gmailSync(page, baseURL!);
+	await gmailSync(page);
 
 	const rows = await items(merchant);
 	expect(rows).toHaveLength(1);
@@ -240,11 +229,9 @@ test('a statement uploaded before its alert arrives leaves the alert without an 
 	expect(alert.key).toBe(rows[0].key);
 });
 
-test('an alert still unmatched after two statements is listed and "Descartar" removes its movement', async ({
-	baseURL
-}) => {
+test('an alert still unmatched after two statements is listed and "Descartar" removes its movement', async () => {
 	const merchant = 'FANTASMA EJEMPLO';
-	await approvedAlert(baseURL!, merchant, '7777.00', '2026-08-03');
+	await approvedAlert(merchant, '7777.00', '2026-08-03');
 	for (const [n, closing, date, voucher] of [
 		['007', '29-08-26', '20-08-26', '000701'],
 		['008', '29-09-26', '20-09-26', '000702']

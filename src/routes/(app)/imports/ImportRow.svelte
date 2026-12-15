@@ -1,16 +1,15 @@
 <script lang="ts">
+	import { formError } from '#lib/form.ts';
 	import Row from '#lib/components/base/Row.svelte';
 	import { toast } from 'svelte-sonner';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import { submitAction } from '#lib/autosave.ts';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import CircleButton from '#lib/components/base/CircleButton.svelte';
 	import type { GlyphSpec } from '#lib/components/base/Glyph.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import { formatMoney, type Currency } from '#lib/money.ts';
-	import { openShallow } from '#lib/open-shallow.ts';
-	import { undoToast } from '#lib/undo-toast.ts';
+	import { submitAction, undoToast } from '#lib/undo-toast.ts';
 
 	/**
 	 * One pending imported item. The whole row opens its review; a suggested row also has a quick
@@ -36,7 +35,6 @@
 	} = $props();
 
 	const href = $derived(resolve(`imports/${item.id}`));
-	const open = (e: MouseEvent) => openShallow(e, href, 'importItem');
 	const glyph = $derived<GlyphSpec>(
 		item.look === null
 			? { category: null }
@@ -81,7 +79,6 @@
 			icon="chevron-right"
 			label={es.imports.inbox.review}
 			{href}
-			onclick={open}
 			aria-hidden="true"
 			tabindex={-1}
 		/>
@@ -95,10 +92,7 @@
 						undoToast(es.imports.inbox.approved, undo);
 						await update();
 					} else if (result.type === 'failure') {
-						toast.error(
-							(result.data as { message?: string } | undefined)?.message ??
-								es.imports.errors.approveFailed
-						);
+						toast.error(formError(result.data) ?? es.imports.errors.approveFailed);
 						await update();
 					} else {
 						toast.error(es.imports.errors.approveFailed);
@@ -111,4 +105,4 @@
 	{/if}
 {/snippet}
 
-<Row {href} onclick={open} {glyph} title={item.title} {subtitle} trailing={value} action={side} />
+<Row {href} {glyph} title={item.title} {subtitle} trailing={value} action={side} />

@@ -28,6 +28,7 @@
 		invalid = false,
 		describedBy,
 		scrollMargin = true,
+		tall = false,
 		open = $bindable(false),
 		onopen,
 		onclosed,
@@ -52,6 +53,8 @@
 		describedBy?: string;
 		/** Leaves room for the sticky save bar when the row is scrolled into view. */
 		scrollMargin?: boolean;
+		/** A fixed tall sheet (a long, searchable list). */
+		tall?: boolean;
 		open?: boolean;
 		/** Runs on a tap on the row, before the sheet opens (reset the body's own state). */
 		onopen?: () => void;
@@ -76,7 +79,12 @@
 </script>
 
 {#snippet trailing()}
-	<span class={valueClass} class:placeholder class:strong={strongPlaceholder}>
+	<span
+		class={[
+			valueClass,
+			placeholder && ['text-muted-foreground', strongPlaceholder ? 'font-medium' : 'font-normal']
+		]}
+	>
 		{#if typeof value === 'string'}{value}{:else}{@render value()}{/if}
 	</span>
 {/snippet}
@@ -99,17 +107,6 @@
 		open = true;
 	}}
 />
-<Sheet {title} {onclosed} bind:open>
+<Sheet {title} variant={tall ? 'tall' : 'auto'} {onclosed} bind:open>
 	{@render children(pick)}
 </Sheet>
-
-<style>
-	.placeholder {
-		color: var(--text-muted);
-		font-weight: 400;
-	}
-
-	.placeholder.strong {
-		font-weight: 500;
-	}
-</style>

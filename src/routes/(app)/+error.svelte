@@ -12,10 +12,7 @@
 	const detail = $derived(/\.$/.test(page.error?.message ?? '') ? page.error?.message : null);
 </script>
 
-<Header
-	title={notFound ? es.ui.error.notFound : es.ui.error.failed}
-	back={{ href: resolve(''), label: es.ui.error.back }}
-/>
+<Header title={notFound ? es.ui.error.notFound : es.ui.error.failed} back={resolve('')} />
 
 <EmptyState
 	icon="home"

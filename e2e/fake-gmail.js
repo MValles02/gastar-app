@@ -11,10 +11,9 @@
 // Banco Galicia Mastercard alert instead, `amount` then in es-AR form like "1.234,56").
 // The global reset leaves mailboxes and access tokens alone, so a spec resetting it does not disturb another.
 import { createHash } from 'node:crypto';
-import { createServer } from 'node:http';
-import { FAKE_GMAIL } from './fakes.js';
+import { b64url, FAKE_GMAIL, readBody, redirect, send, serveFake } from './fakes.js';
 
-const { port: PORT, url: ORIGIN, clientId: CLIENT_ID, clientSecret: CLIENT_SECRET } = FAKE_GMAIL;
+const { port: PORT, clientId: CLIENT_ID, clientSecret: CLIENT_SECRET } = FAKE_GMAIL;
 const READONLY = 'https://www.googleapis.com/auth/gmail.readonly';
 const DEFAULT_EMAIL = 'gmail-e2e@gastar.local';
 
@@ -30,17 +29,6 @@ let lastDate = 0;
 let omitScope = false;
 let email = DEFAULT_EMAIL;
 
-const b64url = (buf) => Buffer.from(buf).toString('base64url');
-const send = (res, status, body, type = 'application/json') => {
-	res.writeHead(status, { 'content-type': type });
-	res.end(typeof body === 'string' ? body : JSON.stringify(body));
-};
-const readBody = (req) =>
-	new Promise((resolve) => {
-		let data = '';
-		req.on('data', (c) => (data += c));
-		req.on('end', () => resolve(data));
-	});
 const reset = () => {
 	codes = new Map();
 	refreshTokens = new Map();
@@ -175,10 +163,8 @@ const idToken = (address) =>
 		''
 	].join('.');
 
-createServer(async (req, res) => {
-	const url = new URL(req.url, ORIGIN);
+serveFake(PORT, async (req, res, url) => {
 	const path = url.pathname;
-	if (path === '/__fake/health') return send(res, 200, { ok: true });
 	if (path === '/__fake/reset') {
 		reset();
 		return send(res, 200, { ok: true });
@@ -269,8 +255,7 @@ createServer(async (req, res) => {
 		const back = new URL(redirectUri);
 		back.searchParams.set('code', code);
 		if (q.get('state')) back.searchParams.set('state', q.get('state'));
-		res.writeHead(302, { location: back.toString() });
-		return res.end();
+		return redirect(res, back.toString());
 	}
 
 	if (path === '/token' && req.method === 'POST') {
@@ -323,4 +308,4 @@ createServer(async (req, res) => {
 	}
 
 	send(res, 404, { error: 'not_found' });
-}).listen(PORT, '127.0.0.1');
+});

@@ -5,18 +5,15 @@
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { followRedirect } from '#lib/nav-stack.svelte.ts';
 	import { es } from '#lib/copy/es.ts';
-	import CircleButton from '#lib/components/base/CircleButton.svelte';
-	import type { IconName } from '#lib/components/Icon.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import Button from '#lib/components/base/Button.svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 
 	let {
 		triggerLabel,
 		triggerVariant = 'outline',
-		triggerIcon,
 		title,
 		confirmLabel,
-		confirmVariant = 'destructive',
+		confirmVariant = 'danger',
 		action,
 		formId,
 		closeOnFailure = false,
@@ -27,12 +24,10 @@
 	}: {
 		/** No `triggerLabel`: no trigger is rendered, the caller opens the dialog with `bind:open`. */
 		triggerLabel?: string;
-		triggerVariant?: 'default' | 'outline' | 'destructive';
-		/** Renders the trigger as a danger CircleButton with this icon (`triggerLabel` is its accessible name). */
-		triggerIcon?: IconName;
+		triggerVariant?: 'default' | 'outline';
 		title: string;
 		confirmLabel: string;
-		confirmVariant?: 'default' | 'destructive';
+		confirmVariant?: 'default' | 'danger';
 		action: string;
 		/** `id` of the confirm form, so inputs elsewhere on the page can join it with `form=`. */
 		formId?: string;
@@ -54,11 +49,7 @@
 		{#if triggerLabel}
 			<AlertDialog.Trigger>
 				{#snippet child({ props })}
-					{#if triggerIcon}
-						<CircleButton {...props} icon={triggerIcon} tone="danger" label={triggerLabel} />
-					{:else}
-						<Button {...props} variant={triggerVariant} class={triggerClass}>{triggerLabel}</Button>
-					{/if}
+					<Button {...props} variant={triggerVariant} class={triggerClass}>{triggerLabel}</Button>
 				{/snippet}
 			</AlertDialog.Trigger>
 		{/if}
@@ -91,39 +82,14 @@
 	</AlertDialog.Root>
 {:else if triggerLabel}
 	<!-- No-JS fallback: a plain details/summary confirm step that posts the same action. -->
-	<details class="fallback">
-		<summary class={triggerClass}>{triggerLabel}</summary>
-		<p class="title">{title}</p>
-		{#if children}<div class="body">{@render children()}</div>{/if}
-		<form id={formId} method="POST" {action}>
-			<Button type="submit" variant={confirmVariant === 'destructive' ? 'danger' : confirmVariant}>
+	<details>
+		<summary class={['cursor-pointer font-semibold', triggerClass]}>{triggerLabel}</summary>
+		<p class="mt-3 font-semibold">{title}</p>
+		{#if children}<div class="mt-3 text-muted-foreground">{@render children()}</div>{/if}
+		<form id={formId} method="POST" {action} class="mt-6 flex flex-wrap justify-end gap-3">
+			<Button type="submit" variant={confirmVariant}>
 				{confirmLabel}
 			</Button>
 		</form>
 	</details>
 {/if}
-
-<style>
-	.fallback summary {
-		cursor: pointer;
-		font-weight: 600;
-	}
-
-	.title {
-		margin-top: var(--space-3);
-		font-weight: 600;
-	}
-
-	.body {
-		margin-top: var(--space-3);
-		color: var(--text-muted);
-	}
-
-	.fallback form {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
-		gap: var(--space-3);
-		margin-top: var(--space-5);
-	}
-</style>

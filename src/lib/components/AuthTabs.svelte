@@ -10,46 +10,15 @@
 	] as const;
 </script>
 
-<nav aria-label={es.auth.tabs.label} class="tabs">
+<!-- Same look as the base Segmented switch: a muted pill track, the current link a raised chip. -->
+<nav aria-label={es.auth.tabs.label} class="flex w-full gap-0.5 rounded-full bg-muted p-1">
 	{#each tabs as tab (tab.key)}
-		<a href={tab.href} aria-current={current === tab.key ? 'page' : undefined}>{tab.label}</a>
+		<a
+			class="flex min-h-control flex-1 items-center justify-center rounded-full px-1 text-center text-sm leading-none font-medium text-foreground no-underline focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-background aria-[current=page]:shadow-card"
+			href={tab.href}
+			aria-current={current === tab.key ? 'page' : undefined}
+		>
+			{tab.label}
+		</a>
 	{/each}
 </nav>
-
-<!-- Same look as the base Segmented switch: a muted pill track, the current link a raised chip. -->
-<style>
-	.tabs {
-		display: flex;
-		width: 100%;
-		gap: calc(var(--space-1) / 2);
-		padding: var(--space-1);
-		border-radius: var(--radius-pill);
-		background: var(--muted);
-	}
-
-	a {
-		display: flex;
-		flex: 1;
-		align-items: center;
-		justify-content: center;
-		min-height: var(--tap-target);
-		padding-inline: var(--space-1);
-		border-radius: var(--radius-pill);
-		color: var(--text);
-		font-size: var(--font-size-sm);
-		font-weight: 500;
-		line-height: 1;
-		text-align: center;
-		text-decoration: none;
-	}
-
-	a[aria-current='page'] {
-		background: var(--background);
-		box-shadow: var(--shadow-1);
-		color: var(--text);
-	}
-
-	a:focus-visible {
-		box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-	}
-</style>

@@ -1,10 +1,13 @@
+import { localDay } from '#lib/dates.ts';
+import { CURRENCIES } from '#lib/money.ts';
 import { categoryLook } from '#lib/appearance.ts';
 import type { Currency } from '#lib/money.ts';
+import type { dayNet } from './queries';
 import { signOf, type MovementType } from '#lib/movement.ts';
-import { dayHeading, localDay, monthHeading } from '../month';
+import { dayHeading, monthHeading } from '../month';
 import { MOVEMENTS_PAGE_SIZE } from '#lib/server/constants.ts';
 
-export type RecentRow = {
+type RecentRow = {
 	id: string;
 	type: MovementType;
 	description: string;
@@ -48,11 +51,7 @@ type Item = ReturnType<typeof toRecentItem> & {
 	currency: Currency;
 };
 
-export function groupByMonthDay(
-	rows: RecentRow[],
-	today: string,
-	filterCurrency: Currency | undefined
-) {
+function groupByMonthDay(rows: RecentRow[], today: string, filterCurrency: Currency | undefined) {
 	const months: {
 		ym: string;
 		label: string;
@@ -89,4 +88,22 @@ export function groupByMonthDay(
 export function movementPage(rows: RecentRow[], today: string, currency: Currency | undefined) {
 	const hasNext = rows.length > MOVEMENTS_PAGE_SIZE;
 	return { months: groupByMonthDay(rows.slice(0, MOVEMENTS_PAGE_SIZE), today, currency), hasNext };
+}
+
+type Day = ReturnType<typeof groupByMonthDay>[number]['days'][number];
+
+/**
+ * Sets each day's net per currency from `dayNet` rows. A day with no net (transfers only) shows one
+ * neutral 0 in its first row's currency.
+ */
+export function setDayNets(days: Day[], net: Awaited<ReturnType<typeof dayNet>>) {
+	for (const g of days) {
+		g.net = CURRENCIES.flatMap((currency) => {
+			const cents = net
+				.filter((n) => n.day === g.day && n.currency === currency)
+				.reduce((a, n) => a + n.income - n.outcome, 0);
+			return cents ? [{ cents, currency }] : [];
+		});
+		if (!g.net.length) g.net = [{ cents: 0, currency: g.items[0].currency }];
+	}
 }

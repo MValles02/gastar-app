@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
-import { createAccount, gotoHydrated, submitLogin, signUpVerified, withDb } from './helpers';
+import { gotoHydrated, insert, newUser, SIGNED_OUT, submitLogin, withDb } from './helpers';
 import { latestMail } from './outbox';
 
 // Google is the fake in e2e/fake-google.js: its /authorize page asks for the profile to answer with.
+test.use(SIGNED_OUT);
+
 const password = 'e2e-pass-1234';
 let n = 0;
 const uniqueEmail = () => `e2e+google-${Date.now()}-${n++}@gastar.local`;
@@ -25,6 +27,12 @@ async function continueWithGoogle(
 
 const expectHome = (page: Page) => expect(page).toHaveURL(/\/$/);
 
+/** Inserts an ARS account for the user `id`. */
+const bankAccount = (id: string, name: string) =>
+	insert('financial_accounts', [
+		{ owner_id: id, name, currency: 'ARS', initial_balance: 0, icon: 'bank', color: 'green' }
+	]);
+
 test('a new Google user lands signed in on Inicio without a verification email', async ({
 	page,
 	request
@@ -43,16 +51,10 @@ test('a new Google user lands signed in on Inicio without a verification email',
 	expect(rows).toEqual([{ id_token: null }]);
 });
 
-test('Google joins a verified password account with the same email', async ({
-	page,
-	request,
-	baseURL
-}) => {
-	const email = uniqueEmail();
-	await signUpVerified(page, request, { email, password, name: 'E2E Google' });
+test('Google joins a verified password account with the same email', async ({ page }) => {
+	const { id, email } = await newUser('google-join');
 	const account = `Cuenta Google ${Date.now()}`;
-	await createAccount(page, baseURL!, account, 'ARS');
-	await page.context().clearCookies();
+	await bankAccount(id, account);
 
 	await continueWithGoogle(page, { email });
 	await expectHome(page);
@@ -60,7 +62,7 @@ test('Google joins a verified password account with the same email', async ({
 	await expect(page.getByText(account)).toBeVisible();
 
 	await page.context().clearCookies();
-	await submitLogin(page, email, password);
+	await submitLogin(page, email);
 	await expectHome(page);
 });
 
@@ -143,14 +145,13 @@ test('a Google-only user creates a password after confirming with Google and the
 });
 
 test('a Google-only user deletes the account only after confirming with Google', async ({
-	page,
-	baseURL
+	page
 }) => {
 	const email = uniqueEmail();
 	await continueWithGoogle(page, { email });
 	await expectHome(page);
-	await createAccount(page, baseURL!, `Cuenta baja ${Date.now()}`, 'ARS');
 	const [{ id: userId }] = await withDb((sql) => sql`select id from "user" where email = ${email}`);
+	await bankAccount(userId, `Cuenta baja ${Date.now()}`);
 
 	await gotoHydrated(page, '/profile/delete');
 	await expect(page.getByText(es.profile.delete.account(email))).toBeVisible();

@@ -5,7 +5,7 @@
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 	import { groupedAmount } from '#lib/amount-input.ts';
 	import { es } from '#lib/copy/es.ts';
-	import { appear } from '#lib/motion.ts';
+	import FieldError from '#lib/components/base/FieldError.svelte';
 
 	/**
 	 * Labelled text input as a card row: the muted label at the left and the value right-aligned (sits
@@ -79,18 +79,27 @@
 
 {#snippet message()}
 	{#if error}
-		<p class="msg error" id={errorId} role="alert" in:appear>{error}</p>
+		<FieldError message={error} id={errorId} inset />
 	{:else if hint}
-		<p class="msg" id={errorId}>{hint}</p>
+		<p
+			class={['pb-3 font-size-sm text-muted-foreground', icon ? 'ps-15 pe-row-x' : 'px-row-x']}
+			id={errorId}
+		>
+			{hint}
+		</p>
 	{/if}
 {/snippet}
 
-<div class="wrap">
-	<div class="row" class:has-icon={!!icon}>
-		<label class="lbl" class:has-prefix={!!prefix} for={id}>
+<div>
+	<!-- Same focus state as every form row: the row fills, the input draws no ring. -->
+	<div class="flex items-center gap-3 px-row-x focus-within:bg-muted">
+		<label
+			class="flex min-h-14 min-w-0 flex-1 cursor-text flex-row items-center gap-3 font-size-base text-foreground"
+			for={id}
+		>
 			{#if icon}<Glyph {icon} tone="neutral" />{/if}
-			<span class="k">{label}</span>
-			{#if prefix}<span class="prefix">{prefix}</span>{/if}
+			<span class="flex-none text-muted-foreground">{label}</span>
+			{#if prefix}<span class="ms-auto -me-2 flex-none text-muted-foreground">{prefix}</span>{/if}
 			<input
 				{id}
 				{name}
@@ -107,12 +116,22 @@
 				{@attach (node) => (amount ? groupedAmount(node) : undefined)}
 				aria-invalid={bad}
 				aria-describedby={described}
+				class={[
+					'min-h-14 w-auto scroll-mb-24 rounded-none border-0 bg-transparent p-0 text-right placeholder:text-muted-foreground focus-visible:outline-none',
+					prefix ? 'min-w-ch flex-initial field-sizing-content' : 'min-w-0 shrink grow basis-16'
+				]}
 			/>
 		</label>
 		{#if type === 'password'}
-			<button type="button" class="reveal" aria-pressed={reveal} onclick={() => (reveal = !reveal)}>
+			<!-- The icon is small; the ::after grows the hit area to the tap target. -->
+			<button
+				type="button"
+				class="relative inline-flex size-pill flex-none cursor-pointer items-center justify-center rounded-full bg-transparent text-muted-foreground after:absolute after:-inset-1.5"
+				aria-pressed={reveal}
+				onclick={() => (reveal = !reveal)}
+			>
 				<Icon name={reveal ? 'eye-off' : 'eye'} size="sm" />
-				<span class="visually-hidden">
+				<span class="sr-only">
 					{reveal ? es.ui.hidePassword : es.ui.showPassword}
 				</span>
 			</button>
@@ -121,115 +140,3 @@
 	</div>
 	{@render message()}
 </div>
-
-<style>
-	/* The icon is small; the ::after grows the hit area to the tap target. */
-	.reveal {
-		position: relative;
-		display: inline-flex;
-		flex: none;
-		align-items: center;
-		justify-content: center;
-		width: var(--size-pill);
-		height: var(--size-pill);
-		padding: 0;
-		border: 0;
-		border-radius: var(--radius-pill);
-		background: transparent;
-		color: var(--text-muted);
-		cursor: pointer;
-	}
-
-	.reveal::after {
-		content: '';
-		position: absolute;
-		inset: calc((var(--size-pill) - var(--tap-target)) / 2);
-	}
-
-	.reveal:focus-visible {
-		outline: 2px solid var(--ring);
-	}
-
-	.msg {
-		margin: 0;
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-	}
-
-	.msg.error {
-		color: var(--negative);
-	}
-
-	.row {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		padding: 0 var(--space-row-x);
-	}
-
-	/* Same focus state as every form row: the row fills, the input draws no ring. */
-	.row:focus-within {
-		background: var(--muted);
-	}
-
-	.lbl {
-		display: flex;
-		flex: 1 1 0;
-		min-width: 0;
-		flex-direction: row;
-		align-items: center;
-		gap: var(--space-3);
-		min-height: 3.5rem;
-		font-size: var(--font-size-base);
-		color: var(--text);
-		cursor: text;
-	}
-
-	.prefix {
-		flex: none;
-		margin-inline-start: auto;
-		margin-inline-end: calc(var(--space-3) * -1 + 0.25rem);
-		color: var(--text-muted);
-	}
-
-	.lbl.has-prefix input {
-		flex: 0 1 auto;
-		field-sizing: content;
-		min-width: 1ch;
-	}
-
-	.k {
-		flex: none;
-		color: var(--text-muted);
-	}
-
-	.lbl input {
-		flex: 1 1 4rem;
-		min-width: 0;
-		width: auto;
-		min-height: 3.5rem;
-		padding: 0;
-		border: 0;
-		border-radius: 0;
-		background: transparent;
-		text-align: right;
-		scroll-margin-bottom: 6rem;
-	}
-
-	.lbl input::placeholder {
-		color: var(--text-muted);
-		opacity: 1;
-	}
-
-	.lbl input:focus-visible {
-		outline: none;
-	}
-
-	.wrap .msg {
-		padding: 0 var(--space-row-x) var(--space-3);
-	}
-
-	.wrap:has(.has-icon) .msg {
-		padding-inline-start: calc(var(--space-row-x) + var(--size-lead) + var(--space-3));
-	}
-</style>

@@ -6,7 +6,6 @@
 	import { es } from '#lib/copy/es.ts';
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import CircleButton from '#lib/components/base/CircleButton.svelte';
-	import Header from '#lib/components/base/Header.svelte';
 
 	// A sheet rendered inside another one (its content, or a component in it) stacks over it.
 	const IN_SHEET = Symbol.for('sheet');
@@ -18,18 +17,20 @@
 	let {
 		title,
 		open = $bindable(false),
+		onopen,
 		onclose,
 		onclosed,
 		nested = insideSheet,
 		variant = 'auto',
 		bare = false,
 		initialFocus,
-		start,
 		footer,
 		children
 	}: {
 		title: string;
 		open?: boolean;
+		/** Runs each time it opens, however it was opened (e.g. to re-seed staged values). */
+		onopen?: () => void;
 		onclose?: () => void;
 		/** Runs once the close animation has ended (focus is back on the trigger by then). */
 		onclosed?: () => void;
@@ -41,20 +42,19 @@
 		bare?: boolean;
 		/** CSS selector of the element inside the sheet to focus when it opens (default: the dialog's own choice). */
 		initialFocus?: string;
-		/** A control at the header's left, opposite the X (e.g. a delete circle). */
-		start?: Snippet;
-		/** Pinned below the scrolling body (the filter sheets' Limpiar / Ver N buttons). */
+		/** Pinned below the scrolling body (the filter sheets' Limpiar / Ver N buttons, which size themselves). */
 		footer?: Snippet;
 		children: Snippet;
 	} = $props();
 
 	let drawerEl = $state<HTMLElement | null>(null);
 	let wasOpen = false;
-	// `onclosed` fires once per open -> closed change, whoever closed it (vaul's own onAnimationEnd only
-	// runs for closes it handles itself, not when the parent sets `open`). Reopening cancels it.
+	// `onopen` and `onclosed` fire once per change, whoever made it (vaul's callbacks and onAnimationEnd only
+	// run for changes it handles itself, not when the parent sets `open`). Reopening cancels `onclosed`.
 	$effect(() => {
 		if (open) {
 			wasOpen = true;
+			untrack(() => onopen?.());
 			return;
 		}
 		if (!wasOpen) return;
@@ -105,23 +105,12 @@
 	});
 </script>
 
-{#snippet heading(text: string)}
-	<Drawer.Title class="sheet-title">{text}</Drawer.Title>
-{/snippet}
-
-{#snippet close()}
-	<Drawer.Close>
-		{#snippet child({ props })}
-			<CircleButton {...props} icon="close" tone="ghost" label={es.ui.close} />
-		{/snippet}
-	</Drawer.Close>
-{/snippet}
-
 {#snippet content()}
 	<!-- A tap on a toast (Deshacer) is not an outside tap: it must not close the sheet. -->
 	<Drawer.Content
-		class="sheet"
-		data-variant={variant}
+		class="mx-auto w-full max-w-sheet {variant === 'tall'
+			? 'data-[vaul-drawer-direction=bottom]:h-sheet-tall data-[vaul-drawer-direction=bottom]:max-h-none'
+			: 'data-[vaul-drawer-direction=bottom]:max-h-sheet-auto'}"
 		bind:ref={drawerEl}
 		onOpenAutoFocus={(e) => {
 			if (!initialFocus) return;
@@ -134,15 +123,29 @@
 			if ((e.target as Element | null)?.closest?.('[data-sonner-toast]')) e.preventDefault();
 		}}
 	>
-		<Header variant="sheet" {title} {heading} {start} end={close} />
+		<!-- The title centred between the X and an equal empty column (the ::before); a long one wraps. -->
+		<header class="flex items-center px-4 py-3 before:size-control before:flex-none">
+			<Drawer.Title
+				class="min-w-0 flex-1 text-center text-lg leading-tight font-semibold text-balance wrap-anywhere"
+			>
+				{title}
+			</Drawer.Title>
+			<Drawer.Close>
+				{#snippet child({ props })}
+					<CircleButton {...props} icon="close" tone="ghost" label={es.ui.close} />
+				{/snippet}
+			</Drawer.Close>
+		</header>
 		{#if bare}
 			{@render children()}
 		{:else}
-			<div class="body" class:with-footer={!!footer}>
+			<div class={['min-h-0 overflow-y-auto px-4', footer ? 'pb-4' : 'pb-safe-bottom']}>
 				{@render children()}
 			</div>
 		{/if}
-		{#if footer}<div class="footer">{@render footer()}</div>{/if}
+		{#if footer}<div class="flex gap-3 bg-popover px-4 pt-3 pb-safe-bottom-sm">
+				{@render footer()}
+			</div>{/if}
 	</Drawer.Content>
 {/snippet}
 
@@ -166,56 +169,3 @@
 		{@render content()}
 	</Drawer.Root>
 {/if}
-
-<style>
-	:global(.sheet) {
-		width: 100%;
-		max-width: var(--size-sheet);
-		margin-inline: auto;
-	}
-
-	:global(.sheet[data-vaul-drawer-direction='bottom'][data-variant='auto']) {
-		max-height: calc(var(--size-sheet-auto) - var(--kb-inset, 0px));
-	}
-
-	:global(.sheet[data-vaul-drawer-direction='bottom'][data-variant='tall']) {
-		height: calc(var(--size-sheet-tall) - var(--kb-inset, 0px));
-		max-height: none;
-	}
-
-	:global(.sheet .sheet-title) {
-		font-size: var(--font-size-lg);
-		font-weight: 600;
-		line-height: 1.25;
-		text-align: center;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.body {
-		min-height: 0;
-		overflow-y: auto;
-		padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
-	}
-
-	.body.with-footer {
-		padding-bottom: var(--space-4);
-	}
-
-	.footer {
-		display: flex;
-		gap: var(--space-3);
-		padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
-		background: var(--popover);
-	}
-
-	.footer > :global(*) {
-		flex: 1 1 0;
-		min-width: 0;
-	}
-
-	.footer > :global(.wide) {
-		flex-grow: 2;
-	}
-</style>

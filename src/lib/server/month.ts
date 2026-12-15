@@ -1,16 +1,11 @@
-import { dayOfMonth, MONTH_RE } from '#lib/dates.ts';
-import { APP_TZ, LOCALE, shortDay } from '#lib/locale.ts';
+import { currentMonth, lastMonths, monthRange, MONTH_RE, shiftMonth } from '#lib/dates.ts';
+import { LOCALE, shortDay } from '#lib/locale.ts';
+import { APP_TZ } from '#lib/shared/runtime.js';
 import { HISTORY_MONTHS } from '#lib/server/constants.ts';
-
-const DAY_RE = /^(\d{4}-(?:0[1-9]|1[0-2]))-\d{2}$/;
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function currentMonth(now: Date): string {
-	return localDay(now).slice(0, 7);
-}
-
-export function parseMonth(raw: string | null, now: Date): string {
+function parseMonth(raw: string | null, now: Date): string {
 	const current = currentMonth(now);
 	return raw !== null && MONTH_RE.test(raw) ? raw : current;
 }
@@ -33,42 +28,6 @@ export function monthNav(ym: string, now = new Date()) {
 		next: shiftMonth(ym, 1),
 		isCurrent: ym >= currentMonth(now)
 	};
-}
-
-function offsetAt(probe: Date): string {
-	const name = new Intl.DateTimeFormat('en-US', { timeZone: APP_TZ, timeZoneName: 'longOffset' })
-		.formatToParts(probe)
-		.find((p) => p.type === 'timeZoneName')!.value;
-	return name === 'GMT' ? '+00:00' : name.slice(3);
-}
-
-export function shiftMonth(ym: string, delta: 1 | -1): string {
-	const [y, m] = ym.split('-').map(Number);
-	const d = new Date(Date.UTC(y, m - 1 + delta, 1));
-	return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-}
-
-export function lastMonths(ym: string, n: number): string[] {
-	const out = [ym];
-	while (out.length < n) out.unshift(shiftMonth(out[0], -1));
-	return out;
-}
-
-export function daysInMonth(ym: string): number {
-	const [y, m] = ym.split('-').map(Number);
-	return new Date(Date.UTC(y, m, 0)).getUTCDate();
-}
-
-/** Day of `ym` that counts as "today": today's day in the current month, the last day for past months, 0 for future ones. */
-export function elapsedDays(ym: string, todayYmd: string): number {
-	const todayYm = todayYmd.slice(0, 7);
-	if (ym === todayYm) return dayOfMonth(todayYmd);
-	return ym < todayYm ? daysInMonth(ym) : 0;
-}
-
-export function monthRange(ym: string): { start: Date; end: Date } {
-	const at = (m: string) => new Date(`${m}-01T00:00:00${offsetAt(new Date(`${m}-01T12:00:00Z`))}`);
-	return { start: at(ym), end: at(shiftMonth(ym, 1)) };
 }
 
 export function lastFullMonths(ym: string) {
@@ -109,37 +68,9 @@ export function dateLabel(d: Date): string {
 	return shortDay(d, new Date(), { weekday: true });
 }
 
-/** Start (00:00 Buenos Aires) of a "YYYY-MM-DD" day; null for impossible dates. */
-export function dayStart(ymd: string): Date | null {
-	if (!DAY_RE.test(ymd)) return null;
-	// Probe the offset at both ends of the day so mid-month DST transitions resolve either way.
-	for (const t of ['00:00:00', '12:00:00']) {
-		// Days past 31 (or 00) parse as Invalid Date, which offsetAt cannot format.
-		const probe = new Date(`${ymd}T${t}Z`);
-		if (Number.isNaN(probe.getTime())) return null;
-		const d = new Date(`${ymd}T00:00:00${offsetAt(probe)}`);
-		if (!Number.isNaN(d.getTime()) && localDay(d) === ymd) return d;
-	}
-	return null;
-}
-
-export function localDay(d: Date): string {
-	return new Intl.DateTimeFormat('en-CA', {
-		timeZone: APP_TZ,
-		year: 'numeric',
-		month: '2-digit',
-		day: '2-digit'
-	}).format(d);
-}
-
 /**
  * "Hoy", "Ayer" or e.g. "mié 23 sep" (year added when not todayYmd's year).
  */
 export function dayHeading(ymd: string, todayYmd: string): string {
 	return shortDay(ymd, new Date(`${todayYmd}T12:00:00-03:00`), { weekday: true, relative: true });
-}
-
-export function nextDay(ymd: string): string {
-	const [y, m, d] = ymd.split('-').map(Number);
-	return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
 }

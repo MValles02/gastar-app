@@ -1,5 +1,5 @@
-import { redirect } from '@sveltejs/kit';
 import { formFail } from '#lib/form.ts';
+import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
 import { isValidPasswordLength } from '#lib/fields.ts';
 import { auth } from '#lib/server/auth.ts';
@@ -39,7 +39,7 @@ export const actions: Actions = {
 				await auth.api.setPassword({ body: { newPassword }, headers: request.headers });
 			} catch (err) {
 				if (!isApiError(err)) throw err;
-				return formFail(400, { formError: es.profile.errors.createFailed });
+				return formFail(400, { errors: { form: es.profile.errors.createFailed } });
 			}
 			redirect(303, '/profile');
 		}
@@ -59,11 +59,11 @@ export const actions: Actions = {
 		} catch (err) {
 			if (!isApiError(err)) throw err;
 			if (isApiError(err, INVALID_PASSWORD)) {
-				gate.recordFailure();
+				await gate.recordFailure();
 				errors.current = es.profile.errors.currentWrong;
 				return formFail(400, { errors });
 			}
-			return formFail(400, { formError: es.profile.errors.changeFailed });
+			return formFail(400, { errors: { form: es.profile.errors.changeFailed } });
 		}
 
 		redirect(303, '/profile');

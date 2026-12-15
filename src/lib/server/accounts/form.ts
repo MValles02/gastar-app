@@ -1,12 +1,9 @@
-import { NAME_MAX_LENGTH } from '#lib/constants.ts';
 import { es } from '#lib/copy/es.ts';
 import { CURRENCIES, formatAmountInput, parseAmount, type Currency } from '#lib/money.ts';
 import { ACCOUNT_ICONS, SWATCHES, toIconKey, toSwatchKey } from '#lib/appearance.ts';
-import { amountFor, editFormData, readFields, requiredText } from '../forms';
+import { amountFor, editFormData, readFields, nameField, type FormParse } from '../forms';
 
 export const FIELDS = ['name', 'currency', 'initialBalance', 'icon', 'color'] as const;
-/** The only fields `?/update` takes; the currency never changes there. */
-export const EDITABLE = ['name', 'icon', 'color', 'initialBalance'] as const;
 
 export type AccountData = {
 	name: string;
@@ -16,16 +13,8 @@ export type AccountData = {
 	icon: string;
 	color: string;
 };
-export type AccountFormErrors = Partial<Record<keyof AccountData, string>>;
-/** `values` are the raw submitted strings, for re-rendering the form after a failure. */
-export type AccountFormResult<D = AccountData> = { values: Record<string, string> } & (
-	{ ok: true; data: D } | { ok: false; errors: AccountFormErrors }
-);
-
-const nameField = requiredText(NAME_MAX_LENGTH, {
-	empty: es.common.fields.enterName,
-	long: es.common.fields.tooLong('El nombre', NAME_MAX_LENGTH)
-});
+type AccountFormErrors = Partial<Record<keyof AccountData, string>>;
+type AccountFormResult<D = AccountData> = FormParse<D, Record<string, string>, AccountFormErrors>;
 
 export const toFormValues = (a: {
 	name: string;
@@ -41,8 +30,9 @@ export const toFormValues = (a: {
 	color: toSwatchKey(a.color) ?? 'green'
 });
 
+/** The form `?/update` validates: the currency never changes there. */
 export const editedForm = (row: Parameters<typeof toFormValues>[0], posted: FormData) =>
-	editFormData(toFormValues(row), posted, EDITABLE);
+	editFormData(toFormValues(row), posted, ['name', 'icon', 'color', 'initialBalance']);
 
 export function parseAccountForm(
 	fd: FormData,
@@ -63,8 +53,7 @@ export function parseAccountForm(fd: FormData, mode: 'create' | 'edit'): Account
 
 	const rawBalance = values.initialBalance.trim();
 	const initialBalance = rawBalance === '' ? 0 : parseAmount(rawBalance);
-	if (initialBalance === null)
-		errors.initialBalance = `Ingresá un monto válido ${es.common.amount.example}.`;
+	if (initialBalance === null) errors.initialBalance = es.accounts.errors.initialBalance;
 	// A locked currency is not submitted in edit mode; the edit action checks it against the account.
 	else if (currency) {
 		const whole = amountFor(currency)(initialBalance);

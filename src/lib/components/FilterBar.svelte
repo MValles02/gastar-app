@@ -53,8 +53,7 @@
 
 <form
 	method="GET"
-	class="search"
-	class:on-primary={tone === 'primary'}
+	class="flex flex-col gap-3"
 	data-sveltekit-reset="false"
 	data-sveltekit-replacestate
 	bind:this={searchForm}
@@ -67,7 +66,7 @@
 			<input type="hidden" name={k} value={v} />
 		{/each}
 	{/if}
-	<div class="tools" class:end={!search}>
+	<div class={['flex items-center gap-2', !search && 'justify-end']}>
 		{#if search}
 			<SearchField
 				value={q}
@@ -79,7 +78,7 @@
 		{/if}
 		<CircleButton
 			icon="filters"
-			class="trigger"
+			class={[tone === 'primary' ? 'border-transparent' : active > 0 && 'border-foreground']}
 			label={es.ui.filters}
 			badge={active > 0 ? active : undefined}
 			data-active={active > 0 ? '' : undefined}
@@ -92,47 +91,10 @@
 
 {#if filters}
 	<noscript>
-		<form method="GET" class="plain">
+		<form method="GET" class="flex flex-col gap-4">
 			{#if q}<input type="hidden" name="q" value={q} />{/if}
 			{@render filters(() => {})}
 			<Button type="submit">{es.ui.applyFilters}</Button>
 		</form>
 	</noscript>
 {/if}
-
-<style>
-	.search {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-	}
-
-	.tools {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-	}
-
-	.tools.end {
-		justify-content: flex-end;
-	}
-
-	.tools :global(.trigger) {
-		flex: none;
-	}
-
-	.tools :global(.trigger[data-active]) {
-		border-color: var(--text);
-	}
-
-	/* No edge on the band. */
-	.on-primary .tools :global(.trigger) {
-		border-color: transparent;
-	}
-
-	.plain {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-</style>

@@ -1,12 +1,11 @@
-import { fail, redirect } from '@sveltejs/kit';
+import { localDay } from '#lib/dates.ts';
+import { formFail } from '#lib/form.ts';
+import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
-import { ALREADY_REVIEWED, UNMATCHED_FAILED } from '#lib/imports.ts';
-import type { Currency } from '#lib/money.ts';
-import { undoApprovalAction } from '#lib/server/imports/actions.ts';
+import { postedItemId, undoApprovalAction } from '#lib/server/imports/actions.ts';
 import {
 	approveAllSuggested,
 	approveSuggestion,
-	counterAccountsOf,
 	suggestionContext
 } from '#lib/server/imports/approve.ts';
 import { sourceStatus, syncNow } from '#lib/server/imports/automatic.ts';
@@ -18,24 +17,14 @@ import {
 	listUnmatchedAlerts
 } from '#lib/server/imports/galicia/unmatched.ts';
 import { listUnknownCards } from '#lib/server/imports/cards.ts';
-import { importPrefill, importTitle, installmentAmounts } from '#lib/server/imports/rules.ts';
-import { importSource } from '#lib/server/imports/sources.ts';
+import { importTitle } from '#lib/server/imports/rules.ts';
+import { agoLabel, inboxGroups } from '#lib/server/imports/inbox.ts';
 import { getImport, listAutoApproved, listPendingImports } from '#lib/server/imports/store.ts';
-import { dayHeading, localDay } from '#lib/server/month.ts';
-import { isUuid } from '#lib/server/db/util.ts';
 import { pgErrorCode } from '#lib/server/db/errors.ts';
+import { shortDay } from '#lib/locale.ts';
 import { requireUser } from '#lib/server/guards.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { importBulkHref, readImportFlags } from '#lib/toast-flags.ts';
-
-/** "Recién", "Hace 5 min", "Hace 2 h", "Hace 3 d". */
-function agoLabel(at: Date, now: Date): string {
-	const min = Math.max(0, Math.floor((now.getTime() - at.getTime()) / 60_000));
-	if (min < 1) return es.imports.inbox.ago.now;
-	if (min < 60) return es.imports.inbox.ago.min(min);
-	if (min < 24 * 60) return es.imports.inbox.ago.hour(Math.floor(min / 60));
-	return es.imports.inbox.ago.day(Math.floor(min / (24 * 60)));
-}
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const userId = requireUser(locals).id;
@@ -47,84 +36,29 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		listAutoApproved(userId),
 		listUnmatchedAlerts(userId)
 	]);
-	const l = linkedSources({ mp, gmail }, galicia);
-	const mpOn = l.mp;
-	const gmailOn = l.gmail;
+	const linked = linkedSources({ mp, gmail }, galicia);
 	// Nothing to review and no source linked: send the user to the connections.
-	if (!l.mp && !l.galicia && !l.gmail && items.length === 0 && autoRows.length === 0) {
+	if (
+		!linked.mp &&
+		!linked.galicia &&
+		!linked.gmail &&
+		items.length === 0 &&
+		autoRows.length === 0
+	) {
 		redirect(303, '/profile/vinculaciones');
 	}
-	// The source only disambiguates when the pending items come from more than one.
-	const mixed = new Set(items.map((i) => i.source)).size > 1;
-	const sync = mpOn ? mp : null;
-	const gmailState = gmailOn ? gmail : null;
-	const unknownCards = gmailOn ? await listUnknownCards(userId) : [];
+	// Each automatic source's status, only while it is linked.
+	const sync = linked.mp ? mp : null;
+	const gmailState = linked.gmail ? gmail : null;
+	const unknownCards = linked.gmail ? await listUnknownCards(userId) : [];
 
 	const now = new Date();
 	const today = localDay(now);
-	let suggested = 0;
-	const groups: {
-		day: string;
-		heading: string;
-		items: {
-			id: string;
-			title: string;
-			amount: number;
-			currency: Currency;
-			isCredit: boolean;
-			suggestion: string | null;
-			/** The suggestion's category look, a transfer, or null when there is none. */
-			look: { category: { icon: string | null; color: string | null } } | { transfer: true } | null;
-			source: string | null;
-			/** Cuotas of an installment purchase and the fixed payment amount of each; null otherwise. */
-			cuotas: { n: number; amount: number } | null;
-		}[];
-	}[] = [];
-	for (const i of items) {
-		const day = localDay(i.occurredAt);
-		let group = groups.at(-1);
-		if (group?.day !== day) {
-			group = { day, heading: dayHeading(day, today), items: [] };
-			groups.push(group);
-		}
-		const prefill = importPrefill(
-			i,
-			ctx.rules,
-			ctx.categories,
-			counterAccountsOf(ctx.accounts, i),
-			ctx.fixed
-		);
-		const suggestion = prefill.suggestion;
-		if (suggestion !== null) suggested++;
-		const category = ctx.categories.find((c) => c.id === prefill.categoryId);
-		const look = category
-			? { category: { icon: category.icon, color: category.color } }
-			: suggestion !== null && prefill.type === 'transfer'
-				? { transfer: true as const }
-				: null;
-		group.items.push({
-			id: i.id,
-			// A suggested row reads as what it will be booked as (the rule's description).
-			title: suggestion !== null ? prefill.description : importTitle(i),
-			amount: i.amount,
-			currency: i.currency,
-			isCredit: i.isCredit,
-			suggestion,
-			look,
-			source: mixed ? importSource(i.source).label : null,
-			cuotas:
-				i.installments && i.installmentTotal
-					? {
-							n: i.installments,
-							amount: installmentAmounts(i.installmentTotal, i.installments, i.currency).rule
-						}
-					: null
-		});
-	}
+	const { groups, suggested } = inboxGroups(items, ctx, today);
 
-	const { done, bulk, upload } = readImportFlags(url.searchParams);
+	const { bulk, upload } = readImportFlags(url.searchParams);
 	return {
-		mpLinked: mpOn,
+		mpLinked: linked.mp,
 		gmailLinked: gmail?.state === 'linked',
 		// Cards with alerts whose type the user has not said yet.
 		unknownCards,
@@ -154,10 +88,20 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			sync?.lastRunAt || gmailState?.lastRunAt
 				? agoLabel((sync?.lastRunAt ?? gmailState?.lastRunAt)!, now)
 				: null,
-		done,
 		groups,
-		// Approved automatically in the last 30 days; the line opens their list (/imports/auto).
-		autoCount: autoRows.length
+		// Approved automatically in the last 30 days, each one undoable, titled by what the movement is called.
+		auto: autoRows.map((i) => ({
+			id: i.id,
+			title: i.description.trim() || importTitle(i),
+			amount: i.amount,
+			currency: i.currency,
+			isCredit: i.isCredit,
+			// "Categoría · fecha", the date short enough for a phone: "Hoy", "Ayer" or "25 oct".
+			date: shortDay(localDay(i.occurredAt), now, { relative: true }),
+			target: i.category ?? i.counterAccount,
+			// The movement's category look; null for a transfer (it shows the transfer icon).
+			look: i.category ? { icon: i.categoryIcon, color: i.categoryColor } : null
+		}))
 	};
 };
 
@@ -170,19 +114,20 @@ export const actions: Actions = {
 	/** Quick "Aprobar" of one suggested row; answers with the id so the page can offer Deshacer. */
 	approveOne: async ({ locals, request }) => {
 		const userId = requireUser(locals).id;
-		const id = String((await request.formData()).get('id') ?? '');
-		if (!isUuid(id)) return fail(400, { message: es.imports.errors.approveFailed });
+		const id = await postedItemId(request);
+		if (!id) return formFail(400, { errors: { form: es.imports.errors.approveFailed } });
 		const item = await getImport(userId, id);
-		if (!item || item.status !== 'pending') return fail(409, { message: ALREADY_REVIEWED });
+		if (!item || item.status !== 'pending')
+			return formFail(409, { errors: { form: es.imports.inbox.alreadyReviewed } });
 		const ctx = await suggestionContext(userId);
 		try {
 			const out = await approveSuggestion(userId, item, ctx);
-			if (out === 'none') return fail(400, { message: es.imports.errors.review });
+			if (out === 'none') return formFail(400, { errors: { form: es.imports.errors.review } });
 			if (out === 'approved') return { approvedId: id };
-			return fail(409, { message: ALREADY_REVIEWED });
+			return formFail(409, { errors: { form: es.imports.inbox.alreadyReviewed } });
 		} catch (e) {
 			console.error('[imports] quick approve failed', pgErrorCode(e) ?? 'unknown');
-			return fail(400, { message: es.imports.errors.approveFailed });
+			return formFail(400, { errors: { form: es.imports.errors.approveFailed } });
 		}
 	},
 
@@ -191,21 +136,22 @@ export const actions: Actions = {
 	/** "Descartar" of an alert that never appeared in a statement: undoes its movement and rejects the item. */
 	discardUnmatched: async ({ locals, request }) => {
 		const userId = requireUser(locals).id;
-		const id = String((await request.formData()).get('id') ?? '');
-		if (!isUuid(id)) return fail(400, { message: UNMATCHED_FAILED.discard });
+		const id = await postedItemId(request);
+		if (!id) return formFail(400, { errors: { form: es.imports.inbox.unmatchedFailed.discard } });
 		const result = await discardUnmatched(userId, id);
 		if (result === 'changed') {
-			return fail(409, { message: es.imports.errors.discardChanged });
+			return formFail(409, { errors: { form: es.imports.errors.discardChanged } });
 		}
-		if (result === 'stale') return fail(409, { message: UNMATCHED_FAILED.discard });
+		if (result === 'stale')
+			return formFail(409, { errors: { form: es.imports.inbox.unmatchedFailed.discard } });
 		return { discardedId: id };
 	},
 
 	/** "Dejar": keeps the alert's movement and drops it from the list. */
 	keepUnmatched: async ({ locals, request }) => {
-		const id = String((await request.formData()).get('id') ?? '');
-		if (!isUuid(id) || !(await keepUnmatched(requireUser(locals).id, id))) {
-			return fail(409, { message: UNMATCHED_FAILED.keep });
+		const id = await postedItemId(request);
+		if (!id || !(await keepUnmatched(requireUser(locals).id, id))) {
+			return formFail(409, { errors: { form: es.imports.inbox.unmatchedFailed.keep } });
 		}
 		return { keptId: id };
 	},

@@ -1,30 +1,21 @@
 // "Nuevo movimiento" as a drawer opened from the + button over the current screen. Runs as `otro`.
 import { expect, test, type Page } from '@playwright/test';
 import {
-	deleteMovements,
+	cleanupAfterEach,
 	findMovements,
-	login,
 	OTHER_EMAIL,
 	PHONE,
 	pick,
 	save,
 	setCurrencyCookie,
 	toast,
-	unique,
+	signedInAs,
 	gotoHydrated
 } from './helpers';
 
-test.use({ viewport: PHONE });
+test.use({ viewport: PHONE, ...signedInAs(OTHER_EMAIL) });
 
-const created: string[] = [];
-
-test.beforeEach(async ({ page }) => {
-	await login(page, OTHER_EMAIL);
-});
-
-test.afterEach(async ({ page, baseURL }) => {
-	for (const prefix of created.splice(0)) await deleteMovements(page, baseURL!, prefix);
-});
+const unique = cleanupAfterEach(OTHER_EMAIL);
 
 const drawer = (page: Page) => page.getByRole('dialog', { name: 'Nuevo movimiento' });
 
@@ -42,14 +33,11 @@ async function fill(page: Page, description: string) {
 	await page.locator('input[name="description"]').fill(description);
 }
 
-test('Cuenta comes preselected and the movement is saved to that account', async ({
-	page,
-	baseURL
-}) => {
-	const description = unique(created, 'Preseleccion');
+test('Cuenta comes preselected and the movement is saved to that account', async ({ page }) => {
+	const description = unique('Preseleccion');
 	// The default is the first account in the selected currency. movement-detail.e2e.ts creates and deletes
 	// ARS accounts for `otro`, so pin USD, where the only account is the seeded one.
-	await setCurrencyCookie(page, baseURL!, 'USD');
+	await setCurrencyCookie(page, 'USD');
 	await open(page);
 	const account = drawer(page).getByRole('button', { name: /^Cuenta/ });
 	await expect(account).not.toContainText('Elegir');
@@ -62,15 +50,12 @@ test('Cuenta comes preselected and the movement is saved to that account', async
 	await page.goto(href);
 	await expect(page.getByRole('button', { name: `Cuenta ${name}` })).toBeVisible();
 
-	// Deshacer on the saved toast removes the created movement.
-	const undone = unique(created, 'Deshacer');
+	// Saved from Movimientos: the drawer closes and the list behind it shows the new movement.
+	const listed = unique('Listado');
 	await open(page, '/movements');
-	await fill(page, undone);
+	await fill(page, listed);
 	await pick(page, 'Categoría', 'Ajena');
 	await save(drawer(page)).click();
 	await expect(drawer(page)).toBeHidden();
-	await expect(page.getByText(undone)).toBeVisible();
-	await toast(page).getByRole('button', { name: 'Deshacer' }).click();
-	await expect(page.getByText(undone)).toHaveCount(0);
-	expect(await findMovements(page, undone)).toHaveLength(0);
+	await expect(page.getByText(listed)).toBeVisible();
 });

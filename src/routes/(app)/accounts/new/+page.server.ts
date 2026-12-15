@@ -1,5 +1,5 @@
-import { redirect } from '@sveltejs/kit';
 import { formFail } from '#lib/form.ts';
+import { redirect } from '@sveltejs/kit';
 import type { Actions } from './$types';
 import { parseAccountForm } from '#lib/server/accounts/form.ts';
 import { createAccount } from '#lib/server/accounts/queries.ts';

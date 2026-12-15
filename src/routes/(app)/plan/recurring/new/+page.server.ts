@@ -1,6 +1,5 @@
 import { redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { planReturn } from '#lib/plan-wizard.ts';
 import { createRecurring } from '#lib/server/recurring/queries.ts';
 import { requireUser } from '#lib/server/guards.ts';
 import { newRuleInitial, readRecurringForm } from '#lib/server/recurring/form.ts';
@@ -13,7 +12,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const pickers = await movementPickers(userId);
 	return {
 		...pickers,
-		returnHref: planReturn(url.searchParams.get('wizard')),
 		type,
 		initial: await newRuleInitial(userId, {
 			type,
@@ -24,11 +22,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ locals, request, url }) => {
+	default: async ({ locals, request }) => {
 		const userId = requireUser(locals).id;
 		const r = await readRecurringForm(userId, await request.formData());
 		if (r.failure) return r.failure;
 		await createRecurring(userId, r.data);
-		redirect(303, planReturn(url.searchParams.get('wizard')));
+		redirect(303, '/plan');
 	}
 };

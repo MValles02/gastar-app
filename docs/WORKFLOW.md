@@ -36,7 +36,7 @@ Every app `package.json` has `packageManager: pnpm@12.6.0`, `engines.node: ">=24
 | `lint` | yes | `prettier --check .` + eslint |
 | `typecheck` | yes | static types |
 | `build` | yes | builds the deploy artifact |
-| `test:e2e` | yes | Playwright |
+| `test:e2e` | yes | Playwright on Chromium, plus a `mobile-safari` project (`devices['iPhone 15']`, WebKit) |
 | `test` | optional | integration tests against `DATABASE_URL` |
 | `db:deploy` | optional | apply committed migrations, non-interactive |
 | `test:e2e:setup` | optional | seeds needed by e2e, after `db:deploy` |

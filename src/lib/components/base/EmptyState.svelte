@@ -14,45 +14,12 @@
 	} = $props();
 </script>
 
-<div class="empty">
-	<span class="icon"><Icon name={icon} size="lg" /></span>
-	<p>{text}</p>
-	{#if action}<div class="action">{@render action()}</div>{/if}
+<div class="flex flex-col items-center gap-3 px-4 py-12 text-center text-balance">
+	<span
+		class="flex size-hero items-center justify-center rounded-full bg-muted text-muted-foreground"
+	>
+		<Icon name={icon} size="lg" />
+	</span>
+	<p class="max-w-md font-size-sm text-muted-foreground">{text}</p>
+	{#if action}<div class="flex flex-wrap justify-center gap-2">{@render action()}</div>{/if}
 </div>
-
-<style>
-	.empty {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--space-3);
-		padding: var(--space-8) var(--space-4);
-		text-align: center;
-		text-wrap: balance;
-	}
-
-	.icon {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: var(--size-hero);
-		height: var(--size-hero);
-		border-radius: 50%;
-		background: var(--muted);
-		color: var(--text-muted);
-	}
-
-	p {
-		margin: 0;
-		max-width: 28rem;
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-	}
-
-	.action {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: var(--space-2);
-	}
-</style>

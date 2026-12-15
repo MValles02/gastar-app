@@ -6,12 +6,11 @@ import { MAX_DAY_OF_MONTH } from '#lib/constants.ts';
 import { getAccount } from '../accounts/queries';
 import { getCategory } from '../categories/queries';
 import { isUuid } from '../db/util';
-import { amountFor, editFormData, readFields } from '../forms';
+import { amountFor, editFormData, readFields, type FormParse } from '../forms';
 import { descriptionField, kindMismatchMessage } from '../movements/form';
 import { recurringSuggestions } from '../plan/month-plan';
 
 const FIELDS = ['type', 'description', 'amount', 'accountId', 'categoryId', 'dayOfMonth'] as const;
-export const EDITABLE = ['description', 'amount', 'accountId', 'categoryId', 'dayOfMonth'] as const;
 
 export const toFormValues = (r: {
 	type: MovementType;
@@ -65,37 +64,36 @@ export async function newRuleInitial(
 			};
 }
 
+/** The form `?/update` validates: every field but the type, which never changes. */
 export const editedForm = (row: Parameters<typeof toFormValues>[0], posted: FormData) =>
-	editFormData(toFormValues(row), posted, EDITABLE);
+	editFormData(toFormValues(row), posted, FIELDS.slice(1));
 
 type RecurringFormValues = Record<
 	'type' | 'description' | 'amount' | 'accountId' | 'categoryId' | 'dayOfMonth',
 	string
 >;
-type RecurringFormResult =
-	| {
-			ok: true;
-			values: RecurringFormValues;
-			data: {
-				type: Exclude<MovementType, 'transfer'>;
-				description: string;
-				amount: number;
-				accountId: string;
-				categoryId: string;
-				dayOfMonth: number;
-			};
-	  }
-	| { ok: false; values: RecurringFormValues; errors: Partial<RecurringFormValues> };
+type RecurringFormResult = FormParse<
+	{
+		type: Exclude<MovementType, 'transfer'>;
+		description: string;
+		amount: number;
+		accountId: string;
+		categoryId: string;
+		dayOfMonth: number;
+	},
+	RecurringFormValues,
+	Partial<RecurringFormValues>
+>;
 
 /**
  * Pure: validates the recurring income/payment form (ownership is checked by the caller).
  * The currency is unknown here, so the ARS whole-peso check (`amountFor`) is the actions' job.
  */
-export function parseRecurringForm(fd: FormData): RecurringFormResult {
+function parseRecurringForm(fd: FormData): RecurringFormResult {
 	const values: RecurringFormValues = readFields(fd, FIELDS);
 	const errors: Partial<RecurringFormValues> = {};
 	const type = values.type === 'income' || values.type === 'outcome' ? values.type : null;
-	if (!type) errors.type = 'Elegí si es un ingreso o un pago.';
+	if (!type) errors.type = es.lifecycle.rule.pickType;
 	const { value: description, error: descriptionError } = descriptionField(values.description);
 	if (descriptionError) errors.description = descriptionError;
 	const amount = parseAmount(values.amount);
@@ -104,7 +102,7 @@ export function parseRecurringForm(fd: FormData): RecurringFormResult {
 	if (!isUuid(values.categoryId)) errors.categoryId = es.movements.errors.category;
 	const day = Number(values.dayOfMonth);
 	if (!/^\d{1,2}$/.test(values.dayOfMonth) || day < 1 || day > MAX_DAY_OF_MONTH)
-		errors.dayOfMonth = `Elegí un día entre 1 y ${MAX_DAY_OF_MONTH}.`;
+		errors.dayOfMonth = es.lifecycle.rule.pickDay(MAX_DAY_OF_MONTH);
 	if (Object.keys(errors).length > 0) return { ok: false, values, errors };
 	return {
 		ok: true,
@@ -122,12 +120,12 @@ export function parseRecurringForm(fd: FormData): RecurringFormResult {
 
 /**
  * Parses the rule form and checks its account and category. On an edit, `fd` is
- * `editFormData(toFormValues(rule), posted, EDITABLE)` and `current` the rule's own refs.
+ * `editedForm(rule, posted)` and `current` the rule's own refs.
  */
 export async function readRecurringForm(
 	userId: string,
 	fd: FormData,
-	current?: { accountId: string; categoryId: string; archivedOk?: string[] }
+	current?: { accountId: string; categoryId: string }
 ) {
 	const parsed = parseRecurringForm(fd);
 	if (!parsed.ok)
@@ -137,15 +135,15 @@ export async function readRecurringForm(
 		getCategory(userId, parsed.data.categoryId)
 	]);
 	const errors: Record<string, string> = {};
-	// An edit may keep the rule's own account/category even if archived since; an undo may restore archived ones.
-	const keeps = (id: string, own?: string) => id === own || !!current?.archivedOk?.includes(id);
+	// An edit may keep the rule's own account/category even if archived since.
+	const keeps = (id: string, own?: string) => id === own;
 	if (!account || refError(account, { kept: keeps(account.id, current?.accountId) }))
-		errors.accountId = 'Elegí una cuenta activa.';
+		errors.accountId = es.common.fields.pickActiveAccount;
 	else {
 		const whole = amountFor(account.currency)(parsed.data.amount);
 		if (whole) errors.amount = whole;
 	}
-	// A kept category (the rule's own, or undo-restored) is also exempt from the kind check.
+	// The rule's own category is also exempt from the kind check.
 	const keptCategory = !!category && keeps(category.id, current?.categoryId);
 	const categoryError =
 		category &&
@@ -153,7 +151,8 @@ export async function readRecurringForm(
 			kept: keptCategory,
 			kindFor: keptCategory ? undefined : parsed.data.type
 		});
-	if (!category || categoryError === 'archived') errors.categoryId = 'Elegí una categoría activa.';
+	if (!category || categoryError === 'archived')
+		errors.categoryId = es.common.fields.pickActiveCategory;
 	else if (categoryError === 'kind' && category.kind)
 		errors.categoryId = kindMismatchMessage(category.kind);
 	if (Object.keys(errors).length > 0)

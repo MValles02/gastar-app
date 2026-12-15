@@ -17,14 +17,14 @@
 		fast: boolean;
 	};
 
-	/** Category limits, one `LimitRow` each; in the wizard (`wizard` step) the rows link to the page. */
-	let { limits, wizard }: { limits: Limit[]; wizard?: number } = $props();
+	/** Category limits, one `LimitRow` each. */
+	let { limits }: { limits: Limit[] } = $props();
 </script>
 
 {#if limits.length}
 	<Group>
 		{#each limits as l (l.categoryId)}
-			<LimitRow {l} {wizard} />
+			<LimitRow {l} />
 		{/each}
 	</Group>
 {:else}

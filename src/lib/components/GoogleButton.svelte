@@ -7,25 +7,12 @@
 	// the ?/google action answers with a 303 to Google, which the browser must follow itself.
 </script>
 
-<form method="POST" action="?/google" class="google">
+<form method="POST" action="?/google" class="flex flex-col gap-4">
 	<Button type="submit" variant="outline" class="w-full">
 		<img src={google} alt="" width="18" height="18" />
 		{es.auth.google.continue}
 	</Button>
-	<p class="or" aria-hidden="true">{es.auth.google.or}</p>
+	<p class="text-center font-size-sm text-muted-foreground" aria-hidden="true">
+		{es.auth.google.or}
+	</p>
 </form>
-
-<style>
-	.google {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-
-	.or {
-		margin: 0;
-		text-align: center;
-		font-size: var(--font-size-sm);
-		color: var(--text-muted);
-	}
-</style>

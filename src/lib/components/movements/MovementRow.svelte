@@ -3,7 +3,6 @@
 	import { resolve } from '$app/paths';
 	import type { CategoryIconKey, SwatchKey } from '#lib/appearance.ts';
 	import { highlight } from '#lib/highlight.svelte.ts';
-	import { openShallow } from '#lib/open-shallow.ts';
 	import Row from '#lib/components/base/Row.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
 
@@ -30,19 +29,12 @@
 		item?: boolean;
 	} = $props();
 
-	const subtitle = $derived(
-		[
-			m.type === 'transfer' ? null : m.categoryName,
-			m.type === 'transfer' ? `${m.accountName} → ${m.destinationAccountName}` : m.accountName,
-			date
-		]
-			.filter(Boolean)
-			.join(' · ')
+	const where = $derived(
+		m.type === 'transfer'
+			? `${m.accountName} → ${m.destinationAccountName}`
+			: [m.categoryName, m.accountName].filter(Boolean).join(' · ')
 	);
 	const highlighted = $derived(highlight.id === m.id);
-
-	// Only a click on the link opens the detail drawer over the list.
-	const onclick = (e: MouseEvent) => openShallow(e, resolve(`movements/${m.id}`), 'movement');
 </script>
 
 {#snippet trailing()}
@@ -53,12 +45,27 @@
 	/>
 {/snippet}
 
-<!-- "Categoría · Cuenta · día" on the left, the amount alone on the right. -->
+<!-- The day never truncates: only the category and account give way on a narrow phone. -->
+{#snippet subtitle()}
+	<span class="flex min-w-0">
+		<span class="min-w-0 truncate">{where}</span>{#if date}<span class="flex-none">
+				&nbsp;· {date}
+			</span>{/if}
+	</span>
+{/snippet}
+
+<!-- "Categoría · Cuenta · día" on the left, the amount alone on the right. Just saved: a primary tint
+     behind the row, held while `highlight` flags it, then faded out (an opacity transition, so a new
+     highlight retargets instead of restarting). -->
 <Row
 	{item}
-	class={highlighted ? 'movement highlighted' : 'movement'}
+	class={[
+		'relative isolate before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-primary/14',
+		highlighted
+			? 'before:opacity-100'
+			: 'before:opacity-0 before:transition-opacity before:duration-1200 before:ease-out'
+	]}
 	href={resolve(`movements/${m.id}`)}
-	{onclick}
 	glyph={m.type === 'transfer'
 		? { icon: 'transfer', tone: 'transfer' }
 		: {
@@ -71,28 +78,3 @@
 	{trailing}
 	{subtitle}
 />
-
-<style>
-	/* Just saved: a primary tint behind the row, held while `highlight` flags it, then faded out
-	   (an opacity transition, so a new highlight retargets instead of restarting). */
-	:global(.movement) {
-		position: relative;
-		isolation: isolate;
-	}
-
-	:global(.movement)::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		z-index: -1;
-		background: color-mix(in srgb, var(--primary) var(--tint-soft), transparent);
-		opacity: 0;
-		pointer-events: none;
-		transition: opacity 1.2s var(--ease-out);
-	}
-
-	:global(.highlighted)::before {
-		opacity: 1;
-		transition: none;
-	}
-</style>

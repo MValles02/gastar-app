@@ -3,33 +3,24 @@
 import { expect, test } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import {
-	deleteCategories,
-	deleteMovements,
+	cleanupAfterEach,
 	gotoHydrated,
-	login,
 	OTHER_EMAIL,
 	PHONE,
 	pick,
 	save,
-	unique
+	signedInAs
 } from './helpers';
 
-test.use({ viewport: PHONE });
+test.use({ viewport: PHONE, ...signedInAs(OTHER_EMAIL) });
 
-const created: string[] = [];
-const categories: string[] = [];
-
-test.afterEach(async ({ page, baseURL }) => {
-	for (const prefix of created.splice(0)) await deleteMovements(page, baseURL!, prefix);
-	for (const name of categories.splice(0)) await deleteCategories(page, baseURL!, name);
-});
+const unique = cleanupAfterEach(OTHER_EMAIL);
 
 test('a category created inside the new-movement drawer is selected and the typed values stay', async ({
 	page
 }) => {
-	const description = unique(created, 'Anidada');
-	const category = unique(categories, 'Cat anidada');
-	await login(page, OTHER_EMAIL);
+	const description = unique('Anidada');
+	const category = unique('Cat anidada', 'categories');
 	await gotoHydrated(page, '/movements/new');
 	const drawer = page.getByRole('dialog', { name: es.ui.newMovement });
 	await expect(drawer).toBeVisible();
@@ -41,7 +32,7 @@ test('a category created inside the new-movement drawer is selected and the type
 	await pick(page, 'Cuenta', 'Otra cuenta pesos');
 
 	// "Nueva categoría" is the last row of the Categoría sheet and opens its form over the drawer.
-	await drawer.getByRole('button', { name: es.categories.picker }).click();
+	await drawer.getByRole('button', { name: es.ui.category }).click();
 	await page.getByRole('dialog').last().getByText(es.categories.new, { exact: true }).click();
 	const create = page.getByRole('dialog', { name: es.categories.new });
 	await expect(create).toBeVisible();
@@ -49,7 +40,7 @@ test('a category created inside the new-movement drawer is selected and the type
 	await save(create).click();
 	await expect(create).toBeHidden();
 
-	await expect(drawer.getByRole('button', { name: es.categories.picker })).toContainText(category);
+	await expect(drawer.getByRole('button', { name: es.ui.category })).toContainText(category);
 	await expect(amount).toHaveValue('1');
 	await expect(text).toHaveValue(description);
 

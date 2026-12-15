@@ -1,25 +1,26 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { canAccessOwn, userOwned } from '../access';
 import { db } from '../db';
+import { exists } from '../db/sql';
 import { cardAlerts, importCards } from '../db/schema';
-import { convertWaitingAlerts } from './card-alerts';
+import { cardOfAlert, convertWaitingAlerts } from './card-alerts';
 import { isActiveAccountIn } from './connections';
 import { accountsFor, getGaliciaConnection, setGaliciaAccount } from './galicia/connection';
 import { es } from '#lib/copy/es.ts';
 import { CURRENCY_NAME, type Currency } from '#lib/money.ts';
 import { CARD_NETWORK, isCardNetwork } from '#lib/imports.ts';
 
-export type CardInput = {
+type CardInput = {
 	network: string;
 	last4: string;
 	type: string;
 	arsAccountId: string;
 	usdAccountId: string;
 };
-export type CardErrors = Partial<Record<'type' | 'arsAccountId' | 'usdAccountId', string>>;
+type CardErrors = Partial<Record<'type' | 'arsAccountId' | 'usdAccountId', string>>;
 
 /** A card's URL segment: `visa-0515`, `mastercard-3374`. */
-export const cardSlug = (network: string, last4: string) => `${network}-${last4}`;
+const cardSlug = (network: string, last4: string) => `${network}-${last4}`;
 
 /** `visa-0515` into its network and last 4; null for anything else. */
 export function parseCardSlug(param: string) {
@@ -39,14 +40,7 @@ export function listUnknownCards(userId: string) {
 	return db
 		.selectDistinct({ network: cardAlerts.network, last4: cardAlerts.last4 })
 		.from(cardAlerts)
-		.leftJoin(
-			importCards,
-			and(
-				eq(importCards.userId, cardAlerts.userId),
-				eq(importCards.network, cardAlerts.network),
-				eq(importCards.last4, cardAlerts.last4)
-			)
-		)
+		.leftJoin(importCards, cardOfAlert)
 		.where(and(canAccessOwn(userId, cardAlerts), isNull(importCards.id)))
 		.orderBy(asc(cardAlerts.last4))
 		.then(withSlug);
@@ -82,18 +76,19 @@ async function getCard(userId: string, network: string, last4: string) {
 		)
 		.limit(1);
 	if (card) return card;
-	const [alert] = await db
-		.select({ id: cardAlerts.id })
-		.from(cardAlerts)
-		.where(
-			and(
-				canAccessOwn(userId, cardAlerts),
-				eq(cardAlerts.network, network),
-				eq(cardAlerts.last4, last4)
+	const alerted = await exists(
+		db
+			.select({ id: cardAlerts.id })
+			.from(cardAlerts)
+			.where(
+				and(
+					canAccessOwn(userId, cardAlerts),
+					eq(cardAlerts.network, network),
+					eq(cardAlerts.last4, last4)
+				)
 			)
-		)
-		.limit(1);
-	return alert ? { type: null, arsAccountId: null, usdAccountId: null } : null;
+	);
+	return alerted ? { type: null, arsAccountId: null, usdAccountId: null } : null;
 }
 
 /**
@@ -129,9 +124,9 @@ export async function saveCard(
 	if (!(await getCard(userId, input.network, input.last4))) return { ok: false, errors: {} };
 	const errors: CardErrors = {};
 	if (creditOnly(input.network)) {
-		if (input.type !== 'credit') errors.type = 'Esta tarjeta solo puede ser de crédito.';
+		if (input.type !== 'credit') errors.type = es.profile.gmail.cardKindErrors.creditOnly;
 	} else if (input.type !== 'credit' && input.type !== 'debit') {
-		errors.type = 'Elegí crédito o débito.';
+		errors.type = es.profile.gmail.cardKindErrors.pick;
 	}
 	const { arsAccountId, usdAccountId } = input;
 	// A credit card's accounts are the Banco Galicia ones, so the pesos account is required for both types.

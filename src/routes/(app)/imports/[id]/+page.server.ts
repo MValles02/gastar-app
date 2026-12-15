@@ -1,5 +1,6 @@
-import { fail, redirect } from '@sveltejs/kit';
-import { CURRENCY_NAME } from '#lib/money.ts';
+import { formFail } from '#lib/form.ts';
+import { redirect } from '@sveltejs/kit';
+import { CURRENCY_NAME, type Currency } from '#lib/money.ts';
 import { es } from '#lib/copy/es.ts';
 import { isUuid } from '#lib/server/db/util.ts';
 import { readFields } from '#lib/server/forms.ts';
@@ -8,7 +9,7 @@ import {
 	importDateLabel,
 	importPrefill,
 	importTypes,
-	installmentAmounts,
+	cuotasOf,
 	rememberKey
 } from '#lib/server/imports/rules.ts';
 import { getImport, listImportRules, rejectImport } from '#lib/server/imports/store.ts';
@@ -21,30 +22,30 @@ import { notFoundHelpers, requireUser } from '#lib/server/guards.ts';
 import { importDoneHref } from '#lib/toast-flags.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-const { notFound, requireId } = notFoundHelpers(es.movements.errors.notFound);
+const { notFound, find } = notFoundHelpers(es.movements.errors.notFound);
 
 /** The user's item (404 for invalid, foreign and missing ids). */
-async function findItem(userId: string, id: string) {
-	requireId(id);
-	const item = await getImport(userId, id);
-	if (!item) notFound();
-	return item;
-}
+const findItem = (userId: string, id: string) => find(id, () => getImport(userId, id));
 
-/** Categories and the valid counter accounts of the item. */
-async function pickers(userId: string, item: { accountId: string; currency: string }) {
-	const { accounts, categories } = await movementPickers(userId);
-	return { categories, accounts: counterAccountsOf(accounts, item) };
+/** Categories, the valid counter accounts and the fixed payments the item can be linked to. */
+async function pickers(
+	userId: string,
+	item: { accountId: string; currency: Currency; isCredit: boolean }
+) {
+	const [{ accounts, categories }, rules] = await Promise.all([
+		movementPickers(userId),
+		activeRuleItems(userId, item.currency, item.isCredit ? 'income' : 'outcome')
+	]);
+	return { categories, accounts: counterAccountsOf(accounts, item), rules };
 }
 
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const userId = requireUser(locals).id;
 	const item = await findItem(userId, params.id);
 	if (item.status !== 'pending') notFound();
-	const [{ categories, accounts }, importRules, rules, recurring] = await Promise.all([
+	const [{ categories, accounts, rules }, importRules, recurring] = await Promise.all([
 		pickers(userId, item),
 		listImportRules(userId),
-		activeRuleItems(userId, item.currency, item.isCredit ? 'income' : 'outcome'),
 		listRecurring(userId)
 	]);
 	const prefill = importPrefill(
@@ -62,15 +63,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			currency: item.currency,
 			dateLabel: importDateLabel(item.source, item.occurredAt),
 			rawDescription: item.rawDescription,
-			// An installment purchase: N cuotas of the fixed payment amount (approving creates that payment).
-			cuotas:
-				item.installments && item.installmentTotal
-					? {
-							n: item.installments,
-							amount: installmentAmounts(item.installmentTotal, item.installments, item.currency)
-								.rule
-						}
-					: null
+			// Approving an installment purchase creates its fixed payment.
+			cuotas: cuotasOf(item)
 		},
 		initial: {
 			type: prefill.type as string,
@@ -114,22 +108,17 @@ export const actions: Actions = {
 		if (!type) errors.type = es.movements.errors.type;
 		if (description.error) errors.description = description.error;
 
-		const { accounts } = await pickers(userId, item);
+		const { accounts, rules } = await pickers(userId, item);
 		if (type === 'transfer') {
 			if (!isUuid(values.counterAccountId)) errors.counterAccountId = es.common.fields.pickAccount;
 			else if (!accounts.some((a) => a.id === values.counterAccountId))
 				errors.counterAccountId = es.imports.errors.counterAccount(CURRENCY_NAME[item.currency]);
 		} else if (type && !isUuid(values.categoryId)) errors.categoryId = es.movements.errors.category;
 		if (type && type !== 'transfer' && values.recurringId && !item.installments) {
-			const rules = await activeRuleItems(
-				userId,
-				item.currency,
-				item.isCredit ? 'income' : 'outcome'
-			);
 			if (!rules.some((r) => r.id === values.recurringId))
 				errors.recurringId = es.movements.errors.recurringInvalid;
 		}
-		if (Object.keys(errors).length > 0) return fail(400, { values, errors });
+		if (Object.keys(errors).length > 0) return formFail(400, { values, errors });
 
 		let approved;
 		try {
@@ -150,7 +139,7 @@ export const actions: Actions = {
 			// The pickers were checked above, so only races reach here: category errors show on the
 			// category row, anything else (account, amount, rate) as one form-level message.
 			const { categoryId, ...rest } = approved.errors;
-			return fail(400, { values, errors: { categoryId, form: Object.values(rest)[0] } });
+			return formFail(400, { values, errors: { categoryId, form: Object.values(rest)[0] } });
 		}
 		redirect(303, importDoneHref(approved.result));
 	},

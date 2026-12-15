@@ -1,11 +1,11 @@
+import { DAY_MS } from '#lib/shared/runtime.js';
 import type { ImportRow } from '../ingest';
 import { obj } from '../json';
 import { payoutKey, yieldKey } from '../keys';
 import { backfillStart } from '../settings';
 import { KIND } from '#lib/imports.ts';
 
-import { DAY_MS } from '#lib/dates.ts';
-import { dayStart, localDay } from '../../month';
+import { dayStart, localDay } from '#lib/dates.ts';
 import {
 	api,
 	apiJson,
@@ -30,6 +30,14 @@ const CHUNK_DAYS = 31; // MP report range limit is unverified: single constant
 const END_LAG_MS = 5 * 60_000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** A JSON write to the MP API. */
+const sendJson = (method: 'POST' | 'PUT', path: string, auth: Auth, body: unknown) =>
+	api(path, auth, {
+		method,
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(body)
+	});
 
 const REPORT = '/v1/account/release_report';
 /**
@@ -129,11 +137,7 @@ async function ensureReportConfig(auth: Auth): Promise<void> {
 		config = obj(await apiJson(path, auth));
 	} catch (e) {
 		if (mpCode(e) === 'mp_404') {
-			await api(path, auth, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify(REPORT_CONFIG)
-			});
+			await sendJson('POST', path, auth, REPORT_CONFIG);
 			return;
 		}
 		if (isAuthError(e)) throw e;
@@ -143,11 +147,7 @@ async function ensureReportConfig(auth: Auth): Promise<void> {
 	const { hasEmails, columns, missing, translated } = inspectConfig(config);
 	if (!hasEmails && missing.length === 0 && !translated) return;
 	try {
-		await api(path, auth, {
-			method: 'PUT',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(configPutBody(config, columns, missing))
-		});
+		await sendJson('PUT', path, auth, configPutBody(config, columns, missing));
 	} catch (e) {
 		if (isAuthError(e)) throw e;
 		console.warn(
@@ -175,14 +175,10 @@ async function downloadReport(
 	let id = reuse?.id ?? '';
 	try {
 		if (!reuse) {
-			const res = await api(REPORT, auth, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					// Reports reject milliseconds: send YYYY-MM-DDTHH:MM:SSZ.
-					begin_date: begin.toISOString().replace(/\.\d{3}Z$/, 'Z'),
-					end_date: end.toISOString().replace(/\.\d{3}Z$/, 'Z')
-				})
+			const res = await sendJson('POST', REPORT, auth, {
+				// Reports reject milliseconds: send YYYY-MM-DDTHH:MM:SSZ.
+				begin_date: begin.toISOString().replace(/\.\d{3}Z$/, 'Z'),
+				end_date: end.toISOString().replace(/\.\d{3}Z$/, 'Z')
 			});
 			let created: unknown;
 			try {

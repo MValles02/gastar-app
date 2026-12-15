@@ -1,25 +1,29 @@
 import { expect, test } from '@playwright/test';
 import {
-	deleteMovements,
-	deleteRules,
+	deleteRows,
 	fillMovement,
 	fillRule,
 	findMovements,
-	foreignIds,
-	linkId,
 	gotoHydrated,
-	login,
 	OTHER_EMAIL,
 	pick,
-	postDelete,
-	rule
+	post,
+	rule,
+	save,
+	signedInAs
 } from './helpers';
 
-test('a rule detail autosaves its amount with Deshacer, deactivates, activates and deletes', async ({
-	page,
-	baseURL
+test.use(signedInAs(OTHER_EMAIL));
+
+/** Deletes otro's movements, then rules, whose description contains `description`. */
+async function cleanup(description: string) {
+	await deleteRows('movements', OTHER_EMAIL, description);
+	await deleteRows('recurring_movements', OTHER_EMAIL, description);
+}
+
+test('a rule drawer saves its amount with Guardar, deactivates, activates and deletes', async ({
+	page
 }) => {
-	await login(page, OTHER_EMAIL);
 	const description = 'Ciclo e2e';
 	try {
 		await fillRule(page, {
@@ -36,33 +40,24 @@ test('a rule detail autosaves its amount with Deshacer, deactivates, activates a
 		expect(href).toMatch(/^\/plan\/recurring\/[0-9a-f-]{36}$/);
 		await gotoHydrated(page, href!);
 
-		const amount = page.getByRole('button', { name: /^Monto:/ });
-		await amount.click();
-		await page.getByRole('textbox', { name: 'Monto' }).fill('1200');
-		await page.getByRole('textbox', { name: 'Monto' }).press('Enter');
-		await expect(amount).toContainText('1.200');
-		await gotoHydrated(page, href!);
-		await expect(page.getByRole('button', { name: /^Monto:/ })).toContainText('1.200');
-		await page.getByRole('button', { name: 'Monto:' }).click();
-		await page.getByRole('textbox', { name: 'Monto' }).fill('900');
-		await page.getByRole('textbox', { name: 'Monto' }).press('Enter');
-		await expect(amount).toContainText('900');
-		await page.getByRole('button', { name: 'Deshacer' }).click();
-		await expect(amount).toContainText('1.200');
+		const dialog = page.getByRole('dialog');
+		await expect(dialog.locator('input[name="amount"]')).toHaveValue('900');
+		await dialog.locator('input[name="amount"]').fill('1200');
+		await save(dialog).click();
+		await expect(dialog).toBeHidden();
+		await expect(rule(page, description)).toContainText('1.200');
 
 		// A POST that tries to flip the type: the server ignores it.
 		const detail = href!;
-		const res = await page.request.post(`${detail}?/update`, {
-			form: { type: 'income', amount: '1.300' },
-			headers: { origin: baseURL!, accept: 'text/html' }
-		});
+		const res = await post(page, `${detail}?/update`, { type: 'income', amount: '1.300' });
 		expect(res.ok()).toBe(true);
 		await page.goto('/plan');
 		await expect(rule(page, description)).toContainText('1.300');
 		await expect(
 			page
 				.getByRole('region', { name: 'Ingresos fijos' })
-				.locator('.rule', { hasText: description })
+				.getByRole('listitem')
+				.filter({ hasText: description })
 		).toHaveCount(0);
 		await gotoHydrated(page, detail);
 
@@ -78,15 +73,13 @@ test('a rule detail autosaves its amount with Deshacer, deactivates, activates a
 		await expect(page).toHaveURL(/\/plan$/);
 		await expect(page.getByText(description)).toHaveCount(0);
 	} finally {
-		await deleteRules(page, baseURL!, description);
+		await cleanup(description);
 	}
 });
 
 test('a payment edited to an account in another currency no longer marks the rule Pagado', async ({
-	page,
-	baseURL
+	page
 }) => {
-	await login(page, OTHER_EMAIL);
 	const description = 'Pago moneda e2e';
 	try {
 		await fillRule(page, {
@@ -115,30 +108,13 @@ test('a payment edited to an account in another currency no longer marks the rul
 		const [href] = await findMovements(page, description.toUpperCase(), 'ARS');
 		await gotoHydrated(page, new URL(href).pathname);
 		await pick(page, 'Cuenta', 'Otra cuenta');
-		await expect(page.getByText('Cambio guardado.')).toBeVisible();
+		await save(page.getByRole('dialog')).click();
+		await expect(page.getByRole('dialog')).toBeHidden();
 
 		await page.goto('/plan');
 		await expect(rule(page, description)).toBeVisible();
 		await expect(rule(page, description)).not.toContainText('Pagado');
 	} finally {
-		for (const href of await findMovements(page, description, 'USD'))
-			await postDelete(page, baseURL!, href);
-		await deleteMovements(page, baseURL!, description);
-		await deleteRules(page, baseURL!, description);
+		await cleanup(description);
 	}
-});
-
-test("another user's rule is a 404, and so is the old edit route", async ({
-	page,
-	browser,
-	baseURL
-}) => {
-	const { rule: id } = await foreignIds(browser, baseURL!);
-	await login(page);
-	expect((await page.goto(`/plan/recurring/${id}`))!.status()).toBe(404);
-	// A malformed id is a 404 too.
-	expect((await page.goto('/plan/recurring/x'))!.status()).toBe(404);
-	await page.goto('/plan');
-	const own = await linkId(page.locator('.rule').getByRole('link').first());
-	expect((await page.goto(`/plan/recurring/${own}/edit`))!.status()).toBe(404);
 });

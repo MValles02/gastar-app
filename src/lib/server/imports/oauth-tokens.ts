@@ -13,7 +13,7 @@ type TokenGrant<E> = {
 } & E;
 
 // 'rejected': the provider refused the grant. 'unavailable': network error, timeout, 5xx or a malformed answer.
-export type TokenResult<E> =
+type TokenResult<E> =
 	{ ok: true; grant: TokenGrant<E> } | { ok: false; reason: 'rejected' | 'unavailable' };
 
 /**
@@ -64,16 +64,28 @@ type RefreshOutcome = 'ok' | 'reconnect' | 'error';
 /**
  * Encrypted token storage and rotation for one provider's connection table (format in ./token-crypto.ts).
  * `refreshRotates`: the provider must return a new refresh token on every refresh, else a reconnect is needed.
+ * `path` is the link page (OAuthLink.path); the provider redirects to its `/callback`.
  */
-export function tokenStore(cfg: {
+export function tokenStore<E extends object>(cfg: {
 	table: typeof mpConnections | typeof gmailConnections;
 	key: () => string | undefined;
-	request: (body: Record<string, string>) => Promise<TokenResult<object>>;
+	request: (body: Record<string, string>) => Promise<TokenResult<E>>;
 	refreshRotates: boolean;
+	path: string;
 }) {
-	const { table, key, request, refreshRotates } = cfg;
+	const { table, key, request, refreshRotates, path } = cfg;
 	const encrypt = (plain: string, userId: string) => encryptToken(plain, userId, key());
 	const decrypt = (stored: string, userId: string) => decryptToken(stored, userId, key());
+	const redirectUri = (origin: string) => `${origin}${path}/callback`;
+
+	/** Trades the callback's authorization code (PKCE) for a grant. */
+	const exchange = (code: string, verifier: string, origin: string) =>
+		request({
+			grant_type: 'authorization_code',
+			code,
+			redirect_uri: redirectUri(origin),
+			code_verifier: verifier
+		});
 
 	/**
 	 * Rotates the user's tokens. Call it only while holding the account lease. 'reconnect' means the row now has
@@ -141,5 +153,5 @@ export function tokenStore(cfg: {
 		}
 	}
 
-	return { encrypt, decrypt, getAccessToken, refreshConnection };
+	return { encrypt, decrypt, redirectUri, exchange, getAccessToken, refreshConnection };
 }

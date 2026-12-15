@@ -5,7 +5,6 @@
 	import { es } from '#lib/copy/es.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { markReplace } from '#lib/nav-stack.svelte.ts';
-	import { openShallow } from '#lib/open-shallow.ts';
 
 	/** Floating glass tab bar: the four main screens plus the "Nuevo movimiento" button. */
 	const navItems = [
@@ -27,14 +26,25 @@
 		if (path === '/movements' && pathname === NEW_MOVEMENT_PATH) return false;
 		return pathname === path || pathname.startsWith(`${path}/`);
 	}
+
+	const PRESS =
+		'no-underline active:scale-96 motion-safe:transition motion-safe:duration-(--dur-fast) motion-safe:ease-out';
 </script>
 
-<nav aria-label={es.ui.mainNav}>
-	<div class="tabs">
+<nav
+	aria-label={es.ui.mainNav}
+	class="fixed inset-x-4 bottom-(--tabbar-bottom) z-10 mx-auto flex max-w-content items-center gap-3"
+>
+	<div
+		class="flex h-tabbar min-w-0 flex-1 rounded-full bg-card/62 p-1 shadow-glass backdrop-blur-glass backdrop-saturate-180 no-glass:bg-card no-glass:backdrop-filter-none"
+	>
 		{#each navItems as item (item.href)}
 			<a
 				href={item.href}
-				class="tab"
+				class={[
+					'flex min-h-control min-w-0 flex-auto items-center justify-center rounded-full text-muted-foreground aria-[current=page]:bg-muted aria-[current=page]:text-primary',
+					PRESS
+				]}
 				data-tab-link
 				data-sveltekit-replacestate
 				onclick={markReplace}
@@ -49,103 +59,12 @@
 
 	<a
 		href={newMovementHref}
-		class="fab"
-		onclick={(e) => openShallow(e, newMovementHref, 'newMovement')}
+		class={[
+			'inline-flex size-tabbar flex-none items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lift',
+			PRESS
+		]}
 		aria-label={es.ui.newMovement}
 	>
 		<Icon name="plus" size="lg" />
 	</a>
 </nav>
-
-<style>
-	nav {
-		position: fixed;
-		inset-inline: var(--space-4);
-		bottom: var(--tabbar-bottom);
-		max-width: var(--content-width);
-		margin-inline: auto;
-		display: flex;
-		gap: var(--space-3);
-		align-items: center;
-		z-index: 10;
-		/* Stays put while the page underneath slides (page transitions, app.css). */
-		view-transition-name: tab-bar;
-	}
-
-	.tabs {
-		flex: 1;
-		min-width: 0;
-		display: flex;
-		height: var(--tabbar-height);
-		padding: var(--space-1);
-		border-radius: var(--radius-pill);
-		background: color-mix(in srgb, var(--card) var(--tint-glass), transparent);
-		-webkit-backdrop-filter: var(--backdrop-glass);
-		backdrop-filter: var(--backdrop-glass);
-		box-shadow: var(--shadow-glass);
-	}
-
-	@media (prefers-reduced-transparency: reduce) {
-		.tabs {
-			background: var(--card);
-			-webkit-backdrop-filter: none;
-			backdrop-filter: none;
-		}
-	}
-
-	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-		.tabs {
-			background: var(--card);
-		}
-	}
-
-	.tab {
-		flex: 1 1 auto;
-		min-width: 0;
-		min-height: var(--tap-target);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		border-radius: var(--radius-pill);
-		text-decoration: none;
-		color: var(--text-muted);
-	}
-
-	.tab[aria-current='page'] {
-		background: var(--muted);
-		color: var(--text);
-	}
-
-	.tab[aria-current='page'] :global(svg) {
-		color: var(--primary);
-	}
-
-	.fab {
-		flex: none;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: var(--tabbar-height);
-		height: var(--tabbar-height);
-		border-radius: 50%;
-		background: var(--primary);
-		color: var(--on-primary);
-		text-decoration: none;
-		box-shadow: var(--shadow-lift);
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.tab,
-		.fab {
-			transition:
-				color var(--dur-fast) var(--ease-out),
-				background-color var(--dur-fast) var(--ease-out),
-				transform var(--dur-fast) var(--ease-out);
-		}
-	}
-
-	.tab:active,
-	.fab:active {
-		transform: scale(0.96);
-	}
-</style>

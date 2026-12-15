@@ -3,7 +3,7 @@
 	import { enhance } from '$app/forms';
 	import Button from '#lib/components/base/Button.svelte';
 	import { focusFirstError } from '#lib/components/forms/form-enhance.ts';
-	import { appear } from '#lib/motion.ts';
+	import FieldError from '#lib/components/base/FieldError.svelte';
 
 	// Auth page form: progressive enhancement, busy state, and focus on the first invalid
 	// field after a failed submit. Children are the fields; the submit button comes last.
@@ -35,8 +35,10 @@
 	method="POST"
 	{action}
 	novalidate
-	class="form"
-	class:busy
+	class={[
+		'flex flex-col gap-4 transition-opacity duration-(--dur-fast) ease-out',
+		busy && 'opacity-55'
+	]}
 	aria-busy={busy}
 	use:enhance={() => {
 		busy = true;
@@ -50,28 +52,7 @@
 >
 	{@render children()}
 
-	{#if error}
-		<p class="form-error" role="alert" in:appear>{error}</p>
-	{/if}
+	<FieldError message={error} />
 	<Button type="submit" class="w-full" disabled={busy}>{submitLabel}</Button>
 	{@render after?.()}
 </form>
-
-<style>
-	.form {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-		transition: opacity var(--dur-fast) var(--ease-out);
-	}
-
-	.form.busy {
-		opacity: 0.55;
-	}
-
-	.form-error {
-		margin: 0;
-		font-size: var(--font-size-sm);
-		color: var(--negative);
-	}
-</style>

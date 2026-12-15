@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
-import { dev } from '$app/env';
+import * as env from '$app/env/private';
 import { es } from '#lib/copy/es.ts';
 import { requireUser } from '../guards';
-import { isBlocked, record } from '../rate-limit';
+import { isBlocked, rateLimited } from '../rate-limit';
 
 /**
  * One OAuth account link (Gmail, Mercado Pago) as data: the profile page at `path` starts it, the provider
@@ -15,8 +15,6 @@ export type OAuthLink<Code extends string = string> = {
 	cookie: string;
 	enabled: () => boolean;
 	flashes: Record<Code | 'exchange', string>;
-	/** Rate-limits starting the link (and its callback) per user. */
-	limitStart: boolean;
 	start: (
 		origin: string,
 		user: { id: string; email: string }
@@ -43,13 +41,15 @@ export function pkce() {
 	};
 }
 
-export const callbackUrl = (path: string, origin: string) => `${origin}${path}/callback`;
+/** A link is on only when all its env vars (client id, client secret, token key) are set. */
+export const featureOn = (vars: readonly (keyof typeof env)[]) => () =>
+	vars.every((name) => !!env[name]);
 
 /** The link page's notices from its URL: `?linked=1` and the message of a known `?error=` code. */
 export function linkFlash(link: OAuthLink, url: URL) {
 	const flashes: Record<string, string> = {
 		...es.profile.link,
-		...(link.limitStart ? { rate: es.common.tooManyAttempts('minuto') } : {}),
+		rate: es.common.tooManyAttempts('minuto'),
 		...link.flashes
 	};
 	const code = url.searchParams.get('error');
@@ -64,16 +64,14 @@ export function connectAction(link: OAuthLink) {
 	return async ({ locals, cookies, url }: RequestEvent) => {
 		if (!link.enabled()) error(404);
 		const user = requireUser(locals);
-		if (link.limitStart) {
-			if (isBlocked('oauthStart', user.id)) redirect(303, `${link.path}?error=rate`);
-			record('oauthStart', user.id);
-		}
+		if (await rateLimited('oauthStart', user.id)) redirect(303, `${link.path}?error=rate`);
 		const { state, verifier, url: authorizeUrl } = await link.start(url.origin, user);
 		cookies.set(link.cookie, JSON.stringify({ userId: user.id, state, verifier }), {
 			path: link.path,
 			httpOnly: true,
 			sameSite: 'lax',
-			secure: !dev,
+			// `secure` is SvelteKit's default: on, except on http://localhost (WebKit drops Secure
+			// cookies there, which broke the e2e link flows on mobile-safari).
 			maxAge: 600
 		});
 		// The provider's OAuth page: the only external redirect, allowed by origin.
@@ -94,12 +92,12 @@ export function callbackHandler(link: OAuthLink) {
 	return async ({ url, cookies, locals }: RequestEvent) => {
 		if (!link.enabled()) error(404);
 		const raw = cookies.get(link.cookie);
-		cookies.delete(link.cookie, { path: link.path, secure: !dev });
+		cookies.delete(link.cookie, { path: link.path });
 		function back(query: string): never {
 			redirect(303, `${link.path}?${query}`);
 		}
 		const userId = requireUser(locals).id;
-		if (link.limitStart && isBlocked('oauthStart', userId)) back('error=rate');
+		if (await isBlocked('oauthStart', userId)) back('error=rate');
 
 		let saved: { userId?: unknown; state?: unknown; verifier?: unknown } = {};
 		try {

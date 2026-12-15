@@ -27,7 +27,7 @@
 					title={es.imports.inbox.cardTitle(cardNetworkName(c.network), c.last4)}
 					trailing={kind}
 				/>
-				{#snippet kind()}<span class="kind">
+				{#snippet kind()}<span class="text-muted-foreground">
 						{c.type === 'debit'
 							? es.profile.gmail.cardKind.debit
 							: es.profile.gmail.cardKind.credit}
@@ -36,9 +36,3 @@
 		</Group>
 	{/if}
 </OAuthLinkPage>
-
-<style>
-	.kind {
-		color: var(--text-muted);
-	}
-</style>

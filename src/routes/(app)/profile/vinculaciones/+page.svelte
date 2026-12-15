@@ -3,45 +3,45 @@
 	import Row from '#lib/components/base/Row.svelte';
 	import { resolve } from '$app/paths';
 	import Header from '#lib/components/base/Header.svelte';
-	import Button from '#lib/components/base/Button.svelte';
+	import FormShell from '#lib/components/forms/FormShell.svelte';
+	import { savedInPlace } from '#lib/components/forms/form-enhance.ts';
 	import SourceLogo from '#lib/components/links/SourceLogo.svelte';
 	import SourceStatus from '#lib/components/links/SourceStatus.svelte';
 	import DatePicker from '#lib/components/pickers/DatePicker.svelte';
 	import { es } from '#lib/copy/es.ts';
-	import { autosave } from '#lib/autosave.ts';
-	import type { PageData } from './$types';
+	import type { ActionData, PageData } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	let { data, form }: { data: PageData; form: ActionData } = $props();
 
-	// A save sets the value at once; a reload (Deshacer) brings the stored one back in.
-	let importFrom = $derived(data.importFrom ?? '');
-	let errors = $state<{ from?: string }>({});
+	// svelte-ignore state_referenced_locally
+	let importFrom = $state(data.importFrom ?? '');
+	const error = $derived(form?.errors?.from);
 
 	const linkState = (state: string | null | undefined) =>
 		state === 'linked' ? 'linked' : state === 'reconnect' ? 'reconnect' : 'unlinked';
-
-	async function saveFrom(next: string) {
-		if (!next || next === importFrom) return;
-		errors.from =
-			(await autosave<{ from: string }>({
-				path: '?/importFrom',
-				fields: { from: next },
-				previous: { from: importFrom },
-				apply: (res) => (importFrom = res.from)
-			})) ?? undefined;
-	}
 </script>
 
 <svelte:head>
 	<title>{es.ui.docTitle(es.profile.links.title)}</title>
 </svelte:head>
 
-<Header
-	title={es.profile.links.title}
-	back={{ href: resolve('profile'), label: es.profile.links.back }}
-/>
+<Header title={es.profile.links.title} back={resolve('profile')} />
 
-<div class="page">
+<div class="flex flex-col gap-3">
+	{#if data.pending !== null}
+		{#snippet count()}<span class="text-muted-foreground tabular-nums">
+				{data.pending}
+			</span>{/snippet}
+		<Group>
+			<Row
+				href={resolve('imports')}
+				glyph={{ icon: 'movements', tone: data.pending ? 'warning' : 'neutral' }}
+				title={es.imports.inbox.title}
+				trailing={count}
+			/>
+		</Group>
+	{/if}
+
 	{#snippet mpLogo()}<SourceLogo source="mp" />{/snippet}
 	{#snippet gmailLogo()}<SourceLogo source="gmail" />{/snippet}
 	{#snippet galiciaLogo()}<SourceLogo source="galicia" />{/snippet}
@@ -75,49 +75,30 @@
 	</Group>
 
 	{#if data.importFrom}
-		<Group>
-			<li role="listitem">
-				<form method="POST" action="?/importFrom" novalidate>
+		<FormShell
+			action="?/importFrom"
+			errors={{ from: error }}
+			canSave={!data.running && importFrom !== data.importFrom}
+			onsaved={savedInPlace}
+		>
+			<Group outlineErrors>
+				<li data-invalid={!!error || undefined}>
 					<fieldset disabled={data.running}>
 						<DatePicker
 							name="from"
 							label={es.profile.links.importFrom}
-							bind:value={() => importFrom, (v) => void saveFrom(v)}
+							bind:value={importFrom}
 							min={data.earliest}
 							max={data.today}
-							error={errors.from}
+							{error}
 							errorId="from-error"
 						/>
 					</fieldset>
-					<noscript>
-						<Button type="submit" variant="outline">{es.profile.links.saveDate}</Button>
-					</noscript>
-				</form>
-			</li>
-		</Group>
+				</li>
+			</Group>
+		</FormShell>
 		{#if data.running}
-			<p class="note">{es.profile.links.running}</p>
+			<p class="px-4 font-size-sm text-muted-foreground">{es.profile.links.running}</p>
 		{/if}
 	{/if}
 </div>
-
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-	}
-
-	fieldset {
-		min-width: 0;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-
-	.note {
-		padding-inline: var(--space-4);
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-	}
-</style>

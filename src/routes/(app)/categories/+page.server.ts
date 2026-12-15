@@ -1,3 +1,4 @@
+import { currentMonth, monthRange } from '#lib/dates.ts';
 import type { PageServerLoad } from './$types';
 import { NAME_MAX_LENGTH } from '#lib/constants.ts';
 import { DEFAULT_CURRENCY } from '#lib/money.ts';
@@ -9,7 +10,6 @@ import {
 	listCategories
 } from '#lib/server/categories/queries.ts';
 import { categoryList } from '#lib/server/categories/view.ts';
-import { currentMonth, monthRange } from '#lib/server/month.ts';
 import { requireUser } from '#lib/server/guards.ts';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -33,7 +33,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		filters: { q, archived, kind, currency },
 		facets,
-		hasAnyCategory: anyCategory.length > 0,
+		hasAnyCategory: anyCategory,
 		groups
 	};
 };

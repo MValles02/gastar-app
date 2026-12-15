@@ -1,10 +1,8 @@
 /** UI locale for every number and date shown to the user (docs/features.md, "Formatting"). */
 export const LOCALE = 'es-AR';
 
-import { APP_TZ, DAY_MS } from '#lib/shared/runtime.js';
-
-/** The app's one time zone: days, months and "today" are Buenos Aires time. */
-export { APP_TZ };
+import { addDays, localDay } from '#lib/dates.ts';
+import { APP_TZ } from '#lib/shared/runtime.js';
 
 /** Percent x 100 as plain es-AR text, no "%" and no grouping: 1250 -> "12,5", 1000 -> "10". */
 export const formatPercentInput = (p: number) =>
@@ -24,7 +22,6 @@ const DAY_FMT = new Intl.DateTimeFormat(LOCALE, {
 	year: 'numeric',
 	timeZone: 'UTC'
 });
-const YMD_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: APP_TZ });
 
 /**
  * The one short day format: "Hoy"/"Ayer" (`relative`), else "[lun ]1 dic[ 2025]" (weekday on
@@ -35,12 +32,11 @@ export function shortDay(
 	now: Date,
 	opts: { weekday?: boolean; relative?: boolean } = {}
 ): string {
-	const ymd = typeof day === 'string' ? day : YMD_FMT.format(day);
-	const todayYmd = YMD_FMT.format(now);
+	const ymd = typeof day === 'string' ? day : localDay(day);
+	const todayYmd = localDay(now);
 	if (opts.relative) {
 		if (ymd === todayYmd) return 'Hoy';
-		const at = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
-		if (at(todayYmd) - at(ymd) === DAY_MS) return 'Ayer';
+		if (addDays(ymd, 1) === todayYmd) return 'Ayer';
 	}
 	// ymd is already the Buenos Aires day: format its UTC noon in UTC.
 	const parts = Object.fromEntries(

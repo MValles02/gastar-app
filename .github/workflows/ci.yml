@@ -81,7 +81,8 @@ jobs:
   e2e:
     name: e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Two passes: Chromium, then mobile-safari (WebKit).
+    timeout-minutes: 20
 
     steps:
       # Started first so the image pull overlaps checkout, install and build.
@@ -143,6 +144,12 @@ jobs:
           done
           echo "::error::Postgres not ready after 30s"
           exit 1
+
+      # Chromium is the runner's preinstalled Chrome (CHROMIUM_PATH); WebKit,
+      # for the mobile-safari project, is not on the image.
+      - name: Install Playwright WebKit
+        if: steps.changes.outputs.md_only != 'true'
+        run: pnpm exec playwright install --with-deps webkit
 
       - name: Apply migrations
         if: steps.changes.outputs.md_only != 'true'

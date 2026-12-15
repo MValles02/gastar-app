@@ -3,10 +3,10 @@
 	import { toast } from 'svelte-sonner';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
+	import { cn } from '#lib/utils.js';
 	import { followRedirect } from '#lib/nav-stack.svelte.ts';
 	import { es } from '#lib/copy/es.ts';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import FormActions from '#lib/components/FormActions.svelte';
+	import Button from '#lib/components/base/Button.svelte';
 	import { focusFirstError, formScreen } from './form-enhance.ts';
 
 	/**
@@ -14,9 +14,8 @@
 	 * the action bar. `page`: follows the action's redirect, failures re-render from the server
 	 * (`errors` refocuses the first invalid field). `drawer`: a redirect calls `onsaved` (follows it
 	 * when unset), a failure hands its data to `onfailure` and refocuses, anything else toasts
-	 * `errorToast`; the bar is Cancelar (`onclose`) and the submit, disabled once hydrated until
-	 * `canSave`. `variant`, `onsaved` and `onclose`
-	 * default to the enclosing FormScreen's; an explicit prop wins.
+	 * `errorToast`. The bar is the full-width submit, disabled once hydrated until `canSave`.
+	 * `variant` and `onsaved` default to the enclosing FormScreen's; an explicit prop wins.
 	 */
 	let {
 		action,
@@ -28,16 +27,13 @@
 		onsubmit,
 		onfailure,
 		onsaved,
-		onclose,
 		errorToast = es.ui.saveFailed,
-		cancelHref,
 		submitLabel = es.ui.save,
-		cancel = true,
 		canSave = true,
 		danger = false,
 		scroll = false,
 		bar = true,
-		style,
+		class: className,
 		submitting = $bindable(false),
 		children
 	}: {
@@ -55,24 +51,18 @@
 		onfailure?: (data: Partial<Failure>) => void;
 		/** Drawer: the action redirected to `location` (the save succeeded). */
 		onsaved?: (location: string) => void;
-		/** Drawer: Cancelar. */
-		onclose?: () => void;
 		errorToast?: string;
-		/** Page: Cancelar's unresolved path. */
-		cancelHref?: string;
 		submitLabel?: string;
-		/** false: no Cancelar; the bar is the full-width submit alone. */
-		cancel?: boolean;
-		/** Drawer: the submit is enabled. */
+		/** The submit is enabled (once hydrated). */
 		canSave?: boolean;
-		/** Red submit; on the page the bar is not pinned. */
+		/** Red submit. */
 		danger?: boolean;
 		/** Fields in a scroll area above a pinned drawer bar: always, or only in the drawer. */
 		scroll?: boolean | 'drawer';
 		/** false: no action bar; the fields bring their own submit. */
 		bar?: boolean;
-		/** Layout overrides: `--form-gap`, `--form-pb`, `--actions-mt`. */
-		style?: string;
+		/** Layout overrides (e.g. a tighter `gap-3`). */
+		class?: string;
 		submitting?: boolean;
 		children: Snippet;
 	} = $props();
@@ -80,8 +70,6 @@
 	const screen = formScreen();
 	const drawer = $derived((variant ?? screen.variant) === 'drawer');
 	const saved = $derived(onsaved ?? screen.onsaved);
-	const close = $derived(onclose ?? screen.onclose);
-	const cancelTo = $derived(cancelHref ?? '/');
 	const local = $derived(drawer || inPlace);
 	const wrap = $derived(scroll === true || (scroll === 'drawer' && drawer));
 	let form = $state<HTMLFormElement>();
@@ -117,34 +105,31 @@
 	{id}
 	method="POST"
 	{action}
-	class="form"
-	class:boxed={scroll !== false}
-	class:drawer
-	class:submitting
-	{style}
+	class={cn(
+		scroll !== false && drawer ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-col gap-4 pt-1',
+		// `submitting`: a hook for the screens that dim their own fields while saving.
+		submitting && 'submitting',
+		className
+	)}
 	novalidate
 	use:enhance={submit}
 >
 	{#if wrap}
-		<div class="scroll">{@render children()}</div>
+		<div
+			class={[
+				'flex min-h-0 flex-col gap-4 overflow-y-auto',
+				drawer && 'px-4 pt-1 pb-4',
+				submitting && 'opacity-55'
+			]}
+		>
+			{@render children()}
+		</div>
 	{:else}
 		{@render children()}
 	{/if}
 
-	{#if !bar}
-		<!-- The fields bring their own submit. -->
-	{:else if drawer || !cancel}
-		<div class="actions">
-			{#if cancel}
-				<Button
-					type="button"
-					variant="outline"
-					class="min-w-0 flex-1 basis-0"
-					onclick={() => close?.()}
-				>
-					{es.ui.cancel}
-				</Button>
-			{/if}
+	{#if bar}
+		<div class={['flex gap-3', scroll !== false && 'bg-popover px-4 pt-3 pb-safe-bottom-sm']}>
 			<Button
 				type="submit"
 				variant={danger ? 'danger' : 'default'}
@@ -155,64 +140,5 @@
 				{submitLabel}
 			</Button>
 		</div>
-	{:else if danger}
-		<FormActions cancelHref={cancelTo} sticky={false}>
-			{#snippet primary()}
-				<Button
-					type="submit"
-					variant="danger"
-					class="min-w-0 flex-1 basis-0 whitespace-normal"
-					disabled={submitting}
-				>
-					{submitLabel}
-				</Button>
-			{/snippet}
-		</FormActions>
-	{:else}
-		<FormActions cancelHref={cancelTo} {submitLabel} {submitting} />
 	{/if}
 </form>
-
-<style>
-	.form {
-		display: flex;
-		flex-direction: column;
-		gap: var(--form-gap, var(--space-4));
-		padding-top: var(--space-1);
-		padding-bottom: var(--form-pb, 0);
-	}
-
-	.form.boxed.drawer {
-		flex: 1;
-		min-height: 0;
-		gap: 0;
-		padding: 0;
-	}
-
-	.scroll {
-		display: flex;
-		flex-direction: column;
-		gap: var(--form-gap, var(--space-4));
-		min-height: 0;
-		overflow-y: auto;
-	}
-
-	.drawer .scroll {
-		padding: var(--space-1) var(--space-4) var(--space-4);
-	}
-
-	.submitting .scroll {
-		opacity: 0.55;
-	}
-
-	.actions {
-		display: flex;
-		gap: var(--space-3);
-		margin-top: var(--actions-mt, 0);
-	}
-
-	.boxed .actions {
-		padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
-		background: var(--popover);
-	}
-</style>

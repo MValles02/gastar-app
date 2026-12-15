@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { appear } from '#lib/motion.ts';
+	import FieldError from '#lib/components/base/FieldError.svelte';
 	import { groupedAmount } from '#lib/amount-input.ts';
 	import { es } from '#lib/copy/es.ts';
 	import { CURRENCY_SYMBOL, DEFAULT_CURRENCY, type Currency } from '#lib/money.ts';
@@ -33,17 +33,23 @@
 	} = $props();
 </script>
 
-<div class="amount-block">
-	<label class="amount" class:sm={value.length > 11} data-tone={tone}>
-		<span class="visually-hidden">{es.ui.amount}</span>
-		{#if prefix !== null}<span class="currency">
+<div class="flex flex-col items-stretch gap-1">
+	<!-- The capsule (64px): a neutral surface, only the digits follow the type's tone; it fills on focus like the form rows. -->
+	<label
+		class="flex h-16 max-w-full flex-row items-center justify-center gap-0.5 rounded-full border border-border bg-card px-6 text-foreground focus-within:bg-muted"
+	>
+		<span class="sr-only">{es.ui.amount}</span>
+		{#if prefix !== null}<span class="font-display font-size-lg font-medium text-muted-foreground">
 				{prefix ?? CURRENCY_SYMBOL[currency ?? DEFAULT_CURRENCY]}
 			</span>{/if}
 		<!-- svelte-ignore a11y_autofocus -->
 		<input
 			{id}
 			{name}
-			class="amount-input"
+			class={[
+				'h-full w-auto max-w-full min-w-2ch flex-initial border-0 bg-transparent p-0 text-center font-display font-size-hero font-medium tabular-nums shadow-none outline-none field-sizing-content placeholder:text-muted-foreground',
+				tone ? `tone-${tone} text-(--tone) caret-(--tone)` : 'text-foreground caret-foreground'
+			]}
 			type="text"
 			inputmode={inputmode ?? (currency === 'USD' ? 'decimal' : 'numeric')}
 			placeholder={currency === 'USD' ? '0,00' : '0'}
@@ -55,83 +61,5 @@
 			aria-describedby={error ? `${id}-error` : undefined}
 		/>
 	</label>
-	{#if error}<p class="error" id="{id}-error" role="alert" in:appear>{error}</p>{/if}
+	<FieldError message={error} id="{id}-error" center />
 </div>
-
-<style>
-	.amount-block {
-		display: flex;
-		flex-direction: column;
-		align-items: stretch;
-		gap: var(--space-1);
-	}
-
-	/* The capsule (64px): a neutral surface, only the digits follow the type's tone. */
-	.amount {
-		--amount-tone: var(--text);
-		display: flex;
-		flex-direction: row;
-		align-items: center;
-		justify-content: center;
-		gap: 0.125rem;
-		max-width: 100%;
-		height: calc(var(--size-hero) + var(--space-2));
-		padding: 0 var(--space-5);
-		color: var(--text);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
-		background: var(--surface);
-	}
-
-	.amount[data-tone] {
-		--amount-tone: var(--tone);
-	}
-
-	/* The same focus state as the form rows: the capsule fills, no ring. */
-	.amount:focus-within {
-		background: var(--muted);
-	}
-
-	.currency {
-		font-family: var(--font-display);
-		font-size: var(--font-size-lg);
-		font-weight: 500;
-		color: var(--text-muted);
-	}
-
-	.amount .amount-input {
-		flex: 0 1 auto;
-		width: auto;
-		min-width: 2ch;
-		max-width: 100%;
-		field-sizing: content;
-		height: 100%;
-		padding: 0;
-		border: 0;
-		outline: none;
-		box-shadow: none;
-		caret-color: var(--amount-tone);
-		color: var(--amount-tone);
-		background: transparent;
-		font-family: var(--font-display);
-		font-size: var(--font-size-hero);
-		font-weight: 500;
-		text-align: center;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.amount.sm .amount-input {
-		font-size: var(--font-size-hero);
-	}
-
-	.amount .amount-input::placeholder {
-		color: var(--text-muted);
-		opacity: 1;
-	}
-
-	.error {
-		text-align: center;
-		color: var(--negative);
-		font-size: var(--font-size-sm);
-	}
-</style>

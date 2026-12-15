@@ -14,7 +14,7 @@
 
 	let password = $state('');
 
-	const expired = $derived(data.expired || !!form?.expired);
+	const expired = $derived(data.expired || !!form?.errors?.token);
 </script>
 
 <svelte:head>
@@ -30,7 +30,7 @@
 		<AuthForm action="?/reset" submitLabel={es.auth.reset.submit} onupdated={() => (password = '')}>
 			<input type="hidden" name="token" value={data.token} />
 			<Group outlineErrors>
-				<li class:bad={!!form?.passwordError}>
+				<li data-invalid={!!form?.errors?.password || undefined}>
 					<Field
 						id="password"
 						name="password"
@@ -40,7 +40,7 @@
 						bind:value={password}
 						autocomplete="new-password"
 						minlength={PASSWORD_MIN_LENGTH}
-						error={form?.passwordError}
+						error={form?.errors?.password}
 						hint={es.common.fields.passwordMin}
 					/>
 				</li>

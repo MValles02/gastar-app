@@ -2,31 +2,31 @@
 
 **Personal finance for Argentina, as a phone-first web app.** It answers two questions: how much money do I have, and how is my month going.
 
-[Open the app](https://web.gastar.app) · [gastar.app](https://gastar.app) · [Features](docs/features.md)
+[Open the app](https://web.gastar.app) · [gastar.app](https://gastar.app) · [Every screen](docs/features.md) · [Docs](#docs)
 
-<table>
-  <tr>
-    <td><a href="docs/features.md#inicio"><img src="docs/screenshots/04-home.png" width="240" alt="Inicio"></a></td>
-    <td><a href="docs/features.md#movimientos"><img src="docs/screenshots/06-movements.png" width="240" alt="Movimientos"></a></td>
-    <td><a href="docs/features.md#new-movement"><img src="docs/screenshots/05-new-movement.png" width="240" alt="Nuevo movimiento"></a></td>
-  </tr>
-  <tr>
-    <td><a href="docs/features.md#plan"><img src="docs/screenshots/13-plan.png" width="240" alt="Plan"></a></td>
-    <td><a href="docs/features.md#reportes"><img src="docs/screenshots/18-reports.png" width="240" alt="Reportes"></a></td>
-    <td><a href="docs/features.md#imports"><img src="docs/screenshots/20-imports.png" width="240" alt="Pendientes"></a></td>
-  </tr>
-</table>
+[![CI](https://github.com/MValles02/gastar-app/actions/workflows/ci.yml/badge.svg)](https://github.com/MValles02/gastar-app/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Features
+<p align="center">
+  <a href="docs/features.md#inicio"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme/inicio-dark.png"><img src="docs/screenshots/readme/inicio-light.png" width="260" alt="Inicio: what is left to spend this month, with spending against an even pace"></picture></a>
+  <a href="docs/features.md#plan"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme/plan-dark.png"><img src="docs/screenshots/readme/plan-light.png" width="260" alt="Plan: fixed incomes and payments, savings and category limits"></picture></a>
+  <a href="docs/features.md#reportes"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme/reportes-dark.png"><img src="docs/screenshots/readme/reportes-light.png" width="260" alt="Reportes: the month's result, the last 6 months and spending by category"></picture></a>
+</p>
 
-- **Pesos and dollars, kept apart.** Every account has one currency; balances and reports never mix them. A dollar purchase is a transfer with its own rate.
+## What it does
+
+- **Pesos and dollars, kept apart.** Every account has one currency; balances and reports never mix them. Buying dollars is a transfer with its own rate.
 - **Balances you can trust.** Always computed from the movements, never stored.
-- **A monthly plan.** Fixed incomes and payments, savings and per-category limits give one number: how much is left to spend this month.
+- **A monthly plan.** Fixed incomes and payments, savings and per-category limits give one number: how much is left to spend this month. A setup wizard suggests the payments that already repeat.
 - **Fixed payments that tick themselves off.** A movement with the same description links to its fixed payment and marks it paid.
 - **Reports.** Income, spending and result per month, the last 6 months, and spending by category.
 - **Alerts.** When the plan or a limit runs over or too fast.
 - **Imports.** Mercado Pago payments, Visa and Mastercard purchase alerts from Gmail, and Banco Galicia card statements (PDF) land in one review inbox; remembered choices approve them automatically.
-- **Private by account.** Email and password or Google sign-in (public sign-up is currently closed); every user sees only their own data. Installable as a PWA, light and dark themes, Spanish (Argentina) UI.
+- **Private by account.** Email and password or Google sign-in; every user sees only their own data. Installable as a PWA, light and dark themes, Spanish (Argentina) UI.
+
+## Status
+
+A personal project. Sign-up at web.gastar.app is closed; accounts are created by hand ([how](docs/deployment.md#creating-users)). The code is open so it can be read, run locally and self-hosted.
 
 ## Stack
 
@@ -34,25 +34,34 @@ SvelteKit and TypeScript, Postgres with Drizzle ORM, Better Auth, Tailwind CSS w
 
 ## Quick start
 
-Needs Docker, Node 24+ and pnpm. Copy `.env.example` to `.env` and set `BETTER_AUTH_SECRET` and `SEED_PASSWORD` first.
+Needs Docker, Node 24+ and pnpm.
 
 ```sh
-docker compose up -d
 pnpm install
-pnpm db:deploy
-pnpm db:seed
-pnpm dev
+cp .env.example .env    # then set BETTER_AUTH_SECRET (openssl rand -base64 32)
+docker compose up -d    # Postgres on 127.0.0.1:5432
+pnpm db:deploy          # run migrations
+pnpm db:seed            # demo data
+pnpm dev                # http://localhost:5173
 ```
 
-Open http://localhost:5173 and sign in as `demo@gastar.local` with your `SEED_PASSWORD`. More in [deployment.md](docs/deployment.md#local-development).
+Sign in as `demo@gastar.local` with the `SEED_PASSWORD` from `.env`. More in [deployment.md](docs/deployment.md#local-development).
 
 ## Docs
 
-- [Features](docs/features.md): every screen and what it does.
-- [Data model](docs/data-model.md): money representation, derived values, ownership, invariants.
-- [Deployment](docs/deployment.md): environments, environment variables, local development, rollback.
-- [Workflow](docs/WORKFLOW.md): branches, pull requests, CI and releases.
-- [AGENTS.md](AGENTS.md): rules for contributors and coding agents.
+| Doc                                    | What it covers                                                   |
+| -------------------------------------- | ---------------------------------------------------------------- |
+| [Features](docs/features.md)           | Every screen and what it does, with screenshots                  |
+| [Data model](docs/data-model.md)       | Money representation, derived values, ownership, invariants      |
+| [Deployment](docs/deployment.md)       | Environments, environment variables, local development, rollback |
+| [Workflow](docs/WORKFLOW.md)           | Branches, pull requests, CI and releases                         |
+| [AGENTS.md](AGENTS.md)                 | Rules for contributors and coding agents                         |
+
+## Contributing and security
+
+Issues and pull requests are welcome; read [AGENTS.md](AGENTS.md) and [WORKFLOW.md](docs/WORKFLOW.md) first. Pull requests target `develop`.
+
+Report vulnerabilities privately through a [GitHub security advisory](https://github.com/MValles02/gastar-app/security/advisories/new), never as a public issue.
 
 ## License
 

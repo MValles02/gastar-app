@@ -17,53 +17,16 @@
 
 <!--
 	Thin indeterminate bar at the top while a navigation's data loads for more than 150ms. It is gone
-	before the page transition starts (onNavigate runs after the load) and is left out of the
-	transition's snapshots (`nav-progress` in app.css). Reduced motion shows it still.
+	before the page transition starts (onNavigate runs after the load). Reduced motion shows it still.
 -->
 {#if visible}
-	<div class="nav-progress" role="progressbar" aria-label={es.ui.loading}><span></span></div>
+	<div
+		class="pointer-events-none fixed inset-x-0 top-notch z-100 h-0.75 overflow-hidden"
+		role="progressbar"
+		aria-label={es.ui.loading}
+	>
+		<span
+			class="block h-full w-2/5 rounded-full bg-primary motion-safe:animate-nav-progress motion-reduce:w-full"
+		></span>
+	</div>
 {/if}
-
-<style>
-	.nav-progress {
-		position: fixed;
-		top: env(safe-area-inset-top);
-		left: 0;
-		right: 0;
-		z-index: 100;
-		height: 3px;
-		overflow: hidden;
-		pointer-events: none;
-		view-transition-name: nav-progress;
-	}
-
-	span {
-		display: block;
-		width: 40%;
-		height: 100%;
-		border-radius: var(--radius-pill);
-		background: var(--primary);
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		span {
-			animation: nav-progress-slide 1.1s var(--ease-drawer) infinite;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		span {
-			width: 100%;
-		}
-	}
-
-	@keyframes nav-progress-slide {
-		from {
-			transform: translateX(-100%);
-		}
-
-		to {
-			transform: translateX(250%);
-		}
-	}
-</style>

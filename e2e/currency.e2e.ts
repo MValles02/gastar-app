@@ -1,9 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, openFilters, gotoHydrated } from './helpers';
-
-test.beforeEach(async ({ page }) => {
-	await login(page);
-});
+import { openFilters, gotoHydrated } from './helpers';
 
 test('movements ?currency=USD shows only USD amounts', async ({ page }) => {
 	const movementRows = page.getByRole('main').getByRole('link');

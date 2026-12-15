@@ -4,11 +4,13 @@
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
-	import { autosave } from '#lib/autosave.ts';
-	import { openShallow } from '#lib/open-shallow.ts';
+	import Field from '#lib/components/base/Field.svelte';
+	import FieldError from '#lib/components/base/FieldError.svelte';
 	import Header from '#lib/components/base/Header.svelte';
-	import InlineText from '#lib/components/InlineText.svelte';
 	import Segmented from '#lib/components/base/Segmented.svelte';
+	import FormScreen from '#lib/components/forms/FormScreen.svelte';
+	import FormShell from '#lib/components/forms/FormShell.svelte';
+	import { closeAfterSave } from '#lib/components/forms/form-enhance.ts';
 	import Button from '#lib/components/base/Button.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import { USER_NAME_MAX_LENGTH } from '#lib/constants.ts';
@@ -17,8 +19,7 @@
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
-	// A save sets the name at once; a reload (Deshacer) brings the stored one back in.
-	let name = $derived(data.user.name);
+	const name = $derived(data.user.name);
 	const initials = $derived(
 		name
 			.split(/\s+/)
@@ -31,46 +32,42 @@
 	let themeForm: HTMLFormElement;
 	const themeOptions = THEMES.map((value) => ({ value, label: es.profile.theme[value] }));
 
-	async function saveName(next: string) {
-		if (next.trim() === name) return null;
-		return autosave<{ name: string }>({
-			path: '?/name',
-			fields: { name: next },
-			previous: { name },
-			apply: (res) => (name = res.name)
-		});
+	// The name's drawer: opened blank with the stored name; failures come back from its post.
+	let nameOpen = $state(false);
+	let draft = $state('');
+	let nameError = $state<string | undefined>();
+	function editName() {
+		draft = name;
+		nameError = undefined;
+		nameOpen = true;
 	}
+
+	const VAL = 'min-w-0 max-w-48 truncate font-normal text-muted-foreground';
 </script>
 
 <svelte:head>
 	<title>{es.ui.docTitle(es.profile.title)}</title>
 </svelte:head>
 
-<Header title={es.profile.title} back={{ href: resolve(''), label: es.profile.back }} />
+<Header title={es.profile.title} back={resolve('')} />
 
-<div class="page">
-	<div class="who">
-		<span class="initials" aria-hidden="true">{initials}</span>
-		<p class="who-text">
-			<span class="name">{name}</span>
-			<span class="email">{data.user.email}</span>
+<div class="flex flex-col gap-6">
+	<div class="flex min-w-0 items-center gap-4">
+		<span
+			class="grid size-hero flex-none place-items-center rounded-full bg-primary font-size-page font-semibold text-primary-foreground"
+			aria-hidden="true"
+		>
+			{initials}
+		</span>
+		<p class="flex min-w-0 flex-col gap-1">
+			<span class="font-size-page leading-heading font-semibold wrap-anywhere">{name}</span>
+			<span class="font-size-sm text-muted-foreground wrap-anywhere">{data.user.email}</span>
 		</p>
 	</div>
 
-	{#snippet accountsCount()}<span class="val">{data.counts.accounts}</span>{/snippet}
-	{#snippet categoriesCount()}<span class="val">{data.counts.categories}</span>{/snippet}
-	{#snippet nameValue()}
-		<span class="name-edit">
-			<InlineText
-				label={es.ui.name}
-				value={name}
-				maxlength={USER_NAME_MAX_LENGTH}
-				onsave={saveName}
-			>
-				{#snippet display()}<span class="val">{name}</span>{/snippet}
-			</InlineText>
-		</span>
-	{/snippet}
+	{#snippet accountsCount()}<span class={VAL}>{data.counts.accounts}</span>{/snippet}
+	{#snippet categoriesCount()}<span class={VAL}>{data.counts.categories}</span>{/snippet}
+	{#snippet nameValue()}<span class={VAL}>{name}</span>{/snippet}
 
 	<section aria-labelledby="profile-data">
 		<SectionLabel id="profile-data" text={es.profile.sections.data} />
@@ -102,13 +99,13 @@
 				glyph={{ icon: 'profile', tone: 'neutral' }}
 				title={es.ui.name}
 				trailing={nameValue}
-				chevron
+				haspopup
+				onclick={editName}
 			/>
 			<Row
 				href={resolve('profile/password')}
 				glyph={{ icon: 'lock', tone: 'neutral' }}
 				title={data.hasPassword ? es.profile.password.row : es.profile.password.createRow}
-				onclick={(e: MouseEvent) => openShallow(e, resolve('profile/password'), 'password')}
 			/>
 		</Group>
 	</section>
@@ -120,7 +117,7 @@
 				<form
 					method="POST"
 					action="?/theme"
-					class="theme"
+					class="px-4 py-3"
 					bind:this={themeForm}
 					use:enhance={() => {
 						return async ({ result, update }) => {
@@ -137,9 +134,7 @@
 						onchange={() => themeForm.requestSubmit()}
 					/>
 
-					{#if form?.formError}
-						<p class="error" role="alert">{form.formError}</p>
-					{/if}
+					<FieldError message={form?.errors?.form} />
 
 					<noscript><Button type="submit" variant="outline">{es.ui.save}</Button></noscript>
 				</form>
@@ -163,81 +158,29 @@
 			href={resolve('profile/delete')}
 			glyph={{ icon: 'trash' }}
 			title={es.profile.delete.action}
-			onclick={(e: MouseEvent) => openShallow(e, resolve('profile/delete'), 'deleteAccount')}
 		/>
 	</Group>
 </div>
 
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	.who {
-		display: flex;
-		align-items: center;
-		gap: var(--space-4);
-		min-width: 0;
-	}
-
-	.initials {
-		display: grid;
-		flex: none;
-		place-items: center;
-		width: var(--size-hero);
-		height: var(--size-hero);
-		border-radius: var(--radius-pill);
-		background: var(--primary);
-		color: var(--on-primary);
-		font-size: var(--font-size-xl);
-		font-weight: 600;
-	}
-
-	.who-text {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-		min-width: 0;
-	}
-
-	.name {
-		font-size: var(--font-size-xl);
-		font-weight: 600;
-		line-height: 1.2;
-		overflow-wrap: anywhere;
-	}
-
-	.email {
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-		overflow-wrap: anywhere;
-	}
-
-	.val {
-		min-width: 0;
-		max-width: 12rem;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		color: var(--text-muted);
-		font-weight: 400;
-	}
-
-	/* The 44px tap target would push the value below the row's first line: center it on the title. */
-	.name-edit {
-		display: block;
-		margin-block: calc((1.25rem - var(--tap-target)) / 2);
-	}
-
-	.theme {
-		padding: var(--space-3) var(--space-4);
-	}
-
-	.error {
-		padding-top: var(--space-3);
-		color: var(--negative);
-		font-size: var(--font-size-sm);
-	}
-</style>
+<FormScreen title={es.ui.name} bind:open={nameOpen} onclose={() => (nameOpen = false)}>
+	<FormShell
+		action="?/name"
+		onfailure={(d: { errors?: { name?: string } }) => (nameError = d.errors?.name)}
+		onsaved={closeAfterSave(() => (nameOpen = false))}
+		canSave={!!draft.trim() && draft.trim() !== name}
+	>
+		<Group outlineErrors>
+			<li data-invalid={!!nameError || undefined}>
+				<Field
+					id="name"
+					name="name"
+					label={es.ui.name}
+					bind:value={draft}
+					maxlength={USER_NAME_MAX_LENGTH}
+					autocomplete="name"
+					error={nameError}
+				/>
+			</li>
+		</Group>
+	</FormShell>
+</FormScreen>

@@ -8,14 +8,10 @@ import { ruleDueThisMonth } from '../plan/month-plan';
 import { toFormValues } from './form';
 import { getRecurring } from './queries';
 
-const { notFound, requireId } = notFoundHelpers(es.plan.errors.recurringNotFound);
+export const ruleGuards = notFoundHelpers(es.plan.errors.recurringNotFound);
 
-export async function findRule(userId: string, id: string) {
-	requireId(id);
-	const [rule] = await getRecurring(userId, id);
-	if (!rule) notFound();
-	return rule;
-}
+export const findRule = (userId: string, id: string) =>
+	ruleGuards.find(id, async () => (await getRecurring(userId, id))[0]);
 
 /** The rule as the detail shows it (the load without `wizard`; what `update` returns). */
 export async function detailOf(userId: string, id: string) {

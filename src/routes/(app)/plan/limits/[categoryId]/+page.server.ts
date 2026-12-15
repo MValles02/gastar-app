@@ -1,20 +1,17 @@
 import { redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { parseStep, planReturn } from '#lib/plan-wizard.ts';
 import { deleteLimit } from '#lib/server/plan/queries.ts';
 import { saveLimit } from '#lib/server/plan/limit-form.ts';
 import { limitView } from '#lib/server/plan/month-plan.ts';
-import { requireLimit, requirePlan } from '#lib/server/plan/guard.ts';
+import { limitGuards, requireLimit, requirePlan } from '#lib/server/plan/guard.ts';
 import { requireUser } from '#lib/server/guards.ts';
 import { str } from '#lib/server/forms.ts';
 
-export const load: PageServerLoad = async ({ locals, params, url }) => ({
-	...(await limitView(requireUser(locals).id, params.categoryId)),
-	wizard: parseStep(url.searchParams.get('wizard'))
-});
+export const load: PageServerLoad = async ({ locals, params }) =>
+	limitView(requireUser(locals).id, params.categoryId);
 
 export const actions: Actions = {
-	/** Changes the limit's amount; returns it in cents (what the autosave's Deshacer restores). */
+	/** Saves the limit form's amount (its category and currency stay). */
 	update: async ({ locals, request, params }) => {
 		const userId = requireUser(locals).id;
 		const plan = await requirePlan(userId);
@@ -28,13 +25,14 @@ export const actions: Actions = {
 			{ values: { amount }, rejectedOn: 'amount' }
 		);
 		if (saved.failure) return saved.failure;
-		return { amount: saved.cents };
+		redirect(303, '/plan');
 	},
-	delete: async ({ locals, url, params }) => {
+	delete: async ({ locals, params }) => {
 		const userId = requireUser(locals).id;
 		const plan = await requirePlan(userId);
-		await requireLimit(userId, plan.id, params.categoryId);
-		await deleteLimit(userId, plan.id, params.categoryId);
-		redirect(303, planReturn(url.searchParams.get('wizard')));
+		limitGuards.requireId(params.categoryId);
+		const rows = await deleteLimit(userId, plan.id, params.categoryId);
+		if (rows.length === 0) limitGuards.notFound();
+		redirect(303, '/plan');
 	}
 };

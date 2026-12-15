@@ -1,19 +1,17 @@
+import { dayStart, localDay } from '#lib/dates.ts';
 import { es } from '#lib/copy/es.ts';
 import type { SyncPhase } from '#lib/imports.ts';
 import { MAX_BACKFILL_DAYS } from '#lib/server/constants.ts';
-import { dayStart, localDay } from '../month';
-import { gmailConnection, gmailOauthEnabled, revokeGmail } from './gmail/oauth';
-import { startGmailScheduler } from './gmail/scheduler';
+import { gmailConnection, gmailOauthEnabled } from './gmail/oauth';
 import { acquireGmailSync, gmailErrorLabel } from './gmail/sync';
 import { mpErrorLabel } from './mercado-pago/client';
 import { mpConnection, mpOauthEnabled } from './mercado-pago/oauth';
-import { startMpScheduler } from './mercado-pago/scheduler';
-import { getSyncState, runMpSync } from './mercado-pago/sync';
+import { acquireMpSync, getSyncState } from './mercado-pago/sync';
 import { earliestImportDay, getImportFromDay, setImportFrom } from './settings';
 import { leaseActive } from './sync-kit';
 
 // The automatic import sources (Mercado Pago, Gmail alerts) as routes, hooks and account deletion see
-// them: their status, a manual sync, the shared "Importar desde" date, the schedulers and the grants.
+// them: their status, a manual sync, and the shared "Importar desde" date.
 
 export type SourceStatus = {
 	/** Mercado Pago is 'linked' once it has a receiving account; null when not linked. */
@@ -31,7 +29,7 @@ const sourceState = (
 	linked: boolean
 ): SourceStatus['state'] => (needsReconnect ? 'reconnect' : linked ? 'linked' : null);
 
-export type MpStatus = SourceStatus & {
+type MpStatus = SourceStatus & {
 	/** The account the connection feeds, also while a reconnect is pending. */
 	accountId: string | null;
 	/** The inbox progress of the current or last run; `phase` only while running. */
@@ -92,7 +90,7 @@ export async function syncNow(userId: string): Promise<boolean> {
 	const mpOn = !!mp?.accountId;
 	if (!gmailOn && !mpOn) return false;
 	if (gmailOn) await (await acquireGmailSync(userId))?.run();
-	if (mpOn) await runMpSync(userId, { report: true, background: true });
+	if (mpOn) void (await acquireMpSync(userId, { report: true }))?.run();
 	return true;
 }
 
@@ -120,22 +118,25 @@ export async function changeImportFrom(
 	const mpAccount = mp?.accountId;
 
 	if (ymd < (await getImportFromDay(userId))) {
-		const gmailLinked = gmail?.state === 'linked';
-		const lease = gmailLinked ? await acquireGmailSync(userId) : null;
-		if (gmailLinked && !lease) return { status: 409, error: es.imports.sync.busy };
-		if (mpAccount && !(await runMpSync(userId, { from, report: true, background: true }))) {
-			await lease?.release();
+		// undefined: the source has nothing to fetch; null: its lease is held.
+		const leases = [
+			gmail?.state === 'linked' ? await acquireGmailSync(userId) : undefined,
+			mpAccount ? await acquireMpSync(userId, { from, report: true }) : undefined
+		];
+		const releaseAll = () => Promise.all(leases.map((l) => l?.release()));
+		if (leases.includes(null)) {
+			await releaseAll();
 			return { status: 409, error: es.imports.sync.busy };
 		}
-		// Before the Gmail conversion, so its floor does not drop the backfilled alerts.
+		// Before the runs, so the Gmail conversion's floor does not drop the backfilled alerts.
 		try {
 			await setImportFrom(userId, from);
 		} catch (error) {
-			await lease?.release();
+			await releaseAll();
 			throw error;
 		}
-		// Runs on in the background and releases the lease when it ends.
-		void lease?.run();
+		// They run on in the background and release their leases when they end.
+		for (const l of leases) void l?.run();
 		return { ok: true };
 	}
 	// Trimming while a run holds a lease would let it re-insert what was just deleted.
@@ -143,15 +144,4 @@ export async function changeImportFrom(
 	if (now.mp?.running || now.gmail?.running) return { status: 409, error: es.imports.sync.busy };
 	await setImportFrom(userId, from);
 	return { ok: true };
-}
-
-export function startImportSchedulers(): void {
-	startMpScheduler();
-	startGmailScheduler();
-}
-
-/** Best effort, never throws: revokes the user's grants at the providers before the account is deleted. */
-export async function revokeImportGrants(userId: string): Promise<void> {
-	// Only the Gmail grant is revoked; the Mercado Pago connection row goes with the account.
-	await revokeGmail(userId);
 }

@@ -1,10 +1,8 @@
-import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
+import { es } from '#lib/copy/es.ts';
 import type { Currency } from '#lib/money.ts';
-import { withBalances } from '../accounts/balance';
-import { accountOriginSums, accountTransfersIn, listAccounts } from '../accounts/queries';
+import { accountsWithBalances } from '../accounts/queries';
 import { PG_FOREIGN_KEY_VIOLATION, pgConstraint, pgErrorCode } from '../db/errors';
-import { dateLabel, localDay } from '../month';
 import { notFoundHelpers } from '../guards';
 import { getRecurring } from '../recurring/queries';
 import { activeRuleItems, ruleItem } from '../recurring/rule-items';
@@ -12,14 +10,11 @@ import { type KeptRefs, toFormValues } from './form';
 import { movementPickers } from './pickers';
 import { categoryUsage, getMovement } from './queries';
 
-export const { notFound, requireId } = notFoundHelpers(es.movements.errors.notFound);
+const guards = notFoundHelpers(es.movements.errors.notFound);
+export const { notFound, requireId } = guards;
 
-export async function findMovement(userId: string, id: string) {
-	requireId(id);
-	const [m] = await getMovement(userId, id);
-	if (!m) notFound();
-	return m;
-}
+export const findMovement = (userId: string, id: string) =>
+	guards.find(id, async () => (await getMovement(userId, id))[0]);
 
 export const keptRefs = (m: {
 	accountId: string;
@@ -45,34 +40,7 @@ export async function detailOf(userId: string, id: string) {
 		if (r) rules.push(ruleItem(r));
 	}
 	return {
-		movement: {
-			id: m.id,
-			type: m.type,
-			dateLabel: dateLabel(m.occurredAt),
-			occurredAt: localDay(m.occurredAt),
-			description: m.description,
-			amount: m.amount,
-			destinationAmount: m.destinationAmount,
-			exchangeRate: m.exchangeRate,
-			accountId: m.accountId,
-			destinationAccountId: m.destinationAccountId,
-			categoryId: m.categoryId,
-			recurringId: m.recurringId,
-			accountName: m.accountName,
-			accountIcon: m.accountIcon,
-			accountColor: m.accountColor,
-			accountCurrency: m.accountCurrency,
-			accountArchived: m.accountArchivedAt !== null,
-			destinationName: m.destinationName,
-			destinationIcon: m.destinationIcon,
-			destinationColor: m.destinationColor,
-			destinationCurrency: m.destinationCurrency,
-			destinationArchived: m.destinationArchivedAt !== null,
-			categoryName: m.categoryName,
-			categoryColor: m.categoryColor,
-			categoryIcon: m.categoryIcon,
-			categoryArchived: m.categoryArchivedAt !== null
-		},
+		movement: { id: m.id, description: m.description, recurringId: m.recurringId },
 		accounts,
 		categories,
 		rules,
@@ -80,24 +48,17 @@ export async function detailOf(userId: string, id: string) {
 	};
 }
 
-export async function savedSlice(userId: string, id: string) {
-	const { movement, rules, values } = await detailOf(userId, id);
-	return { movement, rules, values };
-}
-
 /**
  * `movementPickers` for the new-movement drawer: accounts carry their current balance and categories
  * come most used first (ties by name).
  */
 export async function drawerPickers(userId: string) {
-	const [{ accounts, categories }, rows, sums, ins, usage] = await Promise.all([
+	const [{ accounts, categories }, rows, usage] = await Promise.all([
 		movementPickers(userId),
-		listAccounts(userId),
-		accountOriginSums(userId),
-		accountTransfersIn(userId),
+		accountsWithBalances(userId),
 		categoryUsage(userId)
 	]);
-	const balances = new Map(withBalances(rows, sums, ins).map((a) => [a.id, a.balance]));
+	const balances = new Map(rows.map((a) => [a.id, a.balance]));
 	const uses = new Map(usage.map((u) => [u.categoryId, u.uses]));
 	return {
 		accounts: accounts.map((a) => ({ ...a, balance: balances.get(a.id) ?? 0 })),

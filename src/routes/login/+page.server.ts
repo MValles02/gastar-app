@@ -1,4 +1,5 @@
-import { fail, redirect } from '@sveltejs/kit';
+import { formFail } from '#lib/form.ts';
+import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
 import { auth, googleEnabled } from '#lib/server/auth.ts';
 import {
@@ -22,12 +23,18 @@ export const actions: Actions = {
 		const password = str(data, 'password');
 
 		// Rate limit policy (b): count only failures.
-		if (isBlocked('signIn', ip)) {
-			return fail(429, { email, formError: es.common.tooManyAttempts('minuto') });
+		if (await isBlocked('signIn', ip)) {
+			return formFail(429, {
+				values: { email },
+				errors: { form: es.common.tooManyAttempts('minuto') }
+			});
 		}
 
 		if (!email || !password)
-			return fail(400, { email, passwordError: es.auth.login.badCredentials });
+			return formFail(400, {
+				values: { email },
+				errors: { password: es.auth.login.badCredentials }
+			});
 
 		try {
 			await auth.api.signInEmail({
@@ -38,8 +45,11 @@ export const actions: Actions = {
 			// Correct password, unverified email: Better Auth already re-sent the link.
 			if (isApiError(err, EMAIL_NOT_VERIFIED)) return { checkEmail: email };
 			if (!isApiError(err)) throw err;
-			record('signIn', ip);
-			return fail(400, { email, passwordError: es.auth.login.badCredentials });
+			await record('signIn', ip);
+			return formFail(400, {
+				values: { email },
+				errors: { password: es.auth.login.badCredentials }
+			});
 		}
 
 		redirect(303, '/');

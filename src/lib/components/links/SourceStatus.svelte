@@ -13,24 +13,7 @@
 	} as const;
 </script>
 
-<span class="source-status" data-tone={TONE[state]}>
-	<span class="state-dot" aria-hidden="true"></span>{es.profile.links.status[state]}
+<span class="inline-flex items-center gap-2 font-size-sm text-(--tone) tone-{TONE[state]}">
+	<span class="size-2 flex-none rounded-full bg-(--tone)" aria-hidden="true"></span>{es.profile
+		.links.status[state]}
 </span>
-
-<style>
-	.source-status {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--font-size-sm);
-		color: var(--tone);
-	}
-
-	.state-dot {
-		flex: none;
-		width: 0.5rem;
-		height: 0.5rem;
-		border-radius: var(--radius-pill);
-		background: var(--tone);
-	}
-</style>

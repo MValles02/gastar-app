@@ -1,4 +1,5 @@
-import { APP_TZ, LOCALE, shortDay } from '#lib/locale.ts';
+import { APP_TZ } from '#lib/shared/runtime.js';
+import { LOCALE, shortDay } from '#lib/locale.ts';
 import { roundToStep, type Currency } from '#lib/money.ts';
 import { kindFits, type MovementType } from '#lib/movement.ts';
 import { type Kind, type SourceId } from '#lib/imports.ts';
@@ -25,6 +26,19 @@ export function installmentAmounts(total: number, n: number, currency: Currency)
 	const cuota = Math.floor(total / n);
 	return { first: total - (n - 1) * cuota, cuota, rule: roundToStep(cuota, currency) };
 }
+
+/** An installment purchase as the inbox and the item show it: N cuotas of the fixed payment amount; null otherwise. */
+export const cuotasOf = (i: {
+	installments: number | null;
+	installmentTotal: number | null;
+	currency: Currency;
+}) =>
+	i.installments && i.installmentTotal
+		? {
+				n: i.installments,
+				amount: installmentAmounts(i.installmentTotal, i.installments, i.currency).rule
+			}
+		: null;
 
 /** The last month ('YYYY-MM') of `n` cuotas whose first is in the month of the local day `day`. */
 export function installmentEndsMonth(day: string, n: number): string {

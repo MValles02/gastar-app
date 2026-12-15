@@ -1,10 +1,11 @@
+import { DAY_MS } from '#lib/shared/runtime.js';
 import { and, eq, inArray, isNotNull, isNull, like, gte, lt, or, type SQL } from 'drizzle-orm';
-import { DAY_MS } from '#lib/dates.ts';
+import { addDays, dayStart, localDay } from '#lib/dates.ts';
 import type { Currency } from '#lib/money.ts';
 import { canAccessAccount, canAccessOwn } from '../../access';
 import { db } from '../../db';
+import { exists } from '../../db/sql';
 import { cardAlerts, financialAccounts, importItems, recurringMovements } from '../../db/schema';
-import { dayStart, localDay } from '../../month';
 import { batches, type ImportRow } from '../ingest';
 import { ALERT_KEYS, alertKey, diffKey, STATEMENT_KEYS, statementPurchaseDay } from '../keys';
 import { KIND, type SourceId } from '#lib/imports.ts';
@@ -16,12 +17,12 @@ import type { StatementLine } from './statement';
 // the purchase is one item: the alert item stores the line's key in `alias_key` (or the other way round).
 
 /** An alert dated from MATCH_DAYS_BEFORE days before to MATCH_DAYS_AFTER days after a line can match it. */
-export const MATCH_DAYS_BEFORE = 3;
-export const MATCH_DAYS_AFTER = 1;
+const MATCH_DAYS_BEFORE = 3;
+const MATCH_DAYS_AFTER = 1;
 /** A pesos line matches an alert whose amount differs by at most this percentage (and a compatible merchant). */
-export const ARS_AMOUNT_TOLERANCE_PCT = 15;
+const ARS_AMOUNT_TOLERANCE_PCT = 15;
 /** The alert of a purchase in installments carries the total; it matches the cuota times N within this percentage. */
-export const INSTALLMENT_TOTAL_TOLERANCE_PCT = 1;
+const INSTALLMENT_TOTAL_TOLERANCE_PCT = 1;
 /** Uploaded statements (closing after the alert) an alert survives before "No apareció en el resumen". */
 export const UNMATCHED_AFTER_STATEMENTS = 2;
 
@@ -29,8 +30,6 @@ export const UNMATCHED_AFTER_STATEMENTS = 2;
 export const MATCHABLE_ALERT_KINDS = [KIND.cardPurchase];
 
 const dayNumber = (ymd: string) => Date.parse(`${ymd}T00:00:00Z`) / DAY_MS;
-const shiftDay = (ymd: string, days: number) =>
-	new Date((dayNumber(ymd) + days) * DAY_MS).toISOString().slice(0, 10);
 
 type Side = {
 	/** The local day: the alert's day, or the line's purchase day. */
@@ -59,7 +58,7 @@ const commonPrefix = (a: string, b: string) => {
  * prefix of the other). Inside a tier: the nearest day, then the longest common merchant prefix, then the
  * lowest id. Only `01/N` installment lines can match.
  */
-export function pickMatch<C extends Candidate>(
+function pickMatch<C extends Candidate>(
 	subject: Side,
 	subjectIs: 'alert' | 'line',
 	currency: Currency,
@@ -107,13 +106,13 @@ export function pickMatch<C extends Candidate>(
 }
 
 /** Whether `key` is already an item's external key or alias key of the user (`mine` is their ownership filter). */
-async function keyTaken(mine: SQL, key: string): Promise<boolean> {
-	const found = await db
-		.select({ id: importItems.id })
-		.from(importItems)
-		.where(and(mine, or(eq(importItems.aliasKey, key), eq(importItems.externalKey, key))))
-		.limit(1);
-	return found.length > 0;
+function keyTaken(mine: SQL, key: string): Promise<boolean> {
+	return exists(
+		db
+			.select({ id: importItems.id })
+			.from(importItems)
+			.where(and(mine, or(eq(importItems.aliasKey, key), eq(importItems.externalKey, key))))
+	);
 }
 
 const cleaned = (source: SourceId, merchant: string | null) =>
@@ -162,8 +161,8 @@ export async function matchStatement(
 	const matched = new Set<string>();
 	if (open.length > 0) {
 		const days = open.map((l) => l.line.date).sort();
-		const from = dayStart(shiftDay(days[0], -MATCH_DAYS_BEFORE))!;
-		const to = dayStart(shiftDay(days[days.length - 1], MATCH_DAYS_AFTER + 1))!;
+		const from = dayStart(addDays(days[0], -MATCH_DAYS_BEFORE))!;
+		const to = dayStart(addDays(days[days.length - 1], MATCH_DAYS_AFTER + 1))!;
 		const rows = await db
 			.select({
 				id: importItems.id,
@@ -332,7 +331,7 @@ export async function matchWaitingAlerts(
 				inArray(importItems.kind, [KIND.cardPurchase, KIND.cardInstallment]),
 				eq(importItems.isCredit, false),
 				isNull(importItems.aliasKey),
-				gte(importItems.occurredAt, dayStart(shiftDay(earliest, -MATCH_DAYS_BEFORE))!)
+				gte(importItems.occurredAt, dayStart(addDays(earliest, -MATCH_DAYS_BEFORE))!)
 			)
 		);
 	let pool = rows.map((r) => ({

@@ -1,4 +1,6 @@
 import { and, eq, type AnyColumn, type SQL } from 'drizzle-orm';
+import type { SelectedFields } from 'drizzle-orm/pg-core';
+import { db, type DbExecutor } from './db';
 import { financialAccounts, movements } from './db/schema';
 import { dest } from './db/sql';
 
@@ -21,25 +23,30 @@ export function ownedBy(userId: string) {
 }
 
 /**
- * The single ownership check for movements: the movement and its origin account must both be the user's.
- * The caller must inner-join the origin account (`financialAccounts`, or the alias passed as `origin`)
- * on `movements.accountId`; without that join the query errors (missing FROM entry), it never
- * silently widens. `categorizedMovements` is the join-enforcing base for category queries.
+ * The single ownership check for movements, as the join condition of their origin account
+ * (`financialAccounts`): the movement and that account must both be the user's. Being part of the
+ * inner join, a later `.where()` cannot drop it. Queries from `movements` start at `ownedMovements`;
+ * others (from import items) inner-join `financialAccounts` on it.
  */
-export function canAccessMovement(
-	userId: string,
-	origin: { ownerId: AnyColumn } = financialAccounts
-): SQL {
-	return and(eq(movements.userId, userId), canAccessAccount(userId, origin))!;
+export function ownedOrigin(userId: string): SQL {
+	return and(
+		eq(movements.accountId, financialAccounts.id),
+		eq(movements.userId, userId),
+		canAccessAccount(userId)
+	)!;
 }
 
-/**
- * The single path for bulk operations over every movement a user owns (account deletion).
- * Per-movement reads and writes use canAccessMovement.
- */
-export function allMovementsOf(userId: string): SQL {
-	return eq(movements.userId, userId);
+/** The base of every movement query: `select(fields)` over the user's movements, origin account joined. */
+export function ownedMovements<T extends SelectedFields>(
+	userId: string,
+	fields: T,
+	executor: DbExecutor = db
+) {
+	return executor.select(fields).from(movements).innerJoin(financialAccounts, ownedOrigin(userId));
 }
+
+/** For updates and deletes: `inArray(movements.id, ownedMovementIds(userId))`. */
+export const ownedMovementIds = (userId: string) => ownedMovements(userId, { id: movements.id });
 
 /**
  * The single ownership check for every other user-owned table (categories, recurring rules, plans,

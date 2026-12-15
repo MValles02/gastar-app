@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import { STORED_TYPE } from '../src/lib/server/imports/card-alert';
 import { statementOf } from './galicia-pdf';
@@ -8,15 +8,16 @@ import {
 	fakeAlert as alert,
 	gmailSync as sync,
 	linkGmail,
-	login,
 	openItem,
 	pick,
 	pickDate,
 	reviewDrawer,
+	signedInAs,
 	SYNC_WAIT,
 	upload,
 	withDb,
-	gotoHydrated
+	gotoHydrated,
+	saveInPlace
 } from './helpers';
 import { arDaysAgo } from './fakes.js';
 
@@ -36,8 +37,6 @@ const B = {
 
 test.describe.configure({ mode: 'serial' });
 
-let ctxA: BrowserContext;
-let ctxB: BrowserContext;
 let pageA: Page;
 let pageB: Page;
 
@@ -94,28 +93,22 @@ function resetGmailState(emails: string[]) {
 	});
 }
 
-test.beforeAll(async ({ browser, baseURL }) => {
-	ctxA = await browser.newContext({ baseURL });
-	ctxB = await browser.newContext({ baseURL });
-	pageA = await ctxA.newPage();
-	pageB = await ctxB.newPage();
+test.beforeAll(async ({ browser }) => {
 	await resetGmailState([A.email, B.email]);
-	await login(pageA, A.email);
-	await login(pageB, B.email);
-	await linkGmail(pageA, baseURL!, A.mailbox);
-	await linkGmail(pageB, baseURL!, B.mailbox);
+	pageA = await browser.newPage(signedInAs(A.email));
+	pageB = await browser.newPage(signedInAs(B.email));
+	await linkGmail(pageA, A.mailbox);
+	await linkGmail(pageB, B.mailbox);
 });
 
 test.afterAll(async () => {
-	await ctxA.close();
-	await ctxB.close();
+	await pageA.close();
+	await pageB.close();
 });
 
-test('an alert of an unknown card creates no item until the card is set up', async ({
-	baseURL
-}) => {
+test('an alert of an unknown card creates no item until the card is set up', async () => {
 	await alert(A.mailbox, { merchant: 'LIBRERIA EJEMPLO', amount: '2500.00' });
-	await sync(pageA, baseURL!);
+	await sync(pageA);
 	expect(await items(A.email)).toEqual([]);
 	await pageA.goto('/imports');
 	await expect(
@@ -135,9 +128,7 @@ test('an alert of an unknown card creates no item until the card is set up', asy
 	]);
 });
 
-test('debit alerts in pesos and dollars land on the right accounts and a second sync adds nothing', async ({
-	baseURL
-}) => {
+test('debit alerts in pesos and dollars land on the right accounts and a second sync adds nothing', async () => {
 	await alert(A.mailbox, { merchant: 'TIENDA ARS', amount: '12345.67' });
 	await alert(A.mailbox, {
 		merchant: 'TIENDA USD',
@@ -151,7 +142,7 @@ test('debit alerts in pesos and dollars land on the right accounts and a second 
 		currency: 'ARS',
 		foreign: true
 	});
-	await sync(pageA, baseURL!);
+	await sync(pageA);
 	const expected = [
 		{ merchant: 'LIBRERIA EJEMPLO', amount: 250000, account: 'Pesos Visa A', status: 'pending' },
 		{
@@ -172,13 +163,13 @@ test('debit alerts in pesos and dollars land on the right accounts and a second 
 		}));
 	expect(await rows()).toEqual(expected);
 
-	await sync(pageA, baseURL!);
+	await sync(pageA);
 	expect(await rows()).toEqual(expected);
 });
 
-test('an email that fails the DKIM check creates nothing', async ({ baseURL }) => {
+test('an email that fails the DKIM check creates nothing', async () => {
 	await alert(A.mailbox, { merchant: 'FALSA EJEMPLO', amount: '100.00', dkim: 'fail' });
-	await sync(pageA, baseURL!);
+	await sync(pageA);
 	expect((await items(A.email)).map((i) => i.merchant)).not.toContain('FALSA EJEMPLO');
 	const stored = await withDb(
 		(sql) => sql`select count(*)::int as n from card_alerts where merchant = 'FALSA EJEMPLO'`
@@ -186,9 +177,7 @@ test('an email that fails the DKIM check creates nothing', async ({ baseURL }) =
 	expect(stored[0].n).toBe(0);
 });
 
-test('a Galicia Mastercard alert becomes a pending credit item; an installment one becomes its first cuota; a reversed pair waits', async ({
-	baseURL
-}) => {
+test('a Galicia Mastercard alert becomes a pending credit item; an installment one becomes its first cuota; a reversed pair waits', async () => {
 	await alert(A.mailbox, {
 		merchant: 'FERRETERIA MC',
 		amount: '1.234,56',
@@ -211,7 +200,7 @@ test('a Galicia Mastercard alert becomes a pending credit item; an installment o
 			mastercard: { cuotas: '01' }
 		});
 	}
-	await sync(pageA, baseURL!);
+	await sync(pageA);
 
 	await pageA.goto('/imports');
 	const href = await pageA
@@ -339,11 +328,9 @@ test('a Mastercard purchase in 3 cuotas becomes a fixed payment for 3 months and
 	// current month, so the plan's ?month= does not show it without moving the clock.
 });
 
-test('a learned merchant rule auto-approves the next debit alert of that merchant', async ({
-	baseURL
-}) => {
+test('a learned merchant rule auto-approves the next debit alert of that merchant', async () => {
 	await alert(A.mailbox, { merchant: 'KIOSCO EJEMPLOxxxx', amount: '500.00' });
-	await sync(pageA, baseURL!);
+	await sync(pageA);
 	await openItem(pageA, 'KIOSCO EJEMPLO');
 	await pick(pageA, 'Categoría', 'Compras Visa');
 	await pageA.getByRole('switch', { name: es.imports.review.remember('') }).check();
@@ -351,7 +338,7 @@ test('a learned merchant rule auto-approves the next debit alert of that merchan
 	await expect(reviewDrawer(pageA)).toHaveCount(0);
 
 	await alert(A.mailbox, { merchant: 'KIOSCO EJEMPLOxxxx', amount: '600.00' });
-	await sync(pageA, baseURL!);
+	await sync(pageA);
 	const kiosco = (await items(A.email)).filter((i) => i.merchant === 'KIOSCO EJEMPLOxxxx');
 	expect(kiosco.map(({ amount, status, auto }) => ({ amount, status, auto }))).toEqual([
 		{ amount: 50000, status: 'approved', auto: false },
@@ -359,13 +346,13 @@ test('a learned merchant rule auto-approves the next debit alert of that merchan
 	]);
 });
 
-test("a user's sync never writes to another user", async ({ baseURL }) => {
+test("a user's sync never writes to another user", async () => {
 	await alert(B.mailbox, { merchant: 'TIENDA DE B', amount: '77.00' });
-	await sync(pageB, baseURL!);
+	await sync(pageB);
 	await setUpDebit(pageB, '5678', 'Pesos Visa B');
 	// Same card number as user A's: only B's own alert can reach B.
 	await alert(A.mailbox, { merchant: 'SOLO DE A', amount: '88.00' });
-	await sync(pageA, baseURL!);
+	await sync(pageA);
 
 	const mine = (await items(A.email)).map((i) => i.merchant);
 	const theirs = (await items(B.email)).map((i) => i.merchant);
@@ -373,13 +360,11 @@ test("a user's sync never writes to another user", async ({ baseURL }) => {
 	expect(mine).not.toContain('TIENDA DE B');
 	expect(theirs).toEqual(['TIENDA DE B']);
 
-	await sync(pageB, baseURL!);
+	await sync(pageB);
 	expect((await items(B.email)).map((i) => i.merchant)).toEqual(['TIENDA DE B']);
 });
 
-test('moving "Importar desde" earlier backfills Gmail alerts from before the cursor', async ({
-	baseURL
-}) => {
+test('moving "Importar desde" earlier backfills Gmail alerts from before the cursor', async () => {
 	// Listed at its own date, 40 days back: before the cursor, so a normal sync never reads it.
 	await alert(A.mailbox, {
 		merchant: 'ANTERIOR EJEMPLO',
@@ -387,19 +372,17 @@ test('moving "Importar desde" earlier backfills Gmail alerts from before the cur
 		date: `${arDaysAgo(40)}T15:00:00Z`,
 		listedAtDate: true
 	});
-	await sync(pageA, baseURL!);
+	await sync(pageA);
 	expect((await items(A.email)).map((i) => i.merchant)).not.toContain('ANTERIOR EJEMPLO');
 
 	await gotoHydrated(pageA, '/profile/vinculaciones');
 	await pickDate(pageA, 'Importar desde', arDaysAgo(60));
-	await expect(pageA.getByText('Cambio guardado.')).toBeVisible();
+	await saveInPlace(pageA);
 
 	await expectInInbox('ANTERIOR EJEMPLO');
 });
 
-test('a normal sync reads alerts between the Importar desde day and an older cursor', async ({
-	baseURL
-}) => {
+test('a normal sync reads alerts between the Importar desde day and an older cursor', async () => {
 	await alert(A.mailbox, {
 		merchant: 'INTERMEDIA EJEMPLO',
 		amount: '654.00',
@@ -414,6 +397,6 @@ test('a normal sync reads alerts between the Importar desde day and an older cur
 		await sql`update gmail_connections set sync_cursor = now(), covered_from = null where user_id = ${id}`;
 	});
 
-	await sync(pageA, baseURL!);
+	await sync(pageA);
 	await expectInInbox('INTERMEDIA EJEMPLO');
 });
