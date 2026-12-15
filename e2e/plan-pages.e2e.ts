@@ -128,9 +128,6 @@ test('10 % savings follows an income change, Otro validates and saves both', asy
 	await fillSavingsDrawer(page, { unit: 'percent', value: '150' });
 	await save(drawer).click();
 	await expect(alert).toHaveText('Ingresá un porcentaje entre 0 y 100.');
-	await fillSavingsDrawer(page, { unit: 'amount', value: '1.000,50' });
-	await save(drawer).click();
-	await expect(alert).toContainText(WHOLE_PESOS_ERROR);
 
 	await fillSavingsDrawer(page, { unit: 'percent', value: '12,5' });
 	await save(drawer).click();

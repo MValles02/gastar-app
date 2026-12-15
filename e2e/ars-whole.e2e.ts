@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import {
-	deleteRows,
+	cleanupAfterEach,
 	fillMovement,
 	fillRate,
 	gotoHydrated,
@@ -9,7 +9,6 @@ import {
 	OTHER_EMAIL,
 	save,
 	signedInAs,
-	unique,
 	userId,
 	WHOLE_PESOS_ERROR
 } from './helpers';
@@ -17,14 +16,7 @@ import {
 // Runs as otro, with every write dated in the past so no month total moves.
 test.use(signedInAs(OTHER_EMAIL));
 
-const created: string[] = [];
-const createdAccounts: string[] = [];
-
-test.afterEach(async () => {
-	for (const prefix of created.splice(0)) await deleteRows('movements', OTHER_EMAIL, prefix);
-	for (const name of createdAccounts.splice(0))
-		await deleteRows('financial_accounts', OTHER_EMAIL, name);
-});
+const unique = cleanupAfterEach(OTHER_EMAIL);
 
 const openDetail = async (page: Page, desc: string, currency: 'ARS' | 'USD' = 'ARS') => {
 	await page.goto(`/movements?q=${encodeURIComponent(desc)}&currency=${currency}&all=1`);
@@ -35,7 +27,7 @@ const openDetail = async (page: Page, desc: string, currency: 'ARS' | 'USD' = 'A
 };
 
 test('USD keeps its cents', async ({ page }) => {
-	const desc = unique(created, 'USD centavos');
+	const desc = unique('USD centavos');
 	await fillMovement(page, {
 		type: 'Ingreso',
 		amount: '12,34',
@@ -53,12 +45,12 @@ test('USD keeps its cents', async ({ page }) => {
 test('an ARS whole amount shows without decimals in the list, the detail and the balance', async ({
 	page
 }) => {
-	const account = unique(createdAccounts, 'ARS entera');
+	const account = unique('ARS entera', 'financial_accounts');
 	const [owner_id, currency, icon, color] = [await userId(OTHER_EMAIL), 'ARS', 'bank', 'green'];
 	await insert('financial_accounts', [
 		{ owner_id, name: account, currency, initial_balance: 1_000_000, icon, color }
 	]);
-	const desc = unique(created, 'ARS entero');
+	const desc = unique('ARS entero');
 	await fillMovement(page, {
 		type: 'Gasto',
 		amount: '1500',
@@ -81,7 +73,7 @@ test('an ARS whole amount shows without decimals in the list, the detail and the
 });
 
 test('a USD to ARS transfer rejects a non-whole rate and saves a whole one', async ({ page }) => {
-	const desc = unique(created, 'Transferencia entera');
+	const desc = unique('Transferencia entera');
 	await fillMovement(page, {
 		type: 'Transferencia',
 		amount: '10,01',
@@ -118,13 +110,13 @@ test('account initial balance: ARS whole only and USD keeps cents', async ({ pag
 		await page.getByRole('button', { name: es.accounts.create, exact: true }).click();
 	};
 
-	await create(unique(createdAccounts, 'ARS cuenta'), 'ARS', '100,50');
+	await create(unique('ARS cuenta', 'financial_accounts'), 'ARS', '100,50');
 	await expect(page.getByText(WHOLE_PESOS_ERROR)).toBeVisible();
 	await expect(page.getByLabel('Saldo inicial')).toHaveValue('100,50');
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await expect(page).toHaveURL(/\/accounts$/);
 
-	await create(unique(createdAccounts, 'USD cuenta'), 'USD', '100,50');
+	await create(unique('USD cuenta', 'financial_accounts'), 'USD', '100,50');
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(page).toHaveURL(/\/accounts$/);
 });

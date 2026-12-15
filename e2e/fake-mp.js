@@ -3,10 +3,9 @@
 // Fixture dates are written `@<days ago>T<hh:mm:ss>` and served as Buenos Aires (-03:00) timestamps,
 // so the default 30-day backfill always covers them.
 import { createHash } from 'node:crypto';
-import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { appOffset, arDaysAgo, FAKE_MP } from './fakes.js';
+import { appOffset, arDaysAgo, b64url, FAKE_MP, readBody, send, serveFake } from './fakes.js';
 
 const { port: PORT, clientId: CLIENT_ID, clientSecret: CLIENT_SECRET } = FAKE_MP;
 const ME = 9000000000;
@@ -53,12 +52,6 @@ const WRITABLE_CONFIG_KEYS = [
 	'check_available_balance',
 	'compensate_detail'
 ];
-const b64url = (buf) => Buffer.from(buf).toString('base64url');
-
-const send = (res, status, body, type = 'application/json') => {
-	res.writeHead(status, { 'content-type': type });
-	res.end(typeof body === 'string' ? body : JSON.stringify(body));
-};
 const relativeDates = (text) =>
 	text.replace(
 		/@(\d+)T(\d\d:\d\d:\d\d)/g,
@@ -69,21 +62,12 @@ const fixture = (name) => {
 	const file = dir + name;
 	return existsSync(file) ? relativeDates(readFileSync(file, 'utf8')) : null;
 };
-const readBody = (req) =>
-	new Promise((resolve) => {
-		let data = '';
-		req.on('data', (c) => (data += c));
-		req.on('end', () => resolve(data));
-	});
 const reportFile = (n) => `gastar-release-${n}.csv`;
 const badDate = (res) =>
 	send(res, 400, { message: 'Invalid date parameter', error: 'bad_request', cause: [] });
 
-createServer(async (req, res) => {
-	const url = new URL(req.url, 'http://x');
+serveFake(PORT, async (req, res, url) => {
 	const path = url.pathname;
-
-	if (path === '/__fake/health') return send(res, 200, { ok: true });
 	if (path === '/__fake/requests') return send(res, 200, requests);
 	if (path === '/__fake/reset' && req.method === 'POST') {
 		requests = [];
@@ -308,4 +292,4 @@ createServer(async (req, res) => {
 		return f ? send(res, 200, f) : send(res, 404, { message: 'not found' });
 	}
 	send(res, 404, { message: 'not found' });
-}).listen(PORT, '127.0.0.1');
+});

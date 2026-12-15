@@ -2,15 +2,17 @@
 // once, closes the drawer and toasts "Guardado."; Eliminar always confirms. Runs as `otro` (the demo
 // user's totals are read by other specs): each test inserts its own ARS accounts "<desc> A"/"<desc> B"
 // and categories "<desc> C1"/"<desc> C2", plus a movement dated in the past, and removes them afterwards.
+// A drawer URL loaded directly (notification, email, new tab) opens its parent screen with the drawer over it.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import {
+	cleanupAfterEach,
 	dayStart,
-	deleteRows,
 	fillRate,
 	gotoHydrated,
 	insert,
 	OTHER_EMAIL,
+	pathOf,
 	PHONE,
 	pick,
 	pickMovementDate,
@@ -22,12 +24,7 @@ import {
 
 test.use({ viewport: PHONE, ...signedInAs(OTHER_EMAIL) });
 
-let description = '';
-
-test.afterEach(async () => {
-	for (const table of ['movements', 'categories', 'financial_accounts'] as const)
-		await deleteRows(table, OTHER_EMAIL, description);
-});
+const unique = cleanupAfterEach(OTHER_EMAIL);
 
 const fixture = { c1: '', c2: '', A: '', B: '' };
 
@@ -36,7 +33,7 @@ const fixture = { c1: '', c2: '', A: '', B: '' };
  * movement (2023-03-27, a Monday): an outcome on A in C1, or a transfer from A to B. Returns its description.
  */
 async function arrange(transfer = false) {
-	description = `Detalle ${Date.now()}`;
+	const description = unique('Detalle', 'movements', 'categories', 'financial_accounts');
 	const [user_id, color, icon] = [await userId(OTHER_EMAIL), 'blue', 'tag'];
 	const [A, B] = await insert(
 		'financial_accounts',
@@ -108,6 +105,24 @@ test('Guardar saves description, amount, account, category and date at once', as
 	await row.click();
 	await expect(drawer.getByRole('button', { name: /^Categoría/ })).toContainText(`${desc} C2`);
 	await expect(drawer.getByRole('button', { name: /^Fecha/ })).toContainText('mar 28 mar 2023');
+});
+
+test('a direct load of a movement URL opens it over /movements and closes back to it', async ({
+	page
+}) => {
+	const desc = await arrange();
+	await gotoHydrated(page, listUrl(desc));
+	const href = await pathOf(rowOf(page, desc));
+
+	await gotoHydrated(page, href);
+	const drawer = page.getByRole('dialog');
+	await expect(drawer.locator('input[name="description"]')).toHaveValue(desc);
+	expect(new URL(page.url()).pathname).toBe('/movements');
+	expect(new URL(page.url()).searchParams.has('drawer')).toBe(false);
+
+	await page.keyboard.press('Escape');
+	await expect(drawer).toHaveCount(0);
+	expect(new URL(page.url()).pathname).toBe('/movements');
 });
 
 test('Eliminar confirms: Cancelar keeps the movement, Eliminar removes it for good', async ({
