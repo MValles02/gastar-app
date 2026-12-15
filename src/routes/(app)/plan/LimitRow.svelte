@@ -21,9 +21,9 @@
 	};
 
 	/**
-	 * One category limit as Inicio's category rows: glyph, name, then % of the limit (muted) and what was
-	 * spent inline, the meter below; the % and the meter follow the limit's tone (red over it, amber
-	 * when spending fast). A click opens the limit's drawer.
+	 * One category limit as Inicio's category rows: glyph, name and what was spent, then the meter with
+	 * the % of the limit beside it (kept off line 1 so the name has its width); the % and the meter
+	 * follow the limit's tone (red over it, amber when spending fast). A click opens the limit's drawer.
 	 */
 	let { l }: { l: Limit } = $props();
 
@@ -31,26 +31,25 @@
 	const tone = $derived(l.over ? 'expense' : l.fast ? 'warning' : toneOf(l.color));
 </script>
 
-{#snippet trailing()}
-	<span class="inline-flex items-baseline gap-2">
-		<span class="font-size-sm font-medium text-(--tone) tone-{tone}">{pct}%</span><Amount
-			cents={l.spent}
-			currency={l.currency}
-			tone="expense"
-		/>
-	</span>
-{/snippet}
+{#snippet trailing()}<Amount cents={l.spent} currency={l.currency} tone="expense" />{/snippet}
 
 {#snippet footer()}
-	<Meter
-		percent={Math.min(100, pct)}
-		{tone}
-		label={es.plan.limits.meterLabel(l.name)}
-		valueText={es.plan.limits.meterValue(
-			formatMoney(l.spent, l.currency),
-			formatMoney(l.amount, l.currency)
-		)}
-	/>
+	<span class="flex items-center gap-3">
+		<span class="min-w-0 flex-1">
+			<Meter
+				percent={Math.min(100, pct)}
+				{tone}
+				label={es.plan.limits.meterLabel(l.name)}
+				valueText={es.plan.limits.meterValue(
+					formatMoney(l.spent, l.currency),
+					formatMoney(l.amount, l.currency)
+				)}
+			/>
+		</span>
+		<span class="min-w-10 text-end font-size-sm font-medium tabular-nums text-(--tone) tone-{tone}">
+			{pct}%
+		</span>
+	</span>
 {/snippet}
 
 <Row
