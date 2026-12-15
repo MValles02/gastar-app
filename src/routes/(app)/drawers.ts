@@ -1,91 +1,144 @@
 import type { Component } from 'svelte';
 import { resolve } from '$app/paths';
 import type { RouteId } from '$app/types';
+import { es } from '#lib/copy/es.ts';
+import type { PageData as NewRuleData } from './plan/recurring/new/$types';
+import type { PageData as NewLimitData } from './plan/limits/new/$types';
+import type { PageData as PasswordData } from './profile/password/$types';
+import type { PageData as DeleteData } from './profile/delete/$types';
+
+/**
+ * A drawer that is one form in a FormScreen, which the (app) layout renders itself: its `title` and
+ * the form's `props` come from the route's data; a save closes it and toasts `toast` (es.ui.saved
+ * by default), or with `follow` follows the action's redirect.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type FormDrawer<D, P extends Record<string, any>, R extends RouteId = RouteId> = {
+	route: RouteId;
+	parent: R;
+	component: () => Promise<{ default: Component<P> }>;
+	title: (data: D) => string;
+	props: (data: D) => P;
+	toast?: (data: D) => string;
+	follow?: true;
+	drawerProps?: { bare?: boolean };
+};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const form = <D, P extends Record<string, any>, R extends RouteId>(d: FormDrawer<D, P, R>) => d;
+
+/**
+ * Any entry: a FormDrawer, or a screen component the layout renders with `data` (the route's
+ * preloaded load) and `onclose`.
+ */
+export type Drawer =
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	| FormDrawer<any, any>
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	| { route: RouteId; parent: RouteId; component: () => Promise<{ default: Component<any> }> };
 
 /**
  * Routes that open as a drawer over the current screen (shallow routing): key -> the route, the
- * screen a direct load opens it over, and its screen component, which the (app) layout renders with
- * `data` (the route's preloaded load) and `onclose`. A plain link to a drawer route opens it (the
- * layout catches the click), so call sites only write the `href`. A drawer has no full page: its
- * +page.svelte is empty, and a direct load redirects to `parent?drawer=<url>` (hooks.server.ts).
- * Adding one is a route folder and a line here. `App.PageState` derives from this.
+ * screen a direct load opens it over, and its screen component or form. A plain link to a drawer
+ * route opens it (the layout catches the click), so call sites only write the `href`. A drawer has
+ * no full page: its +page.svelte is empty, and a direct load redirects to `parent?drawer=<url>`
+ * (hooks.server.ts). Adding one is a route folder and an entry here. `App.PageState` derives from this.
  */
 export const drawers = {
 	newMovement: {
 		route: '/(app)/movements/new',
 		parent: '/(app)',
-		screen: () => import('./movements/new/NewMovementScreen.svelte')
+		component: () => import('./movements/new/NewMovementScreen.svelte')
 	},
 	movement: {
 		route: '/(app)/movements/[id]',
 		parent: '/(app)/movements',
-		screen: () => import('./movements/[id]/MovementScreen.svelte')
+		component: () => import('./movements/[id]/MovementScreen.svelte')
 	},
 	rule: {
 		route: '/(app)/plan/recurring/[id]',
 		parent: '/(app)/plan',
-		screen: () => import('./plan/recurring/[id]/RuleScreen.svelte')
+		component: () => import('./plan/recurring/[id]/RuleScreen.svelte')
 	},
-	newRule: {
+	newRule: form({
 		route: '/(app)/plan/recurring/new',
 		parent: '/(app)/plan',
-		screen: () => import('./plan/recurring/new/NewRuleScreen.svelte')
-	},
+		component: () => import('./plan/recurring/RecurringForm.svelte'),
+		title: (d) =>
+			d.type === 'income' ? es.plan.recurring.newIncome : es.plan.recurring.newOutcome,
+		props: (d: NewRuleData) => ({
+			initial: d.initial,
+			accounts: d.accounts,
+			categories: d.categories,
+			type: d.type
+		}),
+		drawerProps: { bare: true }
+	}),
 	limit: {
 		route: '/(app)/plan/limits/[categoryId]',
 		parent: '/(app)/plan',
-		screen: () => import('./plan/limits/[categoryId]/LimitScreen.svelte')
+		component: () => import('./plan/limits/[categoryId]/LimitScreen.svelte')
 	},
-	newLimit: {
+	newLimit: form({
 		route: '/(app)/plan/limits/new',
 		parent: '/(app)/plan',
-		screen: () => import('./plan/limits/new/NewLimitScreen.svelte')
-	},
+		component: () => import('./plan/limits/LimitForm.svelte'),
+		title: () => es.plan.limits.new,
+		props: (d: NewLimitData) => ({ categories: d.categories, initial: d.initial }),
+		drawerProps: { bare: true }
+	}),
 	savings: {
 		route: '/(app)/plan/savings',
 		parent: '/(app)/plan',
-		screen: () => import('./plan/savings/SavingsScreen.svelte')
+		component: () => import('./plan/savings/SavingsScreen.svelte')
 	},
 	account: {
 		route: '/(app)/accounts/[id]',
 		parent: '/(app)/accounts',
-		screen: () => import('./accounts/[id]/AccountScreen.svelte')
+		component: () => import('./accounts/[id]/AccountScreen.svelte')
 	},
-	newAccount: {
+	newAccount: form({
 		route: '/(app)/accounts/new',
 		parent: '/(app)/accounts',
-		screen: () => import('./accounts/new/NewAccountScreen.svelte')
-	},
+		component: () => import('#lib/components/accounts/AccountForm.svelte'),
+		title: () => es.accounts.new,
+		props: () => ({ initial: {} })
+	}),
 	category: {
 		route: '/(app)/categories/[id]',
 		parent: '/(app)/categories',
-		screen: () => import('./categories/[id]/CategoryScreen.svelte')
+		component: () => import('./categories/[id]/CategoryScreen.svelte')
 	},
-	newCategory: {
+	newCategory: form({
 		route: '/(app)/categories/new',
 		parent: '/(app)/categories',
-		screen: () => import('./categories/new/NewCategoryScreen.svelte')
-	},
-	password: {
+		component: () => import('#lib/components/categories/CategoryForm.svelte'),
+		title: () => es.categories.new,
+		props: () => ({ initial: { kind: 'outcome' } })
+	}),
+	password: form({
 		route: '/(app)/profile/password',
 		parent: '/(app)/profile',
-		screen: () => import('./profile/password/PasswordScreen.svelte')
-	},
-	deleteAccount: {
+		component: () => import('./profile/password/PasswordForm.svelte'),
+		title: (d) =>
+			d.reauthMode === 'password' ? es.profile.password.title : es.profile.password.createTitle,
+		props: (d: PasswordData) => ({ reauthMode: d.reauthMode }),
+		toast: (d) =>
+			d.reauthMode === 'password' ? es.profile.password.changed : es.profile.password.created
+	}),
+	deleteAccount: form({
 		route: '/(app)/profile/delete',
 		parent: '/(app)/profile',
-		screen: () => import('./profile/delete/DeleteAccountScreen.svelte')
-	},
+		component: () => import('./profile/delete/DeleteForm.svelte'),
+		title: () => es.profile.delete.title,
+		props: (d: DeleteData) => ({ reauthMode: d.reauthMode, email: d.email }),
+		follow: true
+	}),
 	importItem: {
 		route: '/(app)/imports/[id]',
 		parent: '/(app)/imports',
-		screen: () => import('./imports/[id]/ImportItemScreen.svelte')
+		component: () => import('./imports/[id]/ImportItemScreen.svelte')
 	}
-} satisfies Record<
-	string,
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	{ route: RouteId; parent: RouteId; screen: () => Promise<{ default: Component<any> }> }
->;
+} satisfies Record<string, Drawer>;
 
 export type DrawerKey = keyof typeof drawers;
 
@@ -93,13 +146,15 @@ export const DRAWER_KEYS = Object.keys(drawers) as DrawerKey[];
 
 /** The preloaded route data a drawer is opened with (nothing when it takes none). */
 export type DrawerStates = {
-	[K in DrawerKey]?: Awaited<
-		ReturnType<(typeof drawers)[K]['screen']>
-	>['default'] extends Component<infer P>
-		? P extends { data: infer D }
-			? D
-			: object
-		: never;
+	[K in DrawerKey]?: (typeof drawers)[K] extends { props: (data: infer D) => unknown }
+		? unknown extends D
+			? object
+			: D
+		: Awaited<ReturnType<(typeof drawers)[K]['component']>>['default'] extends Component<infer P>
+			? P extends { data: infer D }
+				? D
+				: object
+			: never;
 };
 
 /** Query param a direct load of a drawer URL is redirected with: the drawer path + search. */

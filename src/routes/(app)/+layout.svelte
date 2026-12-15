@@ -8,6 +8,8 @@
 	import { replaceGoto, stripFlags } from '#lib/nav-stack.svelte.ts';
 	import { openShallow } from '#lib/open-shallow.ts';
 	import TabBar from '#lib/components/base/TabBar.svelte';
+	import FormScreen from '#lib/components/forms/FormScreen.svelte';
+	import { closeAfterSave } from '#lib/components/forms/form-enhance.ts';
 	import {
 		DRAWER_KEYS,
 		DRAWER_PARAM,
@@ -15,8 +17,10 @@
 		drawerHref,
 		drawerOf,
 		drawers,
+		type Drawer,
 		type DrawerKey
 	} from './drawers';
+	const entries: Record<DrawerKey, Drawer> = drawers;
 
 	let { children }: { children: Snippet } = $props();
 
@@ -28,7 +32,7 @@
 	function load(key: DrawerKey) {
 		if (requested[key]) return;
 		requested[key] = true;
-		void drawers[key].screen().then((m) => (C[key] = m.default));
+		void drawers[key].component().then((m) => (C[key] = m.default));
 	}
 	$effect(() => {
 		for (const key of DRAWER_KEYS) if (page.state[key]) load(key);
@@ -98,10 +102,24 @@
 	{#if showBar}<TabBar />{/if}
 	<PullIndicator />
 	{#each DRAWER_KEYS as key (key)}
-		{@const Drawer = C[key]}
-		{#if page.state[key] && Drawer}
+		{@const Content = C[key]}
+		{@const data = page.state[key]}
+		{#if data && Content}
+			{@const d = entries[key]}
 			<!-- Every drawer's history entry goes away with the back gesture, its close controls, the scrim or Escape. -->
-			<Drawer data={page.state[key]} onclose={() => page.state[key] && history.back()} />
+			{@const onclose = () => page.state[key] && history.back()}
+			{#if 'title' in d}
+				<FormScreen
+					title={d.title(data)}
+					{onclose}
+					onsaved={d.follow ? undefined : closeAfterSave(onclose, d.toast?.(data))}
+					drawerProps={d.drawerProps}
+				>
+					<Content {...d.props(data)} />
+				</FormScreen>
+			{:else}
+				<Content {data} {onclose} />
+			{/if}
 		{/if}
 	{/each}
 </div>
