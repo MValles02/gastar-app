@@ -18,15 +18,6 @@ export const lifecycleState = ({
 	canUnarchive: archived
 });
 
-async function catchForeignKey<T>(write: () => Promise<T>): Promise<T | null> {
-	try {
-		return await write();
-	} catch (e) {
-		if (pgErrorCode(e) === PG_FOREIGN_KEY_VIOLATION) return null;
-		throw e;
-	}
-}
-
 /** `?/archive` and `?/unarchive`: 404 when the row is not the user's, else `{ done: true }`. */
 export function archiveActions(
 	setArchived: (userId: string, id: string, at: Date | null) => Promise<unknown[]>,
@@ -63,8 +54,14 @@ export function deleteUnlessReferenced(
 	return async ({ locals, params }: IdEvent) => {
 		const userId = requireUser(locals).id;
 		requireId(params.id);
-		const rows = await catchForeignKey(() => remove(userId, params.id));
-		if (!rows) return formFail(409, { errors: { form: message } });
+		let rows;
+		try {
+			rows = await remove(userId, params.id);
+		} catch (e) {
+			if (pgErrorCode(e) === PG_FOREIGN_KEY_VIOLATION)
+				return formFail(409, { errors: { form: message } });
+			throw e;
+		}
 		if (rows.length === 0) notFound();
 		redirect(303, redirectTo);
 	};

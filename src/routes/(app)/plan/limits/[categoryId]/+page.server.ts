@@ -3,7 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { deleteLimit } from '#lib/server/plan/queries.ts';
 import { saveLimit } from '#lib/server/plan/limit-form.ts';
 import { limitView } from '#lib/server/plan/month-plan.ts';
-import { requireLimit, requirePlan } from '#lib/server/plan/guard.ts';
+import { limitGuards, requireLimit, requirePlan } from '#lib/server/plan/guard.ts';
 import { requireUser } from '#lib/server/guards.ts';
 import { str } from '#lib/server/forms.ts';
 
@@ -30,8 +30,9 @@ export const actions: Actions = {
 	delete: async ({ locals, params }) => {
 		const userId = requireUser(locals).id;
 		const plan = await requirePlan(userId);
-		await requireLimit(userId, plan.id, params.categoryId);
-		await deleteLimit(userId, plan.id, params.categoryId);
+		limitGuards.requireId(params.categoryId);
+		const rows = await deleteLimit(userId, plan.id, params.categoryId);
+		if (rows.length === 0) limitGuards.notFound();
 		redirect(303, '/plan');
 	}
 };

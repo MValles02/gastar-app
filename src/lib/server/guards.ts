@@ -6,7 +6,10 @@ export function requireUser(locals: App.Locals): NonNullable<App.Locals['user']>
 	return locals.user ?? error(401, 'Unauthorized');
 }
 
-/** A detail route's 404: `notFound()` throws it; `requireId(id)` throws it for a malformed id, before any query. */
+/**
+ * A detail route's 404: `notFound()` throws it; `requireId(id)` throws it for a malformed id, before any
+ * query; `find(id, load)` is `load()`'s row for a well-formed id, else the 404.
+ */
 export type Guards = ReturnType<typeof notFoundHelpers>;
 
 export function notFoundHelpers(message: string) {
@@ -14,7 +17,11 @@ export function notFoundHelpers(message: string) {
 	const requireId = (id: string) => {
 		if (!isUuid(id)) notFound();
 	};
-	return { notFound, requireId };
+	const find = async <T>(id: string, load: () => Promise<T | null | undefined>): Promise<T> => {
+		requireId(id);
+		return (await load()) ?? notFound();
+	};
+	return { notFound, requireId, find };
 }
 
 /**
