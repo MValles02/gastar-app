@@ -2,7 +2,7 @@
 	import { APP_TZ } from '#lib/shared/runtime.js';
 	import { endOfMonth, startOfMonth, today } from '@internationalized/date';
 	import Button from '#lib/components/base/Button.svelte';
-	import { RangeCalendar } from '#lib/components/ui/range-calendar/index.js';
+	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import { thisMonth, toCalendarDate } from '#lib/dates.ts';
 	import { shortDay } from '#lib/locale.ts';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
@@ -81,7 +81,8 @@
 
 {#snippet body(pick: Pick)}
 	{#if custom}
-		<RangeCalendar
+		<Calendar
+			range
 			value={range}
 			onValueChange={(v) => v.start && v.end && apply(pick, v.start.toString(), v.end.toString())}
 		/>

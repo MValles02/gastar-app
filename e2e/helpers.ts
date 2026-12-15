@@ -114,23 +114,18 @@ export async function pick(page: Page, legend: string, name: string) {
 	await page.getByRole('dialog').last().getByText(name, { exact: true }).click();
 }
 
-/** Sets the calendar's Select-based month and year (options render in a portal outside the dialog). */
-async function pickMonthYear(page: Page, dialog: Locator, ymd: string) {
+/** Sets the calendar's native month and year selects (option values are the numbers). */
+async function pickMonthYear(dialog: Locator, ymd: string) {
 	const [y, m] = ymd.split('-').map(Number);
-	await dialog.getByLabel('Año', { exact: true }).click();
-	await page.getByRole('option', { name: String(y), exact: true }).click();
-	const month = new Intl.DateTimeFormat('es-AR', { month: 'long', timeZone: 'UTC' }).format(
-		new Date(Date.UTC(y, m - 1, 1))
-	);
-	await dialog.getByLabel('Mes', { exact: true }).click();
-	await page.getByRole('option', { name: month, exact: true }).click();
+	await dialog.getByLabel('Año', { exact: true }).selectOption(String(y));
+	await dialog.getByLabel('Mes', { exact: true }).selectOption(String(m));
 }
 
 /** Picks `ymd` (YYYY-MM-DD) in the calendar dialog opened by the button whose name matches `label`. */
 export async function pickDate(page: Page, label: string, ymd: string) {
 	await page.getByRole('button', { name: new RegExp(label) }).click();
 	const dialog = page.getByRole('dialog');
-	await pickMonthYear(page, dialog, ymd);
+	await pickMonthYear(dialog, ymd);
 	await dialog.locator(`[data-bits-day][data-value="${ymd}"]`).click();
 }
 

@@ -33,11 +33,10 @@
 	let stagedIcon = $state<Key>('' as Key);
 	let stagedColor = $state<SwatchKey>('green');
 
-	$effect(() => {
-		if (!open) return;
+	const seed = () => {
 		stagedIcon = icon;
 		stagedColor = color;
-	});
+	};
 
 	const glyph = (key: Key) => key as ComponentProps<typeof Icon>['name'];
 
@@ -47,7 +46,7 @@
 	}
 </script>
 
-<Sheet title={es.ui.iconColor.title} bind:open>
+<Sheet title={es.ui.iconColor.title} bind:open onopen={seed}>
 	<div class="flex flex-col gap-4">
 		<div class="flex justify-center">
 			<Glyph icon={glyph(stagedIcon)} tone={stagedColor} size="hero" />

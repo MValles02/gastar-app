@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { Calendar as CalendarPrimitive } from 'bits-ui';
+	import { Calendar as CalendarPrimitive, RangeCalendar as RangeCalendarPrimitive } from 'bits-ui';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
-	import * as Select from '#lib/components/ui/select/index.js';
 	import { LOCALE } from '#lib/locale.ts';
 	import { es } from '#lib/copy/es.ts';
 	import { cn, type WithoutChildrenOrChild } from '#lib/utils.js';
 
+	/** One month grid for both pickers: a single date, or a `range` (bits-ui RangeCalendar). */
 	let {
 		ref = $bindable(null),
 		value = $bindable(),
@@ -15,13 +15,21 @@
 		weekdayFormat = 'short',
 		weekStartsOn = 1,
 		locale = LOCALE,
+		range = false,
 		captionLayout = 'dropdown',
 		...restProps
-	}: WithoutChildrenOrChild<CalendarPrimitive.RootProps> & {
+	}: (
+		| ({ range?: false } & WithoutChildrenOrChild<CalendarPrimitive.RootProps>)
+		| ({ range: true } & WithoutChildrenOrChild<RangeCalendarPrimitive.RootProps>)
+	) & {
 		/** `label`: a plain "Noviembre 2026" heading between the arrows, and no days of other months. */
 		captionLayout?: 'dropdown' | 'label';
 	} = $props();
 
+	// The two primitives share every part's API; the range one only adds selection-start/end.
+	const P = $derived(
+		(range ? RangeCalendarPrimitive : CalendarPrimitive) as typeof CalendarPrimitive
+	);
 	const plain = $derived(captionLayout === 'label');
 
 	function monthName(d: { year: number; month: number }) {
@@ -35,7 +43,7 @@
 		'inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 outline-none data-[disabled]:opacity-40';
 </script>
 
-<CalendarPrimitive.Root
+<P.Root
 	bind:ref
 	bind:value={value as never}
 	bind:placeholder
@@ -44,17 +52,17 @@
 	{locale}
 	calendarLabel={es.ui.calendar}
 	class={cn('w-full', className)}
-	{...restProps}
+	{...restProps as { type: 'single' }}
 >
 	{#snippet children({ months, weekdays })}
-		<CalendarPrimitive.Header class="flex items-center justify-between gap-1">
-			<CalendarPrimitive.PrevButton>
+		<P.Header class="flex items-center justify-between gap-1">
+			<P.PrevButton>
 				{#snippet child({ props })}
 					<button {...props} data-slot="calendar-nav" class={nav} aria-label={es.ui.prevMonth}>
 						<ChevronLeftIcon class="size-4" aria-hidden="true" />
 					</button>
 				{/snippet}
-			</CalendarPrimitive.PrevButton>
+			</P.PrevButton>
 			{#if plain}
 				<span
 					class="text-base font-semibold"
@@ -64,83 +72,53 @@
 					{months[0] ? monthName(months[0].value) : ''}
 				</span>
 			{:else}
-				<div class="flex min-w-0 items-center gap-2">
-					<CalendarPrimitive.MonthSelect aria-label={es.ui.month}>
-						{#snippet child({ monthItems, selectedMonthItem })}
-							<Select.Root
-								type="single"
-								value={String(selectedMonthItem.value)}
-								onValueChange={(v) => (placeholder = placeholder?.set({ month: Number(v) }))}
-								items={monthItems.map((i) => ({ value: String(i.value), label: i.label }))}
-							>
-								<Select.Trigger aria-label={es.ui.month}>{selectedMonthItem.label}</Select.Trigger>
-								<Select.Content>
-									{#each monthItems as item (item.value)}
-										<Select.Item value={String(item.value)} label={item.label} />
-									{/each}
-								</Select.Content>
-							</Select.Root>
-						{/snippet}
-					</CalendarPrimitive.MonthSelect>
-					<CalendarPrimitive.YearSelect aria-label={es.ui.year}>
-						{#snippet child({ yearItems, selectedYearItem })}
-							<Select.Root
-								type="single"
-								value={String(selectedYearItem.value)}
-								onValueChange={(v) => (placeholder = placeholder?.set({ year: Number(v) }))}
-								items={yearItems.map((i) => ({ value: String(i.value), label: i.label }))}
-							>
-								<Select.Trigger aria-label={es.ui.year}>{selectedYearItem.label}</Select.Trigger>
-								<Select.Content>
-									{#each yearItems as item (item.value)}
-										<Select.Item value={String(item.value)} label={item.label} />
-									{/each}
-								</Select.Content>
-							</Select.Root>
-						{/snippet}
-					</CalendarPrimitive.YearSelect>
+				<!-- Native selects (the OS picker), styled by app.css's base select rule. -->
+				<div class="flex min-w-0 flex-1 items-center gap-2">
+					<P.MonthSelect aria-label={es.ui.month} class="min-w-0 flex-1 capitalize" />
+					<P.YearSelect aria-label={es.ui.year} class="w-auto flex-none" />
 				</div>
 			{/if}
-			<CalendarPrimitive.NextButton>
+			<P.NextButton>
 				{#snippet child({ props })}
 					<button {...props} data-slot="calendar-nav" class={nav} aria-label={es.ui.nextMonth}>
 						<ChevronRightIcon class="size-4" aria-hidden="true" />
 					</button>
 				{/snippet}
-			</CalendarPrimitive.NextButton>
-		</CalendarPrimitive.Header>
+			</P.NextButton>
+		</P.Header>
 		{#each months as month (month.value)}
-			<CalendarPrimitive.Grid class="mt-2 w-full border-collapse">
-				<CalendarPrimitive.GridHead>
-					<CalendarPrimitive.GridRow class="flex">
+			<P.Grid class="mt-2 w-full border-collapse">
+				<P.GridHead>
+					<P.GridRow class="flex">
 						{#each weekdays as day (day)}
-							<CalendarPrimitive.HeadCell
-								class="flex-1 text-center text-xs font-normal text-muted-foreground"
-							>
+							<P.HeadCell class="flex-1 text-center text-xs font-normal text-muted-foreground">
 								{day}
-							</CalendarPrimitive.HeadCell>
+							</P.HeadCell>
 						{/each}
-					</CalendarPrimitive.GridRow>
-				</CalendarPrimitive.GridHead>
-				<CalendarPrimitive.GridBody>
+					</P.GridRow>
+				</P.GridHead>
+				<P.GridBody>
 					{#each month.weeks as weekDates (weekDates)}
-						<CalendarPrimitive.GridRow class="flex w-full">
+						<P.GridRow class="flex w-full">
 							{#each weekDates as date (date)}
-								<CalendarPrimitive.Cell {date} month={month.value} class="flex-1 p-0 text-center">
-									<CalendarPrimitive.Day
+								<P.Cell {date} month={month.value} class="flex-1 p-0 text-center">
+									<P.Day
 										class={cn(
-											'inline-flex h-11 w-full items-center justify-center rounded-lg text-sm tabular-nums outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 data-[today]:font-semibold data-[today]:underline data-[selected]:bg-primary data-[selected]:text-primary-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[unavailable]:line-through',
+											'inline-flex h-11 w-full items-center justify-center rounded-lg text-sm tabular-nums outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 data-[today]:font-semibold data-[today]:underline data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[unavailable]:line-through',
+											range
+												? 'data-[selected]:rounded-none data-[selected]:bg-muted data-[selection-start]:rounded-l-lg data-[selection-start]:bg-primary data-[selection-start]:text-primary-foreground data-[selection-end]:rounded-r-lg data-[selection-end]:bg-primary data-[selection-end]:text-primary-foreground'
+												: 'data-[selected]:bg-primary data-[selected]:text-primary-foreground',
 											plain
 												? 'h-10 rounded-full text-base data-[outside-month]:invisible data-[selected]:font-semibold'
 												: 'data-[outside-month]:text-muted-foreground/50'
 										)}
 									/>
-								</CalendarPrimitive.Cell>
+								</P.Cell>
 							{/each}
-						</CalendarPrimitive.GridRow>
+						</P.GridRow>
 					{/each}
-				</CalendarPrimitive.GridBody>
-			</CalendarPrimitive.Grid>
+				</P.GridBody>
+			</P.Grid>
 		{/each}
 	{/snippet}
-</CalendarPrimitive.Root>
+</P.Root>

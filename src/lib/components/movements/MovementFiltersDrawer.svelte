@@ -6,8 +6,7 @@
 	import { thisMonth } from '#lib/dates.ts';
 	import { replaceGoto } from '#lib/nav-stack.svelte.ts';
 	import { es } from '#lib/copy/es.ts';
-	import Sheet from '#lib/components/base/Sheet.svelte';
-	import Button from '#lib/components/base/Button.svelte';
+	import FilterSheet from '#lib/components/FilterSheet.svelte';
 	import DateRangePicker from '#lib/components/pickers/DateRangePicker.svelte';
 	import MultiPicker from '#lib/components/pickers/MultiPicker.svelte';
 	import Segmented from '#lib/components/base/Segmented.svelte';
@@ -15,7 +14,7 @@
 	type Picks = ComponentProps<typeof MultiPicker>['items'];
 
 	/**
-	 * The movements FilterDrawer configuration: N in "Ver N movimientos" is the server's count for
+	 * The movements filters: N in "Ver N movimientos" is the server's count for
 	 * the staged filters.
 	 */
 	let {
@@ -52,15 +51,14 @@
 	let stagedCategories = $state<string[]>([]);
 	let count = $state<number | null>(null);
 
-	$effect(() => {
-		if (!open) return;
+	const seed = () => {
 		currency = filters.currency ?? '';
 		type = filters.type ?? '';
 		from = filters.from ?? '';
 		to = filters.to ?? '';
 		stagedAccounts = [...accountIds];
 		stagedCategories = [...categoryIds];
-	});
+	};
 
 	const pickAccounts = $derived(accounts.filter((a) => a.id));
 	const pickCategories = $derived(categories.filter((c) => c.id));
@@ -113,49 +111,42 @@
 		stagedAccounts = [];
 		stagedCategories = [];
 	};
-
-	const apply = () => {
-		open = false;
-		void replaceGoto(resolve(`movements?${query}`), { reset: false });
-	};
 </script>
 
-{#snippet footer()}
-	<Button variant="outline" class="min-w-0 flex-1" onclick={clear}>{es.ui.clear}</Button>
-	<Button class="min-w-0 flex-2" onclick={apply}>
-		{es.ui.showResults(count, es.ui.movementNoun)}
-	</Button>
-{/snippet}
-
-<Sheet title={es.ui.filters} bind:open {footer}>
-	<div class="flex flex-col gap-4">
-		<span id="f-currency-label" class="sr-only">{es.ui.currency}</span>
-		<Segmented
-			name="currency"
-			options={currencyOptions}
-			bind:value={() => (stagedAccounts.length ? lockedCurrency : currency), (v) => (currency = v)}
-			labelledby="f-currency-label"
-			disabled={stagedAccounts.length > 0}
+<FilterSheet
+	bind:open
+	{count}
+	noun={es.ui.movementNoun}
+	onopen={seed}
+	onclear={clear}
+	onapply={() => void replaceGoto(resolve(`movements?${query}`), { reset: false })}
+>
+	<span id="f-currency-label" class="sr-only">{es.ui.currency}</span>
+	<Segmented
+		name="currency"
+		options={currencyOptions}
+		bind:value={() => (stagedAccounts.length ? lockedCurrency : currency), (v) => (currency = v)}
+		labelledby="f-currency-label"
+		disabled={stagedAccounts.length > 0}
+	/>
+	<span id="f-type-label" class="sr-only">{es.ui.type}</span>
+	<Segmented name="type" options={typeOptions} bind:value={type} labelledby="f-type-label" />
+	<!-- Rows of one card, like the movement form. -->
+	<div class="overflow-hidden rounded-card border border-card-edge bg-card">
+		<DateRangePicker bind:from bind:to />
+		<MultiPicker
+			legend={es.ui.account}
+			title={es.ui.account}
+			plural={es.ui.accountsPlural}
+			items={pickAccounts}
+			bind:value={stagedAccounts}
 		/>
-		<span id="f-type-label" class="sr-only">{es.ui.type}</span>
-		<Segmented name="type" options={typeOptions} bind:value={type} labelledby="f-type-label" />
-		<!-- Rows of one card, like the movement form. -->
-		<div class="overflow-hidden rounded-card border border-card-edge bg-card">
-			<DateRangePicker bind:from bind:to />
-			<MultiPicker
-				legend={es.ui.account}
-				title={es.ui.account}
-				plural={es.ui.accountsPlural}
-				items={pickAccounts}
-				bind:value={stagedAccounts}
-			/>
-			<MultiPicker
-				legend={es.ui.category}
-				title={es.ui.category}
-				plural={es.ui.categoriesPlural}
-				items={pickCategories}
-				bind:value={stagedCategories}
-			/>
-		</div>
+		<MultiPicker
+			legend={es.ui.category}
+			title={es.ui.category}
+			plural={es.ui.categoriesPlural}
+			items={pickCategories}
+			bind:value={stagedCategories}
+		/>
 	</div>
-</Sheet>
+</FilterSheet>

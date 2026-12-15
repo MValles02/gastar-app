@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { APP_TZ } from '#lib/shared/runtime.js';
 	import FieldError from '#lib/components/base/FieldError.svelte';
-	import { today } from '@internationalized/date';
+	import { today, type DateValue } from '@internationalized/date';
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import { calendarFloor, toCalendarDate } from '#lib/dates.ts';
 	import { shortDay } from '#lib/locale.ts';
@@ -124,7 +124,7 @@
 						captionLayout={presets ? 'label' : undefined}
 						class={presets ? 'mt-3' : undefined}
 						initialFocus
-						onValueChange={(v) => v && choose(pick, v.toString())}
+						onValueChange={(v: DateValue | undefined) => v && choose(pick, v.toString())}
 					/>
 				{/if}
 			{/snippet}
