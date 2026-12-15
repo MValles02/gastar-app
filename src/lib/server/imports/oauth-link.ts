@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
-import { dev } from '$app/env';
 import * as env from '$app/env/private';
 import { es } from '#lib/copy/es.ts';
 import { requireUser } from '../guards';
@@ -72,7 +71,8 @@ export function connectAction(link: OAuthLink) {
 			path: link.path,
 			httpOnly: true,
 			sameSite: 'lax',
-			secure: !dev,
+			// `secure` is SvelteKit's default: on, except on http://localhost (WebKit drops Secure
+			// cookies there, which broke the e2e link flows on mobile-safari).
 			maxAge: 600
 		});
 		// The provider's OAuth page: the only external redirect, allowed by origin.
@@ -93,7 +93,7 @@ export function callbackHandler(link: OAuthLink) {
 	return async ({ url, cookies, locals }: RequestEvent) => {
 		if (!link.enabled()) error(404);
 		const raw = cookies.get(link.cookie);
-		cookies.delete(link.cookie, { path: link.path, secure: !dev });
+		cookies.delete(link.cookie, { path: link.path });
 		function back(query: string): never {
 			redirect(303, `${link.path}?${query}`);
 		}

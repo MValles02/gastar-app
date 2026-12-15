@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 // Also loads .env (local runs), before anything here reads process.env.
 import { authFile, BASE_URL, FAKE_GMAIL, FAKE_GOOGLE, FAKE_MP, SEED_EMAIL } from './e2e/fakes.js';
 
@@ -27,6 +27,7 @@ export default defineConfig({
 		baseURL: BASE_URL,
 		// Lands in the html report CI uploads on failure.
 		trace: 'retain-on-failure',
+		// Chromium only: the runner's preinstalled Chrome. WebKit projects use Playwright's own build.
 		launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}
 	},
 	projects: [
@@ -38,6 +39,15 @@ export default defineConfig({
 			testMatch: /.*\.e2e\.ts/,
 			dependencies: ['setup'],
 			use: { storageState: authFile(SEED_EMAIL) }
+		},
+		// Safari's engine on an iPhone viewport with touch: catches WebKit-only layout and JS bugs.
+		// Runs after `e2e`, not beside it: both projects run the same specs on one DB, and specs with
+		// fixed names (e.g. card-matching's merchants) would see each other's rows.
+		{
+			name: 'mobile-safari',
+			testMatch: /.*\.e2e\.ts/,
+			dependencies: ['setup', 'e2e'],
+			use: { ...devices['iPhone 15'], launchOptions: {}, storageState: authFile(SEED_EMAIL) }
 		}
 	],
 	webServer: [
