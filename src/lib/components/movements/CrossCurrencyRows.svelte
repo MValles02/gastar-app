@@ -2,23 +2,30 @@
 	import { es } from '#lib/copy/es.ts';
 	import Field from '#lib/components/base/Field.svelte';
 	import Row from '#lib/components/base/Row.svelte';
-	import { formatMoney, type Currency } from '#lib/money.ts';
+	import { convertInput, formatMoney, type Currency } from '#lib/money.ts';
 
 	/**
 	 * A cross-currency transfer's Cotización field and En destino row (`<li>`s of the movement form's
-	 * card): the rate is typed like any other field and saved with the form.
+	 * card): the rate is typed like any other field and saved with the form; En destino shows `amount`
+	 * converted from `from` to `to` at that rate, or "—" while either is missing.
 	 */
 	let {
 		rate = $bindable(),
 		error,
-		converted
+		amount,
+		from,
+		to
 	}: {
 		/** The rate as typed, posted as `exchangeRate`. */
 		rate: string;
 		error?: string;
-		/** The amount the destination gets; null shows "—". */
-		converted: { cents: number; currency: Currency } | null;
+		/** The amount as typed. */
+		amount: string;
+		from: Currency;
+		to: Currency;
 	} = $props();
+
+	const converted = $derived(convertInput(amount, rate, from, to));
 </script>
 
 <li data-invalid={!!error || undefined}>
@@ -39,9 +46,9 @@
 
 {#snippet dest()}
 	<span aria-live="polite">
-		{#if converted}
+		{#if converted !== null}
 			<span class="font-semibold text-transfer">
-				{formatMoney(converted.cents, converted.currency)}
+				{formatMoney(converted, to)}
 			</span>
 		{:else}
 			<span class="font-normal text-muted-foreground">—</span>

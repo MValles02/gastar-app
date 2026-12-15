@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Group from '#lib/components/base/Group.svelte';
-	import CreateInPlace from '#lib/components/forms/CreateInPlace.svelte';
+	import CreateInPlace, { Created } from '#lib/components/forms/CreateInPlace.svelte';
 	import FormShell from '#lib/components/forms/FormShell.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import Button from '#lib/components/base/Button.svelte';
@@ -57,32 +57,11 @@
 
 	const isTransfer = $derived(type === 'transfer');
 
-	// Categories and accounts created from the drawer, listed after the server's ones. Nothing is
-	// refreshed while this form is open, so everything typed here stays.
-	let createdCategories = $state<(typeof data.categories)[number][]>([]);
-	let createdAccounts = $state<(typeof data.accounts)[number][]>([]);
-	let create: CreateInPlace;
-	const newCategory = {
-		label: es.categories.new,
-		onclick: () =>
-			create.category((c) => {
-				createdCategories.push(c);
-				categoryId = c.id;
-			})
-	};
-	const newAccount = {
-		label: es.accounts.new,
-		onclick: () =>
-			create.account((a) => {
-				// Only an account in the item's currency is a valid counter account.
-				if (a.currency !== item.currency) return;
-				createdAccounts.push({ ...a, meta: a.currency });
-				counterId = a.id;
-			})
-	};
+	// Only an account in the item's currency is a valid counter account.
+	const created = new Created(() => item.currency);
 
 	// An import item has no saved category to keep pickable.
-	const allCategories = $derived([...data.categories, ...createdCategories]);
+	const allCategories = $derived([...data.categories, ...created.categories]);
 	const pickableCategories = $derived(
 		isTransfer ? allCategories : categoryOptions(allCategories, type, null)
 	);
@@ -156,11 +135,11 @@
 						icon="wallet"
 						legend={item.isCredit ? t.origin : t.destination}
 						title={item.isCredit ? t.pickOrigin : t.pickDestination}
-						items={[...data.accounts, ...createdAccounts]}
+						items={[...data.accounts, ...created.accounts.map((a) => ({ ...a, meta: a.currency }))]}
 						bind:value={counterId}
 						placeholder={t.pick}
 						empty={t.needAccount}
-						create={newAccount}
+						create={created.account((a) => (counterId = a.id))}
 						error={errors.counterAccountId}
 						errorId="counter-error"
 					/>
@@ -177,7 +156,7 @@
 						placeholder={t.pick}
 						empty={es.ui.noCategories}
 						search
-						create={newCategory}
+						create={created.category((c) => (categoryId = c.id))}
 						error={errors.categoryId}
 						errorId="category-error"
 					/>
@@ -222,4 +201,4 @@
 	</div>
 </div>
 
-<CreateInPlace kind={type} bind:this={create} />
+<CreateInPlace kind={type} {created} />

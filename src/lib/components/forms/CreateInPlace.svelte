@@ -1,69 +1,100 @@
-<script lang="ts">
-	import AccountForm, { type CreatedAccount } from '#lib/components/accounts/AccountForm.svelte';
-	import CategoryForm, {
-		type CreatedCategory
-	} from '#lib/components/categories/CategoryForm.svelte';
+<script module lang="ts">
+	import type { CreatedAccount } from '#lib/components/accounts/AccountForm.svelte';
+	import type { CreatedCategory } from '#lib/components/categories/CategoryForm.svelte';
 	import { es } from '#lib/copy/es.ts';
-	import FormScreen from './FormScreen.svelte';
+	import type { Currency } from '#lib/money.ts';
+
+	type New<T> = T & { archived: false };
 
 	/**
-	 * Create in place: the "Nueva categoría" and "Nueva cuenta" drawers stacked over the form whose
-	 * picker offered them (OptionPicker's `create`). `category(then)` / `account(then)` open one and
-	 * hand the saved item to `then`, ready to list and select. Each opening starts blank.
+	 * The categories and accounts a form's pickers created in place, for the form to list after the
+	 * server's ones (nothing is refreshed while it is open, so everything typed there stays).
+	 * `category(select)` / `account(select)` are an OptionPicker's `create`: "Nueva categoría" /
+	 * "Nueva cuenta" open the drawer, and the saved item is listed and handed to `select`. With
+	 * `currency`, an account saved in another currency is neither listed nor selected.
 	 */
+	export class Created {
+		categories = $state<New<CreatedCategory>[]>([]);
+		accounts = $state<New<CreatedAccount>[]>([]);
+		open = $state<'category' | 'account' | null>(null);
+		#onCategory: (c: New<CreatedCategory>) => void = () => {};
+		#onAccount: (a: New<CreatedAccount>) => void = () => {};
+		#currency?: () => Currency;
+
+		constructor(currency?: () => Currency) {
+			this.#currency = currency;
+		}
+
+		category(select: (c: New<CreatedCategory>) => void) {
+			const onclick = () => {
+				this.#onCategory = select;
+				this.open = 'category';
+			};
+			return { label: es.categories.new, onclick };
+		}
+
+		account(select: (a: New<CreatedAccount>) => void) {
+			const onclick = () => {
+				this.#onAccount = select;
+				this.open = 'account';
+			};
+			return { label: es.accounts.new, onclick };
+		}
+
+		savedCategory(c: CreatedCategory) {
+			this.open = null;
+			const item = { ...c, archived: false as const };
+			this.categories.push(item);
+			this.#onCategory(item);
+		}
+
+		savedAccount(a: CreatedAccount) {
+			this.open = null;
+			if (this.#currency && a.currency !== this.#currency()) return;
+			const item = { ...a, archived: false as const };
+			this.accounts.push(item);
+			this.#onAccount(item);
+		}
+	}
+</script>
+
+<script lang="ts">
+	import AccountForm from '#lib/components/accounts/AccountForm.svelte';
+	import CategoryForm from '#lib/components/categories/CategoryForm.svelte';
+	import FormScreen from './FormScreen.svelte';
+
+	/** The "Nueva categoría" and "Nueva cuenta" drawers of `created`, stacked over its form. */
 	let {
+		created,
 		kind = 'outcome'
 	}: {
+		created: Created;
 		/** The movement's type: the new category's preselected "Se usa para". */
 		kind?: string;
 	} = $props();
 
-	type New<T> = T & { archived: false };
-	let open = $state<'category' | 'account' | null>(null);
-	let onCategory: (c: New<CreatedCategory>) => void = () => {};
-	let onAccount: (a: New<CreatedAccount>) => void = () => {};
-
-	export function category(then: typeof onCategory) {
-		onCategory = then;
-		open = 'category';
-	}
-
-	export function account(then: typeof onAccount) {
-		onAccount = then;
-		open = 'account';
-	}
-
-	const close = () => (open = null);
+	const close = () => (created.open = null);
 </script>
 
 <FormScreen
 	title={es.categories.new}
-	bind:open={() => open === 'category', (v) => !v && close()}
+	bind:open={() => created.open === 'category', (v) => !v && close()}
 	onclose={close}
 >
-	{#if open === 'category'}
+	{#if created.open === 'category'}
 		<CategoryForm
 			initial={{ kind: kind === 'income' ? 'income' : 'outcome' }}
-			oncreated={(c) => {
-				close();
-				onCategory({ ...c, archived: false });
-			}}
+			oncreated={(c) => created.savedCategory(c)}
 		/>
 	{/if}
 </FormScreen>
 
 <FormScreen
 	title={es.accounts.new}
-	bind:open={() => open === 'account', (v) => !v && close()}
+	bind:open={() => created.open === 'account', (v) => !v && close()}
 	onclose={close}
 >
-	{#if open === 'account'}
-		<AccountForm
-			initial={{}}
-			onsaved={(_, a) => {
-				close();
-				onAccount({ ...a, archived: false });
-			}}
-		/>
+	{#if created.open === 'account'}
+		<AccountForm initial={{}} onsaved={(_, a) => created.savedAccount(a)} />
 	{/if}
 </FormScreen>
