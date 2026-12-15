@@ -5,9 +5,9 @@ type Template = { subject: string; text: string; html: string };
 
 // Inline styles: email clients ignore <style> blocks and CSS variables.
 const CONTAINER_STYLE = 'font-family:system-ui,sans-serif;max-width:480px';
-/* eslint-disable gastar/no-raw-color -- email clients ignore CSS variables */
+/* eslint-disable gastar/no-raw-style -- email clients ignore CSS variables */
 const BUTTON_STYLE = `display:inline-block;padding:10px 18px;background:${PRIMARY_HEX};color:#fff;border-radius:8px;text-decoration:none`;
-/* eslint-enable gastar/no-raw-color */
+/* eslint-enable gastar/no-raw-style */
 
 function esc(s: string): string {
 	return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
