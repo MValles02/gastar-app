@@ -2,7 +2,6 @@
 	import { toast } from 'svelte-sonner';
 	import type { ActionResult } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import { ALREADY_REVIEWED } from '#lib/imports.ts';
 	import DangerRow from '#lib/components/DangerRow.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import FormScreen from '#lib/components/forms/FormScreen.svelte';
@@ -16,7 +15,11 @@
 
 	const t = es.imports;
 
-	const DONE = { approved: t.inbox.approved, rejected: t.inbox.rejected, stale: ALREADY_REVIEWED };
+	const DONE = {
+		approved: t.inbox.approved,
+		rejected: t.inbox.rejected,
+		stale: t.inbox.alreadyReviewed
+	};
 	const done = (result: ImportDone) => closeAfterSave(onclose, DONE[result])();
 
 	/** The discard's answer (this drawer closes itself instead of following the redirect). */

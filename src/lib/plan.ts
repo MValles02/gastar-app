@@ -166,7 +166,7 @@ export function readSavings(
 			message: percent ? es.plan.errors.savingsPercent : es.plan.errors.savingsAmount
 		};
 	if (!percent && !isWholeFor(other.savings, currency))
-		return { ok: false, message: `Revisá “Monto a ahorrar”: ${es.common.amount.arsWhole}` };
+		return { ok: false, message: es.plan.errors.savingsAmountWhole };
 	return { ok: true, ...other };
 }
 
