@@ -23,7 +23,7 @@ export const actions: Actions = {
 		const password = str(data, 'password');
 
 		// Rate limit policy (b): count only failures.
-		if (isBlocked('signIn', ip)) {
+		if (await isBlocked('signIn', ip)) {
 			return formFail(429, {
 				values: { email },
 				errors: { form: es.common.tooManyAttempts('minuto') }
@@ -45,7 +45,7 @@ export const actions: Actions = {
 			// Correct password, unverified email: Better Auth already re-sent the link.
 			if (isApiError(err, EMAIL_NOT_VERIFIED)) return { checkEmail: email };
 			if (!isApiError(err)) throw err;
-			record('signIn', ip);
+			await record('signIn', ip);
 			return formFail(400, {
 				values: { email },
 				errors: { password: es.auth.login.badCredentials }

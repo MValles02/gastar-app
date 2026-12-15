@@ -40,7 +40,7 @@ export const actions: Actions = {
 				await auth.api.verifyPassword({ body: { password }, headers: request.headers });
 			} catch (err) {
 				if (!isApiError(err)) throw err;
-				gate.recordFailure();
+				await gate.recordFailure();
 				return formFail(400, { errors: { form: es.profile.errors.passwordWrong } });
 			}
 		}
