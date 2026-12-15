@@ -7,7 +7,7 @@
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { afterNavigate, refreshAll } from '$app/navigation';
-	import { cardNetworkName, UNMATCHED_FAILED } from '#lib/imports.ts';
+	import { cardNetworkName } from '#lib/imports.ts';
 	import { stripFlags } from '#lib/nav-stack.svelte.ts';
 	import { IMPORT_FLAGS } from '#lib/toast-flags.ts';
 	import EmptyState from '#lib/components/base/EmptyState.svelte';
@@ -98,14 +98,14 @@
 			label: t.discard,
 			icon: 'close',
 			done: t.rejected,
-			failed: UNMATCHED_FAILED.discard
+			failed: t.unmatchedFailed.discard
 		},
 		{
 			action: 'keepUnmatched',
 			label: t.keep,
 			icon: 'check',
 			done: t.kept,
-			failed: UNMATCHED_FAILED.keep
+			failed: t.unmatchedFailed.keep
 		}
 	] as const;
 </script>

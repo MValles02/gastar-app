@@ -37,6 +37,10 @@ const common = {
 		pickActiveCategory: 'Elegí una categoría activa.',
 		pickValidCategory: 'Elegí una categoría válida.'
 	},
+	/** Spanish plural name used in running copy ("en pesos", "en dólares"). */
+	currencyName: { ARS: 'pesos', USD: 'dólares' },
+	/** Capitalised name used as a label (pickers, tabs, group headings, detail rows). */
+	currencyLabel: { ARS: 'Pesos', USD: 'Dólares' },
 	amount: {
 		arsWhole: 'Los montos en pesos van sin decimales.',
 		example: '(ej.: 1.234 en pesos o 1.234,56 en dólares)'
@@ -259,7 +263,8 @@ const plan = {
 		recurringNotFound: 'Movimiento fijo no encontrado.',
 		limit: 'Ingresá un límite válido.',
 		savingsPercent: 'Ingresá un porcentaje entre 0 y 100.',
-		savingsAmount: 'Ingresá un monto de ahorro válido.'
+		savingsAmount: 'Ingresá un monto de ahorro válido.',
+		savingsAmountWhole: `Revisá “Monto a ahorrar”: ${common.amount.arsWhole}`
 	},
 	/** The /plan status pill. */
 	status: { ok: 'Vas bien', over: 'Te pasaste' },
@@ -402,6 +407,9 @@ const imports = {
 		unmatched: 'No está en el resumen',
 		discard: 'Descartar',
 		keep: 'Dejar',
+		/** "Descartar" or "Dejar" of an alert missing from its statement failed. */
+		unmatchedFailed: { discard: 'No se pudo descartar.', keep: 'No se pudo guardar.' },
+		alreadyReviewed: 'Ese movimiento ya fue revisado.',
 		review: 'Revisar',
 		approve: 'Aprobar',
 		cuotas: (n: number, amount: FormattedAmount) => `${n} cuotas de ${amount}`,
