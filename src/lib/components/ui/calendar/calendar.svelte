@@ -41,8 +41,6 @@
 
 	const nav =
 		'inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 outline-none data-[disabled]:opacity-40';
-	const select =
-		'h-11 min-w-0 rounded-lg border border-input bg-background px-3 text-sm capitalize outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
 </script>
 
 <P.Root
@@ -74,9 +72,10 @@
 					{months[0] ? monthName(months[0].value) : ''}
 				</span>
 			{:else}
-				<div class="flex min-w-0 items-center gap-2">
-					<P.MonthSelect aria-label={es.ui.month} class={select} />
-					<P.YearSelect aria-label={es.ui.year} class={select} />
+				<!-- Native selects (the OS picker), styled by app.css's base select rule. -->
+				<div class="flex min-w-0 flex-1 items-center gap-2">
+					<P.MonthSelect aria-label={es.ui.month} class="min-w-0 flex-1 capitalize" />
+					<P.YearSelect aria-label={es.ui.year} class="w-auto flex-none" />
 				</div>
 			{/if}
 			<P.NextButton>
