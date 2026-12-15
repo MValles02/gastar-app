@@ -43,7 +43,6 @@
 {/snippet}
 
 <Row
-	class="rule"
 	href={resolve(`plan/recurring/${r.id}`)}
 	glyph={{
 		category:

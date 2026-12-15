@@ -3,31 +3,24 @@
 import { expect, test } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import {
-	deleteRows,
+	cleanupAfterEach,
 	gotoHydrated,
 	OTHER_EMAIL,
 	PHONE,
 	pick,
 	save,
-	signedInAs,
-	unique
+	signedInAs
 } from './helpers';
 
 test.use({ viewport: PHONE, ...signedInAs(OTHER_EMAIL) });
 
-const created: string[] = [];
-const categories: string[] = [];
-
-test.afterEach(async () => {
-	for (const prefix of created.splice(0)) await deleteRows('movements', OTHER_EMAIL, prefix);
-	for (const name of categories.splice(0)) await deleteRows('categories', OTHER_EMAIL, name);
-});
+const unique = cleanupAfterEach(OTHER_EMAIL);
 
 test('a category created inside the new-movement drawer is selected and the typed values stay', async ({
 	page
 }) => {
-	const description = unique(created, 'Anidada');
-	const category = unique(categories, 'Cat anidada');
+	const description = unique('Anidada');
+	const category = unique('Cat anidada', 'categories');
 	await gotoHydrated(page, '/movements/new');
 	const drawer = page.getByRole('dialog', { name: es.ui.newMovement });
 	await expect(drawer).toBeVisible();
