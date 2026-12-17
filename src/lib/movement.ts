@@ -14,7 +14,7 @@ export const CATEGORY_KINDS = ['outcome', 'income'] as const;
 export type CategoryKind = (typeof CATEGORY_KINDS)[number];
 
 /** The label of an archived account or category (both nouns are feminine, so one form fits both). */
-export const ARCHIVED_LABEL = 'Archivada';
+export const ARCHIVED_LABEL = es.accounts.archived;
 
 /** A picker label: the name, marked when the account or category is archived. */
 export const archived = (name: string, is: boolean) => (is ? `${name} · ${ARCHIVED_LABEL}` : name);
@@ -68,10 +68,10 @@ export function movementNeeds(
 export const signOf = (type: MovementType): 'positive' | 'negative' | 'neutral' =>
 	type === 'income' ? 'positive' : type === 'outcome' ? 'negative' : 'neutral';
 
-export const KIND_LABEL = { outcome: 'Gastos', income: 'Ingresos' } as const satisfies Record<
-	CategoryKind,
-	string
->;
+export const KIND_LABEL = {
+	outcome: es.categories.groups.outcome,
+	income: es.categories.groups.income
+} as const satisfies Record<CategoryKind, string>;
 
 /** Kind picker options; each screen adds its own '' entry ("Ambos" or "Todas"). */
 export const KIND_OPTIONS = CATEGORY_KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }));

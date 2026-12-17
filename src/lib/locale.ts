@@ -2,6 +2,7 @@
 export const LOCALE = 'es-AR';
 
 import { addDays, localDay } from '#lib/dates.ts';
+import { es } from '#lib/copy/es.ts';
 import { APP_TZ } from '#lib/shared/runtime.js';
 
 /** Percent x 100 as plain es-AR text, no "%" and no grouping: 1250 -> "12,5", 1000 -> "10". */
@@ -35,8 +36,8 @@ export function shortDay(
 	const ymd = typeof day === 'string' ? day : localDay(day);
 	const todayYmd = localDay(now);
 	if (opts.relative) {
-		if (ymd === todayYmd) return 'Hoy';
-		if (addDays(ymd, 1) === todayYmd) return 'Ayer';
+		if (ymd === todayYmd) return es.ui.date.today;
+		if (addDays(ymd, 1) === todayYmd) return es.ui.date.yesterday;
 	}
 	// ymd is already the Buenos Aires day: format its UTC noon in UTC.
 	const parts = Object.fromEntries(

@@ -1,5 +1,7 @@
 // Client-safe import inbox shared values: relative imports only.
 
+import { es } from './copy/es.ts';
+
 /** The step a running Mercado Pago sync is on: payments first, then (when due) the release report. */
 export type SyncPhase = 'payments' | 'report';
 
@@ -46,15 +48,19 @@ type NetworkSpec = {
 export const CARD_NETWORK = {
 	visa: {
 		name: 'Visa',
-		credit: { source: SOURCE.galiciaVisa, label: 'Galicia Visa', statementMark: /VISA/i },
-		debit: { source: SOURCE.visaDebit, label: 'Visa Débito' },
+		credit: {
+			source: SOURCE.galiciaVisa,
+			label: es.imports.sourceLabels.galiciaVisa,
+			statementMark: /VISA/i
+		},
+		debit: { source: SOURCE.visaDebit, label: es.imports.sourceLabels.visaDebit },
 		reversalsCancelPurchases: false
 	},
 	mastercard: {
 		name: 'Mastercard',
 		credit: {
 			source: SOURCE.galiciaMastercard,
-			label: 'Galicia Mastercard',
+			label: es.imports.sourceLabels.galiciaMastercard,
 			statementMark: /MASTERCARD/i
 		},
 		debit: null,

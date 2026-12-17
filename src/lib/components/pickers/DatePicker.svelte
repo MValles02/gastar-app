@@ -4,6 +4,7 @@
 	import { today, type DateValue } from '@internationalized/date';
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import { calendarFloor, toCalendarDate } from '#lib/dates.ts';
+	import { es } from '#lib/copy/es.ts';
 	import { shortDay } from '#lib/locale.ts';
 	import type { IconName } from '#lib/components/Icon.svelte';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
@@ -64,7 +65,7 @@
 	const maxValue = $derived(toCalendarDate(max));
 	const text = $derived(
 		!selected
-			? 'Elegir fecha'
+			? es.ui.date.pick
 			: !presets || plain
 				? dm(value)
 				: shortDay(value, now, { weekday: true, relative: true })
@@ -72,11 +73,11 @@
 
 	type Shortcut = { day: string | null; title: string; meta?: string };
 	const shortcuts: Shortcut[] = $derived([
-		{ day: todayYmd, title: 'Hoy', meta: dm(todayYmd) },
-		{ day: yesterdayYmd, title: 'Ayer', meta: dm(yesterdayYmd) },
+		{ day: todayYmd, title: es.ui.date.today, meta: dm(todayYmd) },
+		{ day: yesterdayYmd, title: es.ui.date.yesterday, meta: dm(yesterdayYmd) },
 		{
 			day: null,
-			title: 'Otra fecha',
+			title: es.ui.date.other,
 			meta:
 				other && selected && value !== todayYmd && value !== yesterdayYmd ? dm(value) : undefined
 		}
