@@ -9,7 +9,7 @@ Gastar-specific deployment details. The shared pipeline, CI gate and script cont
 | `development` | `develop` | `development`      | https://dev.gastar.app | `ghcr.io/mvalles02/gastar-app:develop` |
 | `production`  | `main`    | `production`       | https://web.gastar.app | `ghcr.io/mvalles02/gastar-app:latest`  |
 
-Every push to `develop` auto-deploys dev; every merge to `main` auto-deploys production (skipped for doc-only changes). Environment branch policies limit `production` to `main` and `development` to `develop`. Dependabot PRs target `develop`.
+Every push to `develop` auto-deploys dev; every merge to `main` auto-deploys production (both skipped for doc-only changes). A PR merged by `auto-merge.yml` starts no push workflow, so it dispatches `deploy.yml` on the base branch instead, which re-runs CI before publishing ([WORKFLOW.md](WORKFLOW.md#auto-merge)). Environment branch policies limit `production` to `main` and `development` to `develop`. Dependabot PRs target `develop`.
 
 Each image is also tagged `sha-<short sha>` (the first 7 characters of the commit, `type=sha` in `.github/workflows/deploy.yml`).
 
@@ -24,30 +24,33 @@ Required GitHub variables:
 
 - `HEALTH_URL` (main) / `DEV_HEALTH_URL` (develop): the health check URL the `deploy` job polls after triggering the webhook, waiting for it to report the new commit SHA before smoke-testing the home page. `DEV_HEALTH_URL` is `https://dev.gastar.app/health`. The job fails if the one for its branch is not set.
 
+Optional GitHub variables: `BUILD_ARGS` (main) / `DEV_BUILD_ARGS` (develop), multi-line `KEY=VALUE` image build args; `GIT_SHA` is always passed.
+
 `GITHUB_TOKEN` is provided automatically and used to push to GHCR.
 
 ## Runtime environment
 
-The image is built with `docker build -t gastar-app .` and listens on `PORT` (default `3000`). In production the app refuses to start when a required variable is missing or malformed (`src/lib/server/env-check.ts`).
+The image is built with `docker build -t gastar-app .` and listens on `PORT` (default `3000`). Every variable the server reads is declared in `src/env.ts`, whose per-variable rules (for example `BETTER_AUTH_SECRET` of at least 32 characters, `ADDRESS_HEADER` = `CF-Connecting-IP`, token keys of 32 bytes) fail start in every environment. In production the app also refuses to start when a required variable is missing or a group below is only partly set (`src/lib/server/env-check.ts`). The image sets `BODY_SIZE_LIMIT=6M` so a 5 MB statement PDF fits in an upload.
 
 | Variable                      | Notes                                                                                                                                                                                                                                                                       |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`                | Postgres connection string                                                                                                                                                                                                                                                  |
-| `BETTER_AUTH_SECRET`          | Strong secret, e.g. `openssl rand -base64 32`                                                                                                                                                                                                                               |
+| `BETTER_AUTH_SECRET`          | Strong secret of at least 32 characters, e.g. `openssl rand -base64 32`                                                                                                                                                                                                                               |
 | `BETTER_AUTH_URL`             | Public https URL of the app; email links are built from it                                                                                                                                                                                                                  |
 | `ORIGIN`                      | Same public https URL (adapter-node CSRF check)                                                                                                                                                                                                                             |
 | `ADDRESS_HEADER`              | `CF-Connecting-IP`. Required in production                                                                                                                                                                                                                                  |
 | `RESEND_API_KEY`              | Resend API key restricted to the sending domain. Required in production                                                                                                                                                                                                    |
 | `EMAIL_FROM`                  | Bare sender address on a domain verified in Resend, e.g. `no-reply@yourdomain`. Required in production                                                                                                                                                                     |
+| `GIT_SHA`                     | Set by the image build (`--build-arg GIT_SHA`); `/health` reports it and the deploy waits for it. `null` when unset |
 | `PORT`                        | Port to listen on (default `3000`)                                                                                                                                                                                                                                          |
 | `GOOGLE_CLIENT_ID`            | Optional. "Continuar con Google" is on only when both `GOOGLE_*` are set; setting just one fails start in production. The client must list `https://<host>/api/auth/callback/google` as a redirect URI                                                                     |
 | `GOOGLE_CLIENT_SECRET`        | Optional. Google OAuth client secret                                                                                                                                                                                                                                        |
 | `SIGNUP_OPEN`                 | Optional. `1` opens public sign-up (email and Google); unset, it is closed ([features.md](features.md#signing-in)). Production leaves it unset; `.env.example` and the E2E web server set it |
 | `MP_CLIENT_ID`                | Optional. Mercado Pago application client id. The Mercado Pago link is on only when `MP_CLIENT_ID`, `MP_CLIENT_SECRET` and `MP_TOKEN_KEY` are all set. The application must list `<ORIGIN>/profile/mercado-pago/callback` as a redirect URL                              |
 | `MP_CLIENT_SECRET`            | Optional. Mercado Pago application client secret                                                                                                                                                                                                                            |
-| `MP_TOKEN_KEY`                | Optional. Base64 of 32 bytes that encrypts users' Mercado Pago tokens: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Another length fails start in production. Losing or changing it forces every user to link again                    |
+| `MP_TOKEN_KEY`                | Optional. Base64 of 32 bytes that encrypts users' Mercado Pago tokens: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Another length fails start. Losing or changing it forces every user to link again                    |
 | `MP_SYNC_INTERVAL_HOURS`      | Optional. Whole hours between automatic payment syncs (default `1`, `0` = off). The release report runs once a day at 08:00 Buenos Aires                                                                                                                                   |
-| `GMAIL_CLIENT_ID`             | Optional. Client of a separate Google Cloud project for the Gmail link (never the sign-in client). On only when `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_TOKEN_KEY` are all set. Needs `https://<host>/profile/gmail/callback` as a redirect URI and the `gmail.readonly` scope |
+| `GMAIL_CLIENT_ID`             | Optional. Client of a separate Google Cloud project for the Gmail link (never the sign-in client). On only when `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_TOKEN_KEY` are all set; setting only some fails start in production. Needs `https://<host>/profile/gmail/callback` as a redirect URI and the `gmail.readonly` scope |
 | `GMAIL_CLIENT_SECRET`         | Optional. Gmail OAuth client secret                                                                                                                                                                                                                                         |
 | `GMAIL_TOKEN_KEY`             | Optional. Like `MP_TOKEN_KEY`, for Gmail tokens                                                                                                                                                                                                                             |
 | `GMAIL_SYNC_INTERVAL_MINUTES` | Optional. Minutes between automatic Gmail card-alert syncs (default `15`, `0` = off)                                                                                                                                                                                       |
@@ -137,7 +140,7 @@ GRANT SELECT (id, email) ON "user" TO gastar_dev_sync;
 ALTER ROLE gastar_dev_sync SET default_transaction_read_only = on;
 ```
 
-A new table that should be copied needs its own `GRANT SELECT` plus an update of the table list in the script.
+A new table that should be copied needs its own `GRANT SELECT`, an entry in `USER_TABLES` (`src/lib/shared/user-data.js`) and its foreign keys in the script's `FKS` list.
 
 A copied table that does not exist on prod yet (develop is ahead of main) is skipped: dev's rows in it are kept (logged as `prod=absent`), and their links to copied accounts or import items are restored when the targets still exist. When a migration adds a copied table to prod, run `GRANT SELECT ON <table> TO gastar_dev_sync;` on prod. Until then the job fails with `schema <table> no grant`.
 
@@ -187,7 +190,7 @@ Before promoting `develop` to `main`, verify on https://dev.gastar.app:
 
 ## Local development
 
-Setup commands are in the [README quick start](../README.md#quick-start). Docker Desktop on Windows needs the WSL2 backend; a native Postgres 17 also works if `DATABASE_URL` points at a localhost database with role and database `gastar`. `pnpm test:e2e` also needs `pnpm exec playwright install chromium`.
+Setup commands are in the [README quick start](../README.md#quick-start). Docker Desktop on Windows needs the WSL2 backend; a native Postgres 17 also works if `DATABASE_URL` points at a localhost database with role and database `gastar`. `pnpm test:e2e` also needs `pnpm exec playwright install chromium webkit`: it runs the specs on Chromium and then on `mobile-safari` (WebKit, iPhone 15).
 
 - **Seed** (`scripts/seed.js`): requires `SEED_PASSWORD` and a localhost `DATABASE_URL`; safe to re-run (it resets only the seeded users). Demo login: `demo@gastar.local` (override with `SEED_EMAIL`) and your `SEED_PASSWORD`. It also creates the users the E2E specs log in as (`scripts/lib/seed-identities.js`). To give an existing `@gastar.local` user a year of data on any database, use `pnpm db:seed-test-user <email>`.
 - **Email outbox**: without `RESEND_API_KEY`, emails are kept in memory and `GET /dev/outbox?to=<email>` returns the latest one (verification and reset links).
