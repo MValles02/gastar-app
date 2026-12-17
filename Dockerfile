@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Pinned by digest; Dependabot (docker ecosystem) bumps it.
-FROM node:24-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS base
+FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS base
 RUN corepack enable && corepack prepare pnpm@12.6.0 --activate
 
 FROM base AS build
