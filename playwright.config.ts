@@ -35,18 +35,19 @@ export default defineConfig({
 		// demo user; `test.use(signedInAs(email))` picks another seeded user, `test.use(SIGNED_OUT)` none.
 		{ name: 'setup', testMatch: /auth\.setup\.ts/ },
 		{
-			name: 'e2e',
+			name: 'chromium',
 			testMatch: /.*\.e2e\.ts/,
 			dependencies: ['setup'],
 			use: { storageState: authFile(SEED_EMAIL) }
 		},
 		// Safari's engine on an iPhone viewport with touch: catches WebKit-only layout and JS bugs.
-		// Runs after `e2e`, not beside it: both projects run the same specs on one DB, and specs with
-		// fixed names (e.g. card-matching's merchants) would see each other's rows.
+		// Locally it runs after `chromium`, not beside it: both projects run the same specs on one DB, and
+		// specs with fixed names (e.g. card-matching's merchants) would see each other's rows. CI runs each
+		// project on its own DB (E2E_PROJECT).
 		{
 			name: 'mobile-safari',
 			testMatch: /.*\.e2e\.ts/,
-			dependencies: ['setup', 'e2e'],
+			dependencies: process.env.E2E_PROJECT ? ['setup'] : ['setup', 'chromium'],
 			use: { ...devices['iPhone 15'], launchOptions: {}, storageState: authFile(SEED_EMAIL) }
 		}
 	],

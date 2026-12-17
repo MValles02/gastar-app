@@ -21,9 +21,17 @@ jobs:
   checks:
     name: checks
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
 
     steps:
+      # In the background, so the image pull overlaps checkout and install; a
+      # `services:` container would hold the job until it is healthy.
+      - name: Start Postgres
+        run: >-
+          (docker run -d --name pg -p 5432:5432
+          -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=ci
+          postgres:17-alpine > /dev/null &)
+
       # On a PR, HEAD is the test merge commit (parent 1: base tip, parent 2:
       # PR head), so PR-commit-count + 1 levels reach the oldest PR commit
       # without fetching the whole history. Outside a PR the count is 0 (a
@@ -51,7 +59,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
@@ -75,22 +83,47 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # Over TCP: the image's init server listens on the socket only, so a
+      # socket probe can pass before the real server is up.
+      - name: Wait for Postgres
+        run: |
+          for _ in $(seq 60); do
+            docker exec pg pg_isready -h 127.0.0.1 -U ci -d ci > /dev/null 2>&1 && exit 0
+            sleep 1
+          done
+          echo "::error::Postgres not ready after 60s"
+          exit 1
+
+      - name: Apply migrations
+        run: pnpm run --if-present db:deploy
+
       - name: Test
         run: pnpm run --if-present test
 
-  e2e:
-    name: e2e
+  # One runner and one database per Playwright project, so the projects run
+  # side by side instead of one after the other. The project names are part of
+  # the contract (docs/WORKFLOW.md); a config chains them only when
+  # E2E_PROJECT is unset, for local runs on one database.
+  e2e-project:
+    name: e2e (${{ matrix.project }})
     runs-on: ubuntu-latest
-    # Two passes: Chromium, then mobile-safari (WebKit).
     timeout-minutes: 20
+    strategy:
+      matrix:
+        project: [chromium, mobile-safari]
+    env:
+      E2E_PROJECT: ${{ matrix.project }}
+      # Google Chrome preinstalled on the runner image: no Chromium download.
+      CHROMIUM_PATH: /usr/bin/google-chrome
 
     steps:
-      # Started first so the image pull overlaps checkout, install and build.
+      # In the background, so the image pull overlaps checkout and install; a
+      # `services:` container would hold the job until it is healthy.
       - name: Start Postgres
         run: >-
-          docker run -d --name pg -p 5432:5432
+          (docker run -d --name pg -p 5432:5432
           -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=ci
-          postgres:17-alpine
+          postgres:17-alpine > /dev/null &)
 
       # Same depth as in `checks`: on a PR it reaches HEAD^1 (the base tip).
       - name: Size the fetch
@@ -122,7 +155,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
@@ -135,21 +168,21 @@ jobs:
           echo "DATABASE_URL=postgresql://ci:ci@localhost:5432/ci" >> "$GITHUB_ENV"
           pnpm --silent run --if-present ci:env e2e >> "$GITHUB_ENV"
 
+      - name: Install Playwright WebKit
+        if: steps.changes.outputs.md_only != 'true' && matrix.project == 'mobile-safari'
+        run: pnpm exec playwright install --with-deps webkit
+
+      # Over TCP: the image's init server listens on the socket only, so a
+      # socket probe can pass before the real server is up.
       - name: Wait for Postgres
         if: steps.changes.outputs.md_only != 'true'
         run: |
-          for _ in $(seq 30); do
-            docker exec pg pg_isready -U ci -d ci && exit 0
+          for _ in $(seq 60); do
+            docker exec pg pg_isready -h 127.0.0.1 -U ci -d ci > /dev/null 2>&1 && exit 0
             sleep 1
           done
-          echo "::error::Postgres not ready after 30s"
+          echo "::error::Postgres not ready after 60s"
           exit 1
-
-      # Chromium is the runner's preinstalled Chrome (CHROMIUM_PATH); WebKit,
-      # for the mobile-safari project, is not on the image.
-      - name: Install Playwright WebKit
-        if: steps.changes.outputs.md_only != 'true'
-        run: pnpm exec playwright install --with-deps webkit
 
       - name: Apply migrations
         if: steps.changes.outputs.md_only != 'true'
@@ -161,13 +194,13 @@ jobs:
 
       - name: E2E tests
         if: steps.changes.outputs.md_only != 'true'
-        run: pnpm test:e2e
+        run: pnpm test:e2e --project="$E2E_PROJECT"
 
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: playwright-report/
           retention-days: 7
 
@@ -176,6 +209,18 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-test-results
+          name: playwright-test-results-${{ matrix.project }}
           path: test-results/
           retention-days: 7
+
+  # The required status check: one name for the branch rulesets, however many
+  # projects the matrix holds.
+  e2e:
+    name: e2e
+    needs: e2e-project
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every project to pass
+        run: test "${{ needs.e2e-project.result }}" = success
