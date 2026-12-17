@@ -50,14 +50,14 @@ export const actions: Actions = {
 	/** Parses the statement in memory (never stored), stores its items, then auto-approves. */
 	upload: async ({ locals, request }) => {
 		const userId = requireUser(locals).id;
-		if (isBlocked('statementUpload', userId)) {
+		if (await isBlocked('statementUpload', userId)) {
 			return formFail(429, { errors: { upload: es.profile.galicia.rateLimited } });
 		}
 		const file = (await request.formData()).get('statement');
 		const fileError = checkStatementFile(file);
 		if (fileError) return formFail(400, { errors: { upload: fileError } });
 		// Counts uploads that pass the size checks, before parsing.
-		record('statementUpload', userId);
+		await record('statementUpload', userId);
 
 		const bytes = await readStatementPdf(file as File);
 		if (!bytes)

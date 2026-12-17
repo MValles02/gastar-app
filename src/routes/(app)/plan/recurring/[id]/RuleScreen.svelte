@@ -26,15 +26,17 @@
 	onsaved={closeAfterSave(onclose)}
 	drawerProps={{ title: data.description }}
 >
-	<div class="detail">
-		<div class="hero">
+	<div class="flex flex-col gap-6">
+		<div class="flex flex-col items-center gap-2 text-center">
 			<Glyph category={{ icon: data.category.icon, color: data.category.color }} size="hero" />
 			{#if data.previousAmount !== null}
-				<p class="note">
+				<p class="font-size-sm text-muted-foreground">
 					{es.plan.recurring.previous(formatMoney(data.previousAmount, toCurrency(data.currency)))}
 				</p>
 			{/if}
-			{#if data.thisMonth}<p class="note">{data.thisMonth.label}</p>{/if}
+			{#if data.thisMonth}<p class="font-size-sm text-muted-foreground">
+					{data.thisMonth.label}
+				</p>{/if}
 		</div>
 
 		<RecurringForm
@@ -68,25 +70,3 @@
 		/>
 	</div>
 </FormScreen>
-
-<style>
-	.detail {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	.hero {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--space-2);
-		text-align: center;
-	}
-
-	.note {
-		margin: 0;
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-	}
-</style>

@@ -27,7 +27,7 @@
 </script>
 
 {#if needsGoogle}
-	<div class="reauth">
+	<div class="flex flex-col gap-4 px-4 pt-1 pb-4">
 		<GoogleReauth action="/profile/password?/google" message={posted.errors.form}>
 			<p>{es.profile.password.googleConfirm}</p>
 		</GoogleReauth>
@@ -38,11 +38,11 @@
 		onfailure={(data: { errors?: Errors & { form?: string }; reauth?: boolean }) =>
 			(posted = { errors: data.errors ?? {}, reauth: data.reauth })}
 		canSave={(!hasPassword || !!current) && !!next}
-		style="--form-gap: var(--space-3)"
+		class="gap-3"
 	>
 		<Group outlineErrors>
 			{#if hasPassword}
-				<li class:bad={posted.errors.current}>
+				<li data-invalid={!!posted.errors.current || undefined}>
 					<Field
 						id="current-password"
 						name="currentPassword"
@@ -56,7 +56,7 @@
 					/>
 				</li>
 			{/if}
-			<li class:bad={posted.errors.next}>
+			<li data-invalid={!!posted.errors.next || undefined}>
 				<Field
 					id="new-password"
 					name="newPassword"
@@ -75,12 +75,3 @@
 		<FieldError message={posted.errors.form} />
 	</FormShell>
 {/if}
-
-<style>
-	.reauth {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-		padding: var(--space-1) var(--space-4) var(--space-4);
-	}
-</style>

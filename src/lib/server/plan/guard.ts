@@ -39,13 +39,12 @@ export async function requireWizardStep(userId: string, step: WizardStepName) {
 	return plan;
 }
 
-const { notFound, requireId } = notFoundHelpers(es.plan.errors.limitNotFound);
+export const limitGuards = notFoundHelpers(es.plan.errors.limitNotFound);
 
-export async function requireLimit(userId: string, planId: string, categoryId: string) {
-	requireId(categoryId);
-	const limit = (await planLimits(userId, planId)).find((l) => l.categoryId === categoryId);
-	return limit ?? notFound();
-}
+export const requireLimit = (userId: string, planId: string, categoryId: string) =>
+	limitGuards.find(categoryId, async () =>
+		(await planLimits(userId, planId)).find((l) => l.categoryId === categoryId)
+	);
 
 export function planFail<V extends object, K extends string>(e: unknown, field: K, values: V) {
 	if (!(e instanceof PlanRejected)) throw e;

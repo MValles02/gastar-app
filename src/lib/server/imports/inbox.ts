@@ -3,7 +3,7 @@ import { es } from '#lib/copy/es.ts';
 import type { Currency } from '#lib/money.ts';
 import { dayHeading } from '../month';
 import { counterAccountsOf, type suggestionContext } from './approve';
-import { importPrefill, importTitle, installmentAmounts } from './rules';
+import { cuotasOf, importPrefill, importTitle } from './rules';
 import { importSource } from './sources';
 import type { listPendingImports } from './store';
 
@@ -76,13 +76,7 @@ export function inboxGroups(
 			suggestion,
 			look,
 			source: mixed ? importSource(i.source).label : null,
-			cuotas:
-				i.installments && i.installmentTotal
-					? {
-							n: i.installments,
-							amount: installmentAmounts(i.installmentTotal, i.installments, i.currency).rule
-						}
-					: null
+			cuotas: cuotasOf(i)
 		});
 	}
 

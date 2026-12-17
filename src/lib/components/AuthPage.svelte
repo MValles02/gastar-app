@@ -23,105 +23,36 @@
 		description?: Snippet | string;
 		icon?: IconName;
 	} = $props();
+	const P =
+		'text-base text-muted-foreground wrap-anywhere [&_b]:font-semibold [&_b]:text-foreground';
 </script>
 
-<main class="page">
+<main class="mx-auto flex min-h-dvh w-full max-w-auth flex-col p-safe-6">
 	{#if back}
-		<div class="top">
+		<div class="flex">
 			<CircleButton icon="chevron-left" tone="ghost" href={back} label={es.ui.back} />
 		</div>
 	{/if}
 
-	<div class="block">
+	<div class="flex flex-1 flex-col justify-center gap-8 py-6">
 		{#if title}
-			<header>
+			<header class="flex flex-col items-center gap-3 text-center">
 				{#if icon}
 					<Glyph {icon} tone="neutral" size="hero" />
 				{/if}
-				<h1>{title}</h1>
+				<h1 class="text-title font-bold text-balance">{title}</h1>
 				{#if typeof description === 'string'}
-					<p>{description}</p>
+					<p class={P}>{description}</p>
 				{:else if description}
-					<p>{@render description()}</p>
+					<p class={P}>{@render description()}</p>
 				{/if}
 			</header>
 		{:else}
-			<h1 class="brand"><Wordmark /></h1>
+			<h1 class="flex justify-center text-title font-bold text-balance"><Wordmark /></h1>
 		{/if}
 
-		<div class="content">
+		<div class="flex flex-col gap-4">
 			{@render children()}
 		</div>
 	</div>
 </main>
-
-<style>
-	.page {
-		box-sizing: border-box;
-		min-height: 100vh;
-		min-height: 100dvh;
-		width: 100%;
-		max-width: var(--auth-width);
-		margin-inline: auto;
-		display: flex;
-		flex-direction: column;
-		padding: max(var(--space-5), env(safe-area-inset-top))
-			max(var(--space-5), env(safe-area-inset-right))
-			max(var(--space-5), env(safe-area-inset-bottom))
-			max(var(--space-5), env(safe-area-inset-left));
-	}
-
-	.top {
-		display: flex;
-	}
-
-	.block {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		gap: var(--space-6);
-		padding-block: var(--space-5);
-	}
-
-	.content {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-
-	header {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--space-3);
-		text-align: center;
-	}
-
-	.brand {
-		display: flex;
-		justify-content: center;
-		margin: 0;
-	}
-
-	h1 {
-		margin: 0;
-		font-size: var(--font-size-title);
-		font-weight: 700;
-		line-height: 1.15;
-		text-wrap: balance;
-	}
-
-	p {
-		margin: 0;
-		font-size: var(--font-size-base);
-		line-height: 1.5;
-		color: var(--text-muted);
-		overflow-wrap: anywhere;
-	}
-
-	p :global(b) {
-		font-weight: 600;
-		color: var(--text);
-	}
-</style>

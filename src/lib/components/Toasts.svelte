@@ -14,7 +14,7 @@
 			? { top: 'calc(4.5rem + env(safe-area-inset-top))' }
 			: TAB_ROUTES.has(page.route.id ?? '')
 				? { bottom: 'var(--tabbar-clearance)' }
-				: { bottom: 'calc(var(--space-5) + env(safe-area-inset-bottom))' }
+				: { bottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }
 	);
 </script>
 
@@ -26,10 +26,3 @@
 	offset={toastOffset}
 	mobileOffset={toastOffset}
 />
-
-<style>
-	/* The modal drawer turns the page behind it pointer-events: none, toasts included: keep Deshacer clickable. */
-	:global([data-sonner-toast]) {
-		pointer-events: auto;
-	}
-</style>

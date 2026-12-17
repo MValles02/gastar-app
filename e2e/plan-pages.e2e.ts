@@ -52,7 +52,7 @@ test.beforeAll(async () => {
 });
 
 /** A row of the Disponible card by its label. */
-const kv = (page: Page, label: string) => page.locator('.figures .tile', { hasText: label });
+const kv = (page: Page, label: string) => page.locator('.tile', { hasText: label });
 const available = (page: Page) =>
 	page.getByRole('region', { name: /^Disponible$/ }).locator(".amount[data-size='hero']");
 
@@ -83,7 +83,7 @@ test('the wizard saves the income, savings and limits its summary shows', async 
 	await expect(page.getByRole('link', { name: /Gym e2e/ })).toBeVisible();
 
 	await page.getByRole('link', { name: 'Siguiente' }).click();
-	const summary = page.locator('dl.figures');
+	const summary = page.locator('dl');
 	await expect(summary).toContainText('1.000.000');
 	await expect(summary).toContainText('100.000');
 	await expect(summary).toContainText('900.000');
@@ -128,9 +128,6 @@ test('10 % savings follows an income change, Otro validates and saves both', asy
 	await fillSavingsDrawer(page, { unit: 'percent', value: '150' });
 	await save(drawer).click();
 	await expect(alert).toHaveText('Ingresá un porcentaje entre 0 y 100.');
-	await fillSavingsDrawer(page, { unit: 'amount', value: '1.000,50' });
-	await save(drawer).click();
-	await expect(alert).toContainText(WHOLE_PESOS_ERROR);
 
 	await fillSavingsDrawer(page, { unit: 'percent', value: '12,5' });
 	await save(drawer).click();

@@ -43,7 +43,7 @@
 	<form
 		method="POST"
 		action="?/resend"
-		class="actions"
+		class="flex flex-col gap-2"
 		use:enhance={({ cancel }) => {
 			if (seconds > 0) {
 				cancel();
@@ -67,21 +67,9 @@
 			{seconds > 0 ? es.auth.checkEmail.resendIn(clock) : es.auth.checkEmail.resend}
 		</Button>
 		{#if sent}
-			<p class="sent" role="status" in:appear>{es.auth.checkEmail.resent}</p>
+			<p class="font-size-sm text-muted-foreground" role="status" in:appear>
+				{es.auth.checkEmail.resent}
+			</p>
 		{/if}
 	</form>
 </AuthPage>
-
-<style>
-	.actions {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-	}
-
-	.sent {
-		margin: 0;
-		font-size: var(--font-size-sm);
-		color: var(--text-muted);
-	}
-</style>

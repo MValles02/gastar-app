@@ -79,7 +79,12 @@
 </script>
 
 {#snippet trailing()}
-	<span class={valueClass} class:placeholder class:strong={strongPlaceholder}>
+	<span
+		class={[
+			valueClass,
+			placeholder && ['text-muted-foreground', strongPlaceholder ? 'font-medium' : 'font-normal']
+		]}
+	>
 		{#if typeof value === 'string'}{value}{:else}{@render value()}{/if}
 	</span>
 {/snippet}
@@ -105,14 +110,3 @@
 <Sheet {title} variant={tall ? 'tall' : 'auto'} {onclosed} bind:open>
 	{@render children(pick)}
 </Sheet>
-
-<style>
-	.placeholder {
-		color: var(--text-muted);
-		font-weight: 400;
-	}
-
-	.placeholder.strong {
-		font-weight: 500;
-	}
-</style>

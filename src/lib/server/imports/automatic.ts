@@ -6,7 +6,7 @@ import { gmailConnection, gmailOauthEnabled } from './gmail/oauth';
 import { acquireGmailSync, gmailErrorLabel } from './gmail/sync';
 import { mpErrorLabel } from './mercado-pago/client';
 import { mpConnection, mpOauthEnabled } from './mercado-pago/oauth';
-import { getSyncState, runMpSync } from './mercado-pago/sync';
+import { acquireMpSync, getSyncState } from './mercado-pago/sync';
 import { earliestImportDay, getImportFromDay, setImportFrom } from './settings';
 import { leaseActive } from './sync-kit';
 
@@ -90,7 +90,7 @@ export async function syncNow(userId: string): Promise<boolean> {
 	const mpOn = !!mp?.accountId;
 	if (!gmailOn && !mpOn) return false;
 	if (gmailOn) await (await acquireGmailSync(userId))?.run();
-	if (mpOn) await runMpSync(userId, { report: true, background: true });
+	if (mpOn) void (await acquireMpSync(userId, { report: true }))?.run();
 	return true;
 }
 
@@ -118,22 +118,25 @@ export async function changeImportFrom(
 	const mpAccount = mp?.accountId;
 
 	if (ymd < (await getImportFromDay(userId))) {
-		const gmailLinked = gmail?.state === 'linked';
-		const lease = gmailLinked ? await acquireGmailSync(userId) : null;
-		if (gmailLinked && !lease) return { status: 409, error: es.imports.sync.busy };
-		if (mpAccount && !(await runMpSync(userId, { from, report: true, background: true }))) {
-			await lease?.release();
+		// undefined: the source has nothing to fetch; null: its lease is held.
+		const leases = [
+			gmail?.state === 'linked' ? await acquireGmailSync(userId) : undefined,
+			mpAccount ? await acquireMpSync(userId, { from, report: true }) : undefined
+		];
+		const releaseAll = () => Promise.all(leases.map((l) => l?.release()));
+		if (leases.includes(null)) {
+			await releaseAll();
 			return { status: 409, error: es.imports.sync.busy };
 		}
-		// Before the Gmail conversion, so its floor does not drop the backfilled alerts.
+		// Before the runs, so the Gmail conversion's floor does not drop the backfilled alerts.
 		try {
 			await setImportFrom(userId, from);
 		} catch (error) {
-			await lease?.release();
+			await releaseAll();
 			throw error;
 		}
-		// Runs on in the background and releases the lease when it ends.
-		void lease?.run();
+		// They run on in the background and release their leases when they end.
+		for (const l of leases) void l?.run();
 		return { ok: true };
 	}
 	// Trimming while a run holds a lease would let it re-insert what was just deleted.

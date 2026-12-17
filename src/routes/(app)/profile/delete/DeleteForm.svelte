@@ -28,10 +28,12 @@
 </script>
 
 {#snippet intro()}
-	<div class="intro">
+	<div class="flex flex-col items-center gap-2 text-center">
 		<Glyph icon="trash" tone="expense" size="hero" />
-		<p class="body">{es.profile.delete.body}</p>
-		{#if !hasPassword}<p class="body">{es.profile.delete.account(email)}</p>{/if}
+		<p class="font-size-sm text-muted-foreground">{es.profile.delete.body}</p>
+		{#if !hasPassword}<p class="font-size-sm text-muted-foreground">
+				{es.profile.delete.account(email)}
+			</p>{/if}
 	</div>
 {/snippet}
 
@@ -55,7 +57,7 @@
 
 		{#if hasPassword}
 			<Group outlineErrors>
-				<li class:bad={!!message}>
+				<li data-invalid={!!message || undefined}>
 					<Field
 						id="delete-password"
 						name="password"
@@ -72,18 +74,3 @@
 		{/if}
 	</FormShell>
 {/if}
-
-<style>
-	.intro {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--space-2);
-		text-align: center;
-	}
-
-	.body {
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-	}
-</style>

@@ -17,7 +17,7 @@
 		cents: number;
 		currency: Currency;
 		tone?: 'income' | 'expense' | 'transfer' | 'neutral';
-		size?: 'inline' | 'row' | 'tile' | 'hero';
+		size?: 'inline' | 'row' | 'value' | 'tile' | 'hero';
 		as?: 'span' | 'p' | 'dd';
 	} = $props();
 
@@ -31,60 +31,33 @@
 	const num = $derived(text.slice(symbol.length));
 	// ARS has no decimal part: cut at the end.
 	const cut = $derived(num.includes(',') ? num.lastIndexOf(',') : num.length);
+
+	const TONE = { income: 'text-positive', expense: 'text-destructive', transfer: 'text-transfer' };
+	const SIZE = {
+		inline: '',
+		row: 'font-display font-size-base font-medium',
+		value: 'font-display font-size-value font-medium',
+		tile: 'font-display font-size-lg font-medium',
+		hero: 'mt-1 block @container max-w-full self-stretch font-display text-hero font-medium tracking-hero'
+	};
 </script>
 
 {#snippet parts()}
-	{#if srSign}<span class="visually-hidden">{srSign}</span>{/if}{#if symbol}<span class="sym">
-			{symbol}
-		</span>{/if}<span class="num">
-		{num.slice(0, cut)}<span class="dec">{num.slice(cut)}</span>
+	{#if srSign}<span class="sr-only">{srSign}</span>{/if}{#if symbol}<span>{symbol}</span>{/if}<span>
+		{num.slice(0, cut)}<span>{num.slice(cut)}</span>
 	</span>
 {/snippet}
 
+<!-- `amount` and data-size are hooks for the e2e specs (they read the figure out of a row or tile). -->
 <svelte:element
 	this={as}
-	class="amount"
-	data-tone={effective}
+	class={[
+		'amount whitespace-nowrap tabular-nums',
+		effective !== 'neutral' && TONE[effective],
+		SIZE[size]
+	]}
 	data-size={size}
 	{@attach size === 'hero' ? cssVars({ '--chars': String(text.length) }) : undefined}
 >
-	{#if size === 'hero'}<span class="fit">{@render parts()}</span>{:else}{@render parts()}{/if}
+	{#if size === 'hero'}<span class="hero-fit">{@render parts()}</span>{:else}{@render parts()}{/if}
 </svelte:element>
-
-<style>
-	.amount {
-		white-space: nowrap;
-	}
-
-	.amount:not([data-tone='neutral']) {
-		color: var(--tone);
-	}
-
-	.amount[data-size='row'] {
-		font-family: var(--font-display);
-		font-size: var(--font-size-base);
-		font-weight: 500;
-	}
-
-	.amount[data-size='tile'] {
-		font-family: var(--font-display);
-		font-size: var(--font-size-lg);
-		font-weight: 500;
-	}
-
-	.amount[data-size='hero'] {
-		display: block;
-		margin: var(--space-1) 0 0;
-		max-width: 100%;
-		container-type: inline-size;
-		font-family: var(--font-display);
-		font-size: var(--font-size-hero);
-		font-weight: 500;
-		letter-spacing: -0.02em;
-		line-height: 1.1;
-	}
-
-	.fit {
-		font-size: min(var(--font-size-hero), calc(100cqi / (var(--chars) * var(--hero-advance))));
-	}
-</style>

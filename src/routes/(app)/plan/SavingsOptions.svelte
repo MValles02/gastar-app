@@ -66,7 +66,7 @@
 	];
 </script>
 
-<div class="list">
+<div class="flex flex-col gap-4">
 	<input type="hidden" name={SAVINGS_FIELDS.option} value={option} />
 	<OptionList
 		items={rows}
@@ -95,7 +95,7 @@
 					errorId="savings-error"
 				>
 					{#snippet end()}
-						<span id="savings-unit-label" class="visually-hidden">{es.plan.savings.unit}</span>
+						<span id="savings-unit-label" class="sr-only">{es.plan.savings.unit}</span>
 						<Segmented
 							name={SAVINGS_FIELDS.unit}
 							options={units}
@@ -111,11 +111,3 @@
 		<FieldError message={error} />
 	{/if}
 </div>
-
-<style>
-	.list {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-</style>

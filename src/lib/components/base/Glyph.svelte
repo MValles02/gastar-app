@@ -6,9 +6,16 @@
 
 	/** What a glyph shows: a category's look (null: unknown), an account's look, or a plain icon. */
 	export type GlyphSpec =
-		| { category: Look | null; account?: never; icon?: never; tone?: never }
-		| { account: Look; category?: never; icon?: never; tone?: never }
-		| { icon: IconName; tone?: Tone | 'transfer'; category?: never; account?: never };
+		| { category: Look | null; account?: never; icon?: never; tone?: never; dashed?: never }
+		| { account: Look; category?: never; icon?: never; tone?: never; dashed?: never }
+		| {
+				/** `dashed`: an empty slot (a "Nueva …" row), not an item. */
+				icon: IconName;
+				tone?: Tone | 'transfer';
+				dashed?: boolean;
+				category?: never;
+				account?: never;
+		  };
 
 	export type GlyphProps = GlyphSpec & { size?: 'chip' | 'lead' | 'hero' };
 </script>
@@ -19,7 +26,14 @@
 	import { es } from '#lib/copy/es.ts';
 
 	/** The round tinted badge of a category, an account or an action. Decorative: the row's text names it. */
-	let { category, account, icon, tone = 'neutral', size = 'lead' }: GlyphProps = $props();
+	let {
+		category,
+		account,
+		icon,
+		tone = 'neutral',
+		dashed = false,
+		size = 'lead'
+	}: GlyphProps = $props();
 
 	// A category with no look at all is unknown: neutral question mark, never an initial.
 	const look = $derived.by(() => {
@@ -28,55 +42,27 @@
 		if (category) return { name: categoryLook(category).icon, tone: toneOf(category.color) };
 		return { name: icon ?? null, tone };
 	});
+
+	// The size, its icon's size, and the font size of the unknown mark (0.45 of the glyph).
+	const SIZE = {
+		chip: 'size-glyph-chip text-glyph-chip [&_svg]:size-glyph-icon-chip',
+		lead: 'size-lead text-glyph-lead [&_svg]:size-icon-sm',
+		hero: 'size-hero text-glyph-hero [&_svg]:size-glyph-icon-hero'
+	};
 </script>
 
-<span class="glyph" data-size={size} data-tone={look.tone} aria-hidden="true">
-	{#if look.name}<Icon name={look.name} size="sm" />{:else}<span class="mark">
+<span
+	class={[
+		'inline-flex flex-none items-center justify-center rounded-full text-(--tone) [&_svg]:flex-none',
+		dashed
+			? 'bg-transparent outline-1 -outline-offset-1 outline-input outline-dashed'
+			: 'bg-(--tone)/20',
+		`tone-${look.tone}`,
+		SIZE[size]
+	]}
+	aria-hidden="true"
+>
+	{#if look.name}<Icon name={look.name} size="sm" />{:else}<span class="leading-none font-semibold">
 			{es.ui.unknownCategory}
 		</span>{/if}
 </span>
-
-<style>
-	.glyph {
-		--glyph: var(--size-lead);
-		display: inline-flex;
-		flex: none;
-		align-items: center;
-		justify-content: center;
-		width: var(--glyph);
-		height: var(--glyph);
-		border-radius: var(--radius-pill);
-		color: var(--tone);
-		background: color-mix(in oklab, var(--tone) var(--tint-glyph), transparent);
-	}
-
-	.glyph[data-size='chip'] {
-		--glyph: var(--size-glyph-chip);
-	}
-
-	.glyph[data-size='hero'] {
-		--glyph: var(--size-hero);
-	}
-
-	.glyph :global(svg) {
-		flex: none;
-		width: var(--icon-sm);
-		height: var(--icon-sm);
-	}
-
-	.glyph[data-size='chip'] :global(svg) {
-		width: var(--size-glyph-icon-chip);
-		height: var(--size-glyph-icon-chip);
-	}
-
-	.glyph[data-size='hero'] :global(svg) {
-		width: var(--size-glyph-icon-hero);
-		height: var(--size-glyph-icon-hero);
-	}
-
-	.mark {
-		font-size: calc(var(--glyph) * 0.45);
-		font-weight: 600;
-		line-height: 1;
-	}
-</style>

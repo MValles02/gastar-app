@@ -2,10 +2,8 @@
 import { randomUUID } from 'node:crypto';
 import { hashPassword } from 'better-auth/crypto';
 import postgres from 'postgres';
-import { fromDate, toCalendarDate, toZoned } from '@internationalized/date';
-import { deleteUserData, USER_TABLES } from '../src/lib/shared/user-data.js';
+import { appDayStart, prng, requireDatabaseUrl } from './lib/seed.js';
 import { replacePasswordUser } from './lib/users.js';
-import { APP_TZ } from '../src/lib/shared/runtime.js';
 import {
 	ALERTS_B_EMAIL,
 	ALERTS_EMAIL,
@@ -19,11 +17,7 @@ import {
 const email = (process.env.SEED_EMAIL || DEFAULT_SEED_EMAIL).trim().toLowerCase();
 const password = process.env.SEED_PASSWORD;
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-	console.error('DATABASE_URL is not set');
-	process.exit(1);
-}
+const databaseUrl = requireDatabaseUrl();
 if (process.env.NODE_ENV === 'production') {
 	console.error('Refusing to seed: NODE_ENV=production');
 	process.exit(1);
@@ -36,31 +30,19 @@ try {
 	console.error('Refusing to seed: DATABASE_URL is not a valid URL');
 	process.exit(1);
 }
-if (process.env.SEED_ALLOW_REMOTE === '1') {
-	console.warn(`WARNING: SEED_ALLOW_REMOTE=1, seeding non-local host "${hostname}"`);
-} else if (!LOCAL_HOSTS.includes(hostname)) {
+if (!LOCAL_HOSTS.includes(hostname)) {
 	console.error(`Refusing to seed: DATABASE_URL host "${hostname}" is not local`);
 	process.exit(1);
 }
-// When set, seeds this already-existing user instead of creating the demo users.
-const existingEmail = (process.env.SEED_EXISTING_USER || '').trim().toLowerCase();
-if (!password && !existingEmail) {
+if (!password) {
 	console.error('SEED_PASSWORD is not set: set it in .env (see .env.example) or the environment');
 	process.exit(1);
 }
 
-let seed = 20240601;
-function rand() {
-	seed = (seed + 0x6d2b79f5) | 0;
-	let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-	t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-	return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
-const between = (min, max) => min + Math.floor(rand() * (max - min + 1));
-const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+const { between, pick } = prng(20240601);
 
 const now = new Date();
-let userId = randomUUID();
+const userId = randomUUID();
 
 const accountDefs = [
 	// color and icon are keys from src/lib/appearance.ts (SWATCHES, ACCOUNT_ICONS), not hex
@@ -137,9 +119,6 @@ const rday = (m, lo = 1, hi = 28) => {
 	const h = m === 0 ? Math.min(hi, today) : hi;
 	return between(m === 0 ? 1 : lo, h);
 };
-// Buenos Aires local midnight of the date's Buenos Aires day (movements are date-only).
-const dayStartBA = (d) => toZoned(toCalendarDate(fromDate(d, APP_TZ)), APP_TZ).toDate();
-
 function add(monthsAgo, day, hour, row) {
 	let occurredAt = new Date(
 		now.getFullYear(),
@@ -149,7 +128,7 @@ function add(monthsAgo, day, hour, row) {
 		between(0, 59)
 	);
 	if (occurredAt > now) occurredAt = new Date(now);
-	occurredAt = dayStartBA(occurredAt);
+	occurredAt = appDayStart(occurredAt);
 	movements.push({
 		id: randomUUID(),
 		user_id: userId,
@@ -299,19 +278,9 @@ const cols = [
 const sql = postgres(databaseUrl, { max: 1 });
 
 try {
-	const passwordHash = existingEmail ? null : await hashPassword(password);
+	const passwordHash = await hashPassword(password);
 	await sql.begin(async (tx) => {
-		if (existingEmail) {
-			const [found] = await tx`select id from "user" where email = ${existingEmail}`;
-			if (!found) throw new Error(`SEED_EXISTING_USER: no user with email "${existingEmail}"`);
-			userId = found.id;
-			for (const mv of movements) mv.user_id = userId;
-			// Login and the Mercado Pago link stay.
-			const tables = USER_TABLES.map((t) => t.table).filter((t) => t !== 'mp_connections');
-			await deleteUserData((q, p) => tx.unsafe(q, p), userId, { tables });
-		} else {
-			await replacePasswordUser(tx, { id: userId, name: 'Demo', email, passwordHash });
-		}
+		await replacePasswordUser(tx, { id: userId, name: 'Demo', email, passwordHash });
 		await tx`insert into financial_accounts ${tx(
 			Object.values(acc).map((a) => ({
 				id: a.id,
@@ -415,8 +384,6 @@ try {
 				(${planId}, ${cat.transport.id}, ${transportLimit})
 		`;
 
-		if (existingEmail) return;
-
 		// Second user with USD data of its own, for the cross-user (foreign id) e2e tests.
 		const otherEmail = OTHER_EMAIL;
 		const otherId = await replacePasswordUser(tx, {
@@ -514,8 +481,7 @@ try {
 		`Seeded ${Object.keys(acc).length} accounts, ${Object.keys(cat).length} categories, ${movements.length} movements ` +
 			`(${n('income')} income, ${n('outcome')} outcome, ${n('transfer')} transfer).`
 	);
-	if (existingEmail) console.log(`Seeded existing user ${existingEmail} (login unchanged).`);
-	else console.log(`Login: ${email} / ${password} (dev only)`);
+	console.log(`Login: ${email} / ${password} (dev only)`);
 } catch (err) {
 	console.error('Failed to seed:', err.message);
 	process.exitCode = 1;

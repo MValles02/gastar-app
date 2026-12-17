@@ -17,6 +17,7 @@
 	let {
 		title,
 		open = $bindable(false),
+		onopen,
 		onclose,
 		onclosed,
 		nested = insideSheet,
@@ -28,6 +29,8 @@
 	}: {
 		title: string;
 		open?: boolean;
+		/** Runs each time it opens, however it was opened (e.g. to re-seed staged values). */
+		onopen?: () => void;
 		onclose?: () => void;
 		/** Runs once the close animation has ended (focus is back on the trigger by then). */
 		onclosed?: () => void;
@@ -39,18 +42,19 @@
 		bare?: boolean;
 		/** CSS selector of the element inside the sheet to focus when it opens (default: the dialog's own choice). */
 		initialFocus?: string;
-		/** Pinned below the scrolling body (the filter sheets' Limpiar / Ver N buttons). */
+		/** Pinned below the scrolling body (the filter sheets' Limpiar / Ver N buttons, which size themselves). */
 		footer?: Snippet;
 		children: Snippet;
 	} = $props();
 
 	let drawerEl = $state<HTMLElement | null>(null);
 	let wasOpen = false;
-	// `onclosed` fires once per open -> closed change, whoever closed it (vaul's own onAnimationEnd only
-	// runs for closes it handles itself, not when the parent sets `open`). Reopening cancels it.
+	// `onopen` and `onclosed` fire once per change, whoever made it (vaul's callbacks and onAnimationEnd only
+	// run for changes it handles itself, not when the parent sets `open`). Reopening cancels `onclosed`.
 	$effect(() => {
 		if (open) {
 			wasOpen = true;
+			untrack(() => onopen?.());
 			return;
 		}
 		if (!wasOpen) return;
@@ -104,8 +108,9 @@
 {#snippet content()}
 	<!-- A tap on a toast (Deshacer) is not an outside tap: it must not close the sheet. -->
 	<Drawer.Content
-		class="sheet"
-		data-variant={variant}
+		class="mx-auto w-full max-w-sheet {variant === 'tall'
+			? 'data-[vaul-drawer-direction=bottom]:h-sheet-tall data-[vaul-drawer-direction=bottom]:max-h-none'
+			: 'data-[vaul-drawer-direction=bottom]:max-h-sheet-auto'}"
 		bind:ref={drawerEl}
 		onOpenAutoFocus={(e) => {
 			if (!initialFocus) return;
@@ -118,8 +123,13 @@
 			if ((e.target as Element | null)?.closest?.('[data-sonner-toast]')) e.preventDefault();
 		}}
 	>
-		<header class="sheet-head">
-			<Drawer.Title class="sheet-title">{title}</Drawer.Title>
+		<!-- The title centred between the X and an equal empty column (the ::before); a long one wraps. -->
+		<header class="flex items-center px-4 py-3 before:size-control before:flex-none">
+			<Drawer.Title
+				class="min-w-0 flex-1 text-center text-lg leading-tight font-semibold text-balance wrap-anywhere"
+			>
+				{title}
+			</Drawer.Title>
 			<Drawer.Close>
 				{#snippet child({ props })}
 					<CircleButton {...props} icon="close" tone="ghost" label={es.ui.close} />
@@ -129,11 +139,13 @@
 		{#if bare}
 			{@render children()}
 		{:else}
-			<div class="body" class:with-footer={!!footer}>
+			<div class={['min-h-0 overflow-y-auto px-4', footer ? 'pb-4' : 'pb-safe-bottom']}>
 				{@render children()}
 			</div>
 		{/if}
-		{#if footer}<div class="footer">{@render footer()}</div>{/if}
+		{#if footer}<div class="flex gap-3 bg-popover px-4 pt-3 pb-safe-bottom-sm">
+				{@render footer()}
+			</div>{/if}
 	</Drawer.Content>
 {/snippet}
 
@@ -157,64 +169,3 @@
 		{@render content()}
 	</Drawer.Root>
 {/if}
-
-<style>
-	:global(.sheet) {
-		width: 100%;
-		max-width: var(--size-sheet);
-		margin-inline: auto;
-	}
-
-	:global(.sheet[data-vaul-drawer-direction='bottom'][data-variant='auto']) {
-		max-height: calc(var(--size-sheet-auto) - var(--kb-inset, 0px));
-	}
-
-	:global(.sheet[data-vaul-drawer-direction='bottom'][data-variant='tall']) {
-		height: calc(var(--size-sheet-tall) - var(--kb-inset, 0px));
-		max-height: none;
-	}
-
-	/* The title centred between the X and an equal empty column; a long one wraps (no ellipsis). */
-	.sheet-head {
-		display: grid;
-		grid-template-columns: var(--size-control) minmax(0, 1fr) var(--size-control);
-		align-items: center;
-		padding: var(--space-3) var(--space-4);
-	}
-
-	.sheet-head > :global(.sheet-title) {
-		grid-column: 2;
-		font-size: var(--font-size-lg);
-		font-weight: 600;
-		line-height: 1.25;
-		text-align: center;
-		overflow-wrap: anywhere;
-		text-wrap: balance;
-	}
-
-	.body {
-		min-height: 0;
-		overflow-y: auto;
-		padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
-	}
-
-	.body.with-footer {
-		padding-bottom: var(--space-4);
-	}
-
-	.footer {
-		display: flex;
-		gap: var(--space-3);
-		padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
-		background: var(--popover);
-	}
-
-	.footer > :global(*) {
-		flex: 1 1 0;
-		min-width: 0;
-	}
-
-	.footer > :global(.wide) {
-		flex-grow: 2;
-	}
-</style>

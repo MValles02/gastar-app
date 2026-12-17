@@ -59,14 +59,14 @@
 		{#if edit && category}
 			<Row readonly title={es.ui.category} glyph={{ icon: 'tag', tone: 'neutral' }}>
 				{#snippet trailing()}
-					<span class="cat">
+					<span class="inline-flex min-w-0 items-center gap-2">
 						<Glyph icon={category.icon} tone={toneOf(category.color)} size="chip" />
-						<span class="cat-name">{category.name}</span>
+						<span class="truncate">{category.name}</span>
 					</span>
 				{/snippet}
 			</Row>
 		{:else}
-			<li class:bad={shown.categoryId}>
+			<li data-invalid={!!shown.categoryId || undefined}>
 				<OptionPicker
 					name="categoryId"
 					icon="tag"
@@ -83,8 +83,8 @@
 		{/if}
 	</Group>
 
-	<div class="field">
-		<span id="lcurrency-label" class="visually-hidden">{es.ui.currency}</span>
+	<div class="flex flex-col gap-1">
+		<span id="lcurrency-label" class="sr-only">{es.ui.currency}</span>
 		<Segmented
 			name="currency"
 			options={CURRENCY_OPTIONS}
@@ -105,33 +105,10 @@
 				chevron={false}
 				onclick={() => (amount = formatAmountInput(suggested, currency))}
 			>
-				{#snippet trailing()}<span class="avg">{formatMoney(suggested, currency)}</span>{/snippet}
+				{#snippet trailing()}<span class="text-muted-foreground">
+						{formatMoney(suggested, currency)}
+					</span>{/snippet}
 			</Row>
 		</Group>
 	{/if}
 </FormShell>
-
-<style>
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-	}
-
-	.avg {
-		color: var(--text-muted);
-	}
-
-	.cat {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-width: 0;
-	}
-
-	.cat-name {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-</style>

@@ -47,7 +47,7 @@
 		<AuthTabs current="login" />
 
 		{#if reset && !form}
-			<p class="note" role="status" in:appear>
+			<p role="status" in:appear>
 				<Status tone="ok" label={es.auth.login.resetDone} />
 			</p>
 		{/if}
@@ -76,7 +76,7 @@
 						describedby={form?.errors?.password ? 'password-error' : undefined}
 					/>
 				</li>
-				<li class:bad={!!form?.errors?.password}>
+				<li data-invalid={!!form?.errors?.password || undefined}>
 					<TextField
 						id="password"
 						name="password"
@@ -90,25 +90,12 @@
 				</li>
 			</Group>
 
-			<a class="forgot" href={resolve('forgot-password')}>{es.auth.login.forgot}</a>
+			<a
+				class="-mt-3 -mb-2 inline-flex min-h-control items-center self-start font-size-sm font-medium text-link no-underline"
+				href={resolve('forgot-password')}
+			>
+				{es.auth.login.forgot}
+			</a>
 		</AuthForm>
 	</AuthPage>
 {/if}
-
-<style>
-	.note {
-		margin: 0;
-	}
-
-	.forgot {
-		align-self: flex-start;
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--tap-target);
-		margin-block: calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
-		font-size: var(--font-size-sm);
-		font-weight: 500;
-		color: var(--link);
-		text-decoration: none;
-	}
-</style>

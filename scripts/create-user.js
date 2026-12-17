@@ -2,6 +2,7 @@ import readline from 'node:readline';
 import { hashPassword } from 'better-auth/crypto';
 import postgres from 'postgres';
 import { PASSWORD_MIN_LENGTH } from '../src/lib/shared/runtime.js';
+import { requireDatabaseUrl } from './lib/seed.js';
 import { insertPasswordUser } from './lib/users.js';
 
 const [, , rawEmail, rawName] = process.argv;
@@ -13,11 +14,7 @@ if (!email || !name) {
 	process.exit(1);
 }
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-	console.error('DATABASE_URL is not set');
-	process.exit(1);
-}
+const databaseUrl = requireDatabaseUrl();
 
 function promptPassword(query) {
 	return new Promise((resolve) => {

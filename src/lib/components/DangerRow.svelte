@@ -38,7 +38,10 @@
 {#if mounted.current}
 	<Row danger glyph={{ icon }} {title} onclick={() => (open = true)} />
 {/if}
-<li class:fallback={!mounted.current} hidden={mounted.current}>
+<li
+	class={[!mounted.current && 'list-none px-row-x py-row-y text-destructive']}
+	hidden={mounted.current}
+>
 	<ConfirmDialog
 		bind:open
 		triggerLabel={mounted.current ? undefined : title}
@@ -51,11 +54,3 @@
 		{@render children?.()}
 	</ConfirmDialog>
 </li>
-
-<style>
-	.fallback {
-		padding: var(--space-row-y) var(--space-row-x);
-		color: var(--negative);
-		list-style: none;
-	}
-</style>

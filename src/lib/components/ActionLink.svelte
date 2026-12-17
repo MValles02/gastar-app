@@ -6,16 +6,10 @@
 		$props();
 </script>
 
-<a class="action" href={resolve(href as '')} {onclick}>{label}</a>
-
-<style>
-	.action {
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--tap-target);
-		color: var(--link);
-		font-size: var(--font-size-sm);
-		font-weight: 500;
-		text-decoration: none;
-	}
-</style>
+<a
+	class="inline-flex min-h-control items-center font-size-sm font-medium text-link no-underline"
+	href={resolve(href as '')}
+	{onclick}
+>
+	{label}
+</a>

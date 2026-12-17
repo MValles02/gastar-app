@@ -75,8 +75,8 @@
 	submitLabel={edit ? es.ui.save : es.accounts.create}
 	canSave={!!name.trim()}
 >
-	<div class="field">
-		<span id="currency-label" class="visually-hidden">{es.ui.currency}</span>
+	<div class="flex flex-col gap-1">
+		<span id="currency-label" class="sr-only">{es.ui.currency}</span>
 		<Segmented
 			name="currency"
 			options={currencyOptions}
@@ -96,7 +96,7 @@
 			invalid={!!shown.name}
 			describedby={shown.name ? 'name-error' : undefined}
 		/>
-		<li class:bad={shown.initialBalance}>
+		<li data-invalid={!!shown.initialBalance || undefined}>
 			<Field
 				icon="coins"
 				id="initialBalance"
@@ -116,11 +116,3 @@
 	<FieldError message={shown.icon} />
 	<FieldError message={shown.color} />
 </FormShell>
-
-<style>
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-	}
-</style>

@@ -25,7 +25,7 @@ export const actions: Actions = {
 		const password = str(data, 'password');
 
 		// Rate limit policy (c): count attempts that pass validation.
-		if (isBlocked('signUp', ip)) {
+		if (await isBlocked('signUp', ip)) {
 			return formFail(429, {
 				values: { name, email },
 				errors: { form: es.common.tooManyAttempts('rato') }
@@ -40,7 +40,7 @@ export const actions: Actions = {
 			return formFail(400, { values: { name, email }, errors });
 		}
 
-		record('signUp', ip);
+		await record('signUp', ip);
 		// Anti-enumeration: an existing email (the owner gets an email instead) and a failed
 		// send both end in the same state as success.
 		await ignoreApiError(() =>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { APP_TZ } from '#lib/shared/runtime.js';
 	import FieldError from '#lib/components/base/FieldError.svelte';
-	import { today } from '@internationalized/date';
+	import { today, type DateValue } from '@internationalized/date';
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import { calendarFloor, toCalendarDate } from '#lib/dates.ts';
 	import { shortDay } from '#lib/locale.ts';
@@ -90,7 +90,7 @@
 </script>
 
 {#if mounted.current}
-	<div class="field">
+	<div class="flex flex-col">
 		<Picker
 			{labelId}
 			{label}
@@ -124,7 +124,7 @@
 						captionLayout={presets ? 'label' : undefined}
 						class={presets ? 'mt-3' : undefined}
 						initialFocus
-						onValueChange={(v) => v && choose(pick, v.toString())}
+						onValueChange={(v: DateValue | undefined) => v && choose(pick, v.toString())}
 					/>
 				{/if}
 			{/snippet}
@@ -134,26 +134,9 @@
 		<FieldError message={error} id={errorId} inset />
 	</div>
 {:else}
-	<div class="field native">
-		<label for="{labelId}-native">{label}</label>
+	<div class="flex flex-col gap-1 p-4">
+		<label class="font-size-base text-foreground" for="{labelId}-native">{label}</label>
 		<input id="{labelId}-native" type="date" {name} {min} {max} bind:value />
 		<FieldError message={error} id={errorId} />
 	</div>
 {/if}
-
-<style>
-	.field {
-		display: flex;
-		flex-direction: column;
-	}
-
-	.native {
-		gap: var(--space-1);
-		padding: var(--space-4);
-	}
-
-	label {
-		font-size: var(--font-size-base);
-		color: var(--text);
-	}
-</style>

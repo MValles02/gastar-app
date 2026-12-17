@@ -93,7 +93,7 @@
 
 <FieldError message={error} />
 
-{#if note}<p class="note">{note}</p>{/if}
+{#if note}<p class="text-center font-size-sm text-muted-foreground">{note}</p>{/if}
 
 {#if movementsHref || can.canArchive || can.canUnarchive || can.canDelete}
 	<Group>
@@ -157,12 +157,3 @@
 		{messages.archiveBody}
 	</ConfirmDialog>
 {/if}
-
-<style>
-	.note {
-		margin: 0;
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-		text-align: center;
-	}
-</style>

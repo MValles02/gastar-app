@@ -27,9 +27,11 @@
 
 <Header title={es.profile.links.title} back={resolve('profile')} />
 
-<div class="page">
+<div class="flex flex-col gap-3">
 	{#if data.pending !== null}
-		{#snippet count()}<span class="count">{data.pending}</span>{/snippet}
+		{#snippet count()}<span class="text-muted-foreground tabular-nums">
+				{data.pending}
+			</span>{/snippet}
 		<Group>
 			<Row
 				href={resolve('imports')}
@@ -80,7 +82,7 @@
 			onsaved={savedInPlace}
 		>
 			<Group outlineErrors>
-				<li class:bad={!!error}>
+				<li data-invalid={!!error || undefined}>
 					<fieldset disabled={data.running}>
 						<DatePicker
 							name="from"
@@ -96,33 +98,7 @@
 			</Group>
 		</FormShell>
 		{#if data.running}
-			<p class="note">{es.profile.links.running}</p>
+			<p class="px-4 font-size-sm text-muted-foreground">{es.profile.links.running}</p>
 		{/if}
 	{/if}
 </div>
-
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-	}
-
-	fieldset {
-		min-width: 0;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-
-	.count {
-		color: var(--text-muted);
-		font-variant-numeric: tabular-nums;
-	}
-
-	.note {
-		padding-inline: var(--space-4);
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-	}
-</style>

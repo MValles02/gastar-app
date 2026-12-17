@@ -56,7 +56,8 @@ test('a rule drawer saves its amount with Guardar, deactivates, activates and de
 		await expect(
 			page
 				.getByRole('region', { name: 'Ingresos fijos' })
-				.locator('.rule', { hasText: description })
+				.getByRole('listitem')
+				.filter({ hasText: description })
 		).toHaveCount(0);
 		await gotoHydrated(page, detail);
 

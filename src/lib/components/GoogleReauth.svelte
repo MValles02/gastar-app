@@ -23,6 +23,3 @@
 <form method="POST" {action}>
 	<Button type="submit">{es.profile.reauth.confirm}</Button>
 </form>
-
-<style>
-</style>

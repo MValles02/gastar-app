@@ -34,7 +34,7 @@
 	action={data.hasAnyAccount ? add : undefined}
 />
 
-<div class="page">
+<div class="flex flex-col gap-6">
 	{#if !data.hasAnyAccount}
 		<EmptyState icon="accounts" text={es.accounts.empty}>
 			{#snippet action()}
@@ -60,7 +60,8 @@
 				<section aria-labelledby="group-{g.currency}">
 					<SectionLabel id="group-{g.currency}" text={g.label}>
 						{#snippet aside()}
-							<span class="group-total">
+							<!-- `group-total`: an e2e hook. -->
+							<span class="group-total font-display font-size-sm font-semibold text-foreground">
 								<Amount cents={g.total} currency={g.currency} tone={balanceTone(g.total)} />
 							</span>
 						{/snippet}
@@ -96,18 +97,3 @@
 	currencyCounts
 	noun={[es.accounts.noun[0], es.accounts.noun[1]]}
 />
-
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	.group-total {
-		font-family: var(--font-display);
-		font-size: var(--font-size-sm);
-		font-weight: 600;
-		color: var(--text);
-	}
-</style>

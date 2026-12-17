@@ -1,16 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
-import { deleteRows, idByName, post, SEED_EMAIL, unique } from './helpers';
+import { cleanupAfterEach, idByName, post, SEED_EMAIL } from './helpers';
 
 /** A past day's section heading (long form, e.g. "Jueves 29 de febrero de 2024"); matched by its start. */
 const heading = (weekdayAndDay: string) => new RegExp(`^${weekdayAndDay} `);
 
-// Descriptions of movements this spec may have created; removed in afterEach.
-const created: string[] = [];
-
-test.afterEach(async () => {
-	for (const prefix of created.splice(0)) await deleteRows('movements', SEED_EMAIL, prefix);
-});
+const unique = cleanupAfterEach(SEED_EMAIL);
 
 /** The form of a 1-peso outcome on Banco Galicia / Supermercado dated `date`. */
 async function outcome(description: string, date: string) {
@@ -31,7 +26,7 @@ async function create(page: Page, description: string, date: string) {
 }
 
 test('a datetime is rejected and nothing is saved', async ({ page }) => {
-	const desc = unique(created, 'Fecha hora');
+	const desc = unique('Fecha hora');
 	const res = await post(page, '/movements/new', await outcome(desc, '2024-02-27T15:45'), true);
 	const body = await res.json();
 	expect(body.status).toBe(400);
@@ -41,7 +36,7 @@ test('a datetime is rejected and nothing is saved', async ({ page }) => {
 });
 
 test('the day heading totals the day net (income minus outcome)', async ({ page }) => {
-	const prefix = unique(created, 'Total dia');
+	const prefix = unique('Total dia');
 	await create(page, `${prefix} a`, '2024-02-29');
 	await create(page, `${prefix} b`, '2024-02-29');
 	const income = {

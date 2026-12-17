@@ -1,4 +1,6 @@
 version: 2
+# GitHub Actions are not listed: the workflows are copies of the infra
+# templates, so action updates land there and are copied here.
 updates:
   - package-ecosystem: npm
     directory: /
@@ -26,12 +28,3 @@ updates:
       - dependency-name: node
         update-types:
           - version-update:semver-major
-
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: monthly
-    groups:
-      github-actions:
-        patterns:
-          - '*'

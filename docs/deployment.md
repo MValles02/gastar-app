@@ -11,7 +11,7 @@ Gastar-specific deployment details. The shared pipeline, CI gate and script cont
 
 Every push to `develop` auto-deploys dev; every merge to `main` auto-deploys production (skipped for doc-only changes). Environment branch policies limit `production` to `main` and `development` to `develop`. Dependabot PRs target `develop`.
 
-Each image is also tagged `sha-<full sha>`.
+Each image is also tagged `sha-<short sha>` (the first 7 characters of the commit, `type=sha` in `.github/workflows/deploy.yml`).
 
 ## Secrets and variables
 
@@ -42,7 +42,7 @@ The image is built with `docker build -t gastar-app .` and listens on `PORT` (de
 | `PORT`                        | Port to listen on (default `3000`)                                                                                                                                                                                                                                          |
 | `GOOGLE_CLIENT_ID`            | Optional. "Continuar con Google" is on only when both `GOOGLE_*` are set; setting just one fails start in production. The client must list `https://<host>/api/auth/callback/google` as a redirect URI                                                                     |
 | `GOOGLE_CLIENT_SECRET`        | Optional. Google OAuth client secret                                                                                                                                                                                                                                        |
-| `SIGNUP_OPEN`                 | Optional. `1` opens public sign-up (email and Google). Unset, nobody can create an account from the app: `/signup` says sign-up is closed and a Google sign-in with no account is refused. Production leaves it unset; `.env.example` and the E2E web server set it |
+| `SIGNUP_OPEN`                 | Optional. `1` opens public sign-up (email and Google); unset, it is closed ([features.md](features.md#signing-in)). Production leaves it unset; `.env.example` and the E2E web server set it |
 | `MP_CLIENT_ID`                | Optional. Mercado Pago application client id. The Mercado Pago link is on only when `MP_CLIENT_ID`, `MP_CLIENT_SECRET` and `MP_TOKEN_KEY` are all set. The application must list `<ORIGIN>/profile/mercado-pago/callback` as a redirect URL                              |
 | `MP_CLIENT_SECRET`            | Optional. Mercado Pago application client secret                                                                                                                                                                                                                            |
 | `MP_TOKEN_KEY`                | Optional. Base64 of 32 bytes that encrypts users' Mercado Pago tokens: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Another length fails start in production. Losing or changing it forces every user to link again                    |
@@ -61,7 +61,7 @@ Notes:
 
 - `CF-Connecting-IP` is trustworthy only because the origin accepts Cloudflare IPs only (firewall ipset); if the origin is ever exposed directly, the header is spoofable.
 - The Content-Security-Policy is enforced (`kit.csp` in `vite.config.ts`); violations are posted to `/csp-report` and logged as `csp-violation` lines.
-- Auth rate limits are in memory and reset on deploy.
+- Rate limits are kept in Postgres (`rate_limit` table), so they survive deploys and are shared while the old and new containers both run: Better Auth's on its HTTP endpoints (`/api/auth/*`, rows keyed by IP + path) and the app's own on form actions and integration links (`src/lib/server/rate-limit.ts`, rows keyed `app:<bucket>:<IP or user id>`). Stale rows are deleted now and then as hits are recorded.
 - Migrations run at container start (`Dockerfile`, `scripts/migrate.js`) and must be backward-compatible with the previous release (`docs/WORKFLOW.md`).
 
 ### Email (Resend)
@@ -73,7 +73,7 @@ Sign-up verification (when sign-up is open) and password reset links are sent th
 
 ### Creating users
 
-Sign-up is closed unless `SIGNUP_OPEN=1`, so the owner creates each user. To create a pre-verified user from inside the running container (e.g. the Dokploy container terminal):
+With sign-up closed, users are created by hand. To create a pre-verified user from inside the running container (e.g. the Dokploy container terminal):
 
 ```sh
 node scripts/create-user.js <email> "<name>"
@@ -119,7 +119,7 @@ Backups: Dokploy's Postgres backups must be enabled for production. Restoring fr
 
 ## Dev data sync
 
-A daily job copies the owner's production financial data over their user on dev, so import features can be tested on dev instead of prod. This is the one approved exception to "prod data never leaves prod": only that user's financial data moves (accounts, categories, recurring movements, movements, plans and limits, import rules/items, card statements/cards/alerts, the "Importar desde" setting in `import_settings`), never auth data (`user`, `session`, `account`, `verification`) or connection tokens (`mp_connections`, `gmail_connections`, `galicia_connections`, `mp_sync_state`).
+A daily job copies one production user's financial data over a user on dev. Only financial data moves (accounts, categories, recurring movements, movements, plans and limits, import rules/items, card statements/cards/alerts, the "Importar desde" setting in `import_settings`), never auth data (`user`, `session`, `account`, `verification`) or connection tokens (`mp_connections`, `gmail_connections`, `galicia_connections`, `mp_sync_state`).
 
 `scripts/sync-dev-user.js` (`pnpm db:sync-dev-user`) reads one consistent read-only snapshot from prod, then in a single dev transaction deletes the dev user's data, inserts the prod data (same UUIDs, scoped to the dev user id), restores dev's Mercado Pago and Galicia account links and verifies counts and foreign keys. Any failure rolls back and exits 1. It refuses to run if both URLs point at the same database or server, if the target email ends in `@gastar.local`, or if a sync that started less than 15 minutes ago is still running. Logs never contain error messages, row values, URLs or emails.
 
@@ -139,7 +139,7 @@ ALTER ROLE gastar_dev_sync SET default_transaction_read_only = on;
 
 A new table that should be copied needs its own `GRANT SELECT` plus an update of the table list in the script.
 
-A copied table that does not exist on prod yet (develop is ahead of main) is skipped: dev's rows in it are kept (logged as `prod=absent`), and their links to copied accounts or import items are restored when the targets still exist. When a migration adds a copied table to prod, run `GRANT SELECT ON <table> TO gastar_dev_sync;` on prod. Until then the job fails with `schema <table> no grant`, by design.
+A copied table that does not exist on prod yet (develop is ahead of main) is skipped: dev's rows in it are kept (logged as `prod=absent`), and their links to copied accounts or import items are restored when the targets still exist. When a migration adds a copied table to prod, run `GRANT SELECT ON <table> TO gastar_dev_sync;` on prod. Until then the job fails with `schema <table> no grant`.
 
 A column prod still has but dev already dropped (a contract migration in develop, not yet promoted) is not copied, and the job logs `<table>.<column> skipped`. A column dev has but prod lacks is left to its default, and the job fails with `dev column required` when it is NOT NULL without a default.
 
@@ -155,11 +155,9 @@ The first run clears dev's Mercado Pago and Galicia account picks once (the acco
 
 Manual run: `docker exec <dev web container> node scripts/sync-dev-user.js`.
 
-## Dev users
+## Dev test user
 
-Dev has exactly two users: the owner's synced copy (the only one with real Mercado Pago, Gmail and Galicia links, used to test imports and links as in production) and one synthetic test user, `prueba@gastar.local`, for cases the owner's data lacks. Sign-up stays closed on dev (`SIGNUP_OPEN` unset), so no other user is created.
-
-`scripts/seed-test-user.js` (`pnpm db:seed-test-user`) gives the test user a deterministic year of data relative to today: 12 full months plus the current one, about 580 movements over 7 accounts (ARS and USD, an archived account emptied by a transfer, one with no movements), 18 categories (one archived, two with no kind, a long name), ~3 % monthly inflation, quarterly rent increases with the rule following its charges ("Antes"), aguinaldo in June and December, a running and a finished installment rule, a paused rule, a bill skipped one month, ARS↔USD transfers at a rising rate, a dollar sale for a large purchase, USD travel spending in January, reimbursements netted in the same category, one-peso and 60-character edge cases, and an ARS plan with a 15 % savings rate and a USD limit. It has no import data or connections.
+`scripts/seed-test-user.js` (`pnpm db:seed-test-user [email]`, default `prueba@gastar.local`) gives a synthetic dev user a deterministic year of data relative to today (12 full months plus the current one, ARS and USD, with the edge cases listed in the script's header). It has no import data or connections.
 
 It refuses any email not ending in `@gastar.local` and needs the user to exist; each run replaces only that user's financial data (auth rows and connections stay). Create the user once (it asks for the password), then seed it, from the dev container:
 
@@ -172,7 +170,7 @@ Re-run the seed to reset the test user to the same year shifted to the current d
 
 ## Rollback
 
-1. In Dokploy, roll back the application to the previous image tag (`sha-<full sha>`).
+1. In Dokploy, roll back the application to the previous image tag (`sha-<short sha>`).
 2. Because migrations are backward-compatible, the old image keeps working against the current schema, so no database rollback is needed.
 3. Only restore a database backup if data itself was corrupted, and treat that as a separate, deliberate operation.
 
@@ -189,21 +187,12 @@ Before promoting `develop` to `main`, verify on https://dev.gastar.app:
 
 ## Local development
 
-Prerequisites: Docker Desktop (on Windows with the WSL2 backend), Node 24+ and pnpm. A native Postgres 17 also works if `DATABASE_URL` points at a localhost database with role and database `gastar`.
+Setup commands are in the [README quick start](../README.md#quick-start). Docker Desktop on Windows needs the WSL2 backend; a native Postgres 17 also works if `DATABASE_URL` points at a localhost database with role and database `gastar`. `pnpm test:e2e` also needs `pnpm exec playwright install chromium`.
 
-```sh
-pnpm install
-pnpm exec playwright install chromium   # only for pnpm test:e2e
-cp .env.example .env                     # then set BETTER_AUTH_SECRET and SEED_PASSWORD
-docker compose up -d                     # Postgres on 127.0.0.1:5432
-pnpm db:deploy                           # run migrations
-pnpm db:seed                             # demo data
-pnpm dev                                 # http://localhost:5173
-```
-
-- **Seed** (`scripts/seed.js`): requires `SEED_PASSWORD` and a localhost `DATABASE_URL`; safe to re-run (it resets only the seeded users). Demo login: `demo@gastar.local` (override with `SEED_EMAIL`) and your `SEED_PASSWORD`. It also creates the users the E2E specs log in as (`scripts/lib/seed-identities.js`). To seed a non-local database without creating users: `SEED_ALLOW_REMOTE=1` skips the localhost check (`NODE_ENV=production` is still refused), and `SEED_EXISTING_USER=<email>` seeds that existing user's app data only.
+- **Seed** (`scripts/seed.js`): requires `SEED_PASSWORD` and a localhost `DATABASE_URL`; safe to re-run (it resets only the seeded users). Demo login: `demo@gastar.local` (override with `SEED_EMAIL`) and your `SEED_PASSWORD`. It also creates the users the E2E specs log in as (`scripts/lib/seed-identities.js`). To give an existing `@gastar.local` user a year of data on any database, use `pnpm db:seed-test-user <email>`.
 - **Email outbox**: without `RESEND_API_KEY`, emails are kept in memory and `GET /dev/outbox?to=<email>` returns the latest one (verification and reset links).
 - **Dev endpoints**: everything under `/dev/` answers 404 unless the server runs in dev mode or an E2E build (`src/hooks.server.ts`). Besides the outbox, `POST /dev/mp-reset` wipes the signed-in user's import data and Mercado Pago link, and `POST /dev/gmail-refresh` refreshes their Gmail token.
 - **E2E fakes**: `pnpm test:e2e` starts fake Mercado Pago, Google and Gmail servers (`e2e/fake-*.js`, ports in `e2e/fakes.js`) and points the app at them. It reuses a running `pnpm dev`, else builds with `VITE_E2E=1` (raises rate limits, enables `/dev/`) and serves `node build`. It needs the migrated and seeded DB; a `setup` project signs the seeded users in once and saves their sessions under `playwright/.auth/` (gitignored). The signup specs sign up their own users, so a reused `pnpm dev` needs `SIGNUP_OPEN=1` (set in `.env.example`). Set `E2E_PORT` and the `FAKE_*_PORT` variables per worktree to run several checkouts at once.
 - **Dev data sync**: `pnpm db:sync-dev-user` runs the [Dev data sync](#dev-data-sync) locally (needs `PROD_READONLY_DATABASE_URL` and `DEV_SYNC_EMAIL`).
 - **Create a user**: `pnpm user:create <email> "<name>"`.
+- **Screenshots**: `pnpm screenshots` (`scripts/screenshots.js`) regenerates `docs/screenshots/`. It reseeds the database in `DATABASE_URL` with `pnpm db:seed`, adds its own fixtures to the demo user, starts its own dev server (port `SCREENSHOTS_PORT`, default 5180, with sign-up closed and Mercado Pago and Gmail switched on with dummy clients) and captures every screen at 390 px in [features.md](features.md) order, plus the README hero in light and dark. It needs Playwright's Chromium and changes the demo user's data, so re-run `pnpm db:seed` afterwards if needed. It is not part of CI.

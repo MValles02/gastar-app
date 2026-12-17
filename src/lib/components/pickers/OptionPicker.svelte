@@ -117,7 +117,7 @@
 {#snippet current()}
 	{#if selected}
 		<Glyph icon={selected.icon} tone={toneOf(selected.color)} size="chip" />
-		<span class="name">{selected.name}</span>
+		<span class="min-w-0 truncate">{selected.name}</span>
 	{:else}
 		{placeholder}
 	{/if}
@@ -130,7 +130,7 @@
 {/snippet}
 
 {#if visible.length === 0}
-	<p class="hint">{empty}</p>
+	<p class="px-row-x py-row-y font-size-sm text-muted-foreground">{empty}</p>
 	{#if create}<Row
 			item={false}
 			title={create.label}
@@ -139,7 +139,7 @@
 		/>{/if}
 	<FieldError message={error} id={errorId} inset />
 {:else if mounted.current}
-	<div class="field">
+	<div class="flex flex-col">
 		<Picker
 			{labelId}
 			label={legend}
@@ -159,7 +159,7 @@
 		>
 			{#snippet children(pick)}
 				{#if search}
-					<div class="search">
+					<div class="mb-4">
 						<SearchField
 							name="{name}-search"
 							oninput={(e) => (query = (e.currentTarget as HTMLInputElement).value)}
@@ -187,100 +187,21 @@
 		<FieldError message={error} id={errorId} inset />
 	</div>
 {:else}
-	<fieldset>
-		<legend>{legend}</legend>
+	<fieldset class="min-w-0 border-0 p-0">
+		<legend class="px-row-x pt-row-y font-size-sm text-muted-foreground">{legend}</legend>
 		{#each visible as item (item.id)}
-			<label class="pre">
-				<input class="visually-hidden" type="radio" {name} value={item.id} bind:group={value} />
+			<!-- No-JS fallback: the same row as the trigger, option left, radio right. -->
+			<label
+				class="relative flex min-h-hero cursor-pointer flex-row items-center gap-3 border-border px-row-x font-size-base text-foreground not-first-of-type:border-t after:size-5 after:flex-none after:rounded-full after:border-2 after:border-input has-checked:after:border-primary has-checked:after:bg-primary has-checked:after:shadow-radio-checked has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-primary"
+			>
+				<input class="sr-only" type="radio" {name} value={item.id} bind:group={value} />
 				<Glyph icon={item.icon} tone={toneOf(item.color)} />
-				<span class="name">{item.name}</span>
-				{#if meta(item)}<span class="meta">{meta(item)}</span>{/if}
+				<span class="min-w-0 flex-1 truncate">{item.name}</span>
+				{#if meta(item)}<span class="flex-none font-size-sm text-muted-foreground">
+						{meta(item)}
+					</span>{/if}
 			</label>
 		{/each}
 	</fieldset>
 	<FieldError message={error} id={errorId} inset />
 {/if}
-
-<style>
-	.field {
-		display: flex;
-		flex-direction: column;
-	}
-
-	.hint {
-		padding: var(--space-row-y) var(--space-row-x);
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-	}
-
-	.search {
-		margin-bottom: var(--space-4);
-	}
-
-	legend {
-		padding: var(--space-row-y) var(--space-row-x) 0;
-		font-size: var(--font-size-sm);
-		color: var(--text-muted);
-	}
-
-	fieldset {
-		border: 0;
-		padding: 0;
-		min-width: 0;
-	}
-
-	/* No-JS fallback: the same row as the trigger, option left, radio right. */
-	.pre {
-		position: relative;
-		display: flex;
-		flex-direction: row;
-		align-items: center;
-		gap: var(--space-3);
-		min-height: var(--size-hero);
-		padding: 0 var(--space-row-x);
-		font-size: var(--font-size-base);
-		color: var(--text);
-		cursor: pointer;
-	}
-
-	.pre + .pre {
-		border-top: 1px solid var(--border);
-	}
-
-	.pre::after {
-		content: '';
-		flex: none;
-		width: 1.25rem;
-		height: 1.25rem;
-		border: 2px solid var(--border-strong);
-		border-radius: var(--radius-pill);
-	}
-
-	.pre:has(input:checked)::after {
-		border-color: var(--primary);
-		background: var(--primary);
-		box-shadow: inset 0 0 0 3px var(--card);
-	}
-
-	.pre:has(input:focus-visible) {
-		outline: 2px solid var(--primary);
-		outline-offset: -2px;
-	}
-
-	.name {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.pre .name {
-		flex: 1;
-	}
-
-	.meta {
-		flex: none;
-		font-size: var(--font-size-sm);
-		color: var(--text-muted);
-	}
-</style>

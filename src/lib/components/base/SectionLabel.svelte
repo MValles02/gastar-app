@@ -25,41 +25,21 @@
 	const inCard = getContext<boolean | undefined>(Symbol.for('card')) ?? false;
 </script>
 
-<div class="section-label" class:in-card={inCard}>
-	<svelte:element this={as} {id} class="text">{text}</svelte:element>
+<div
+	class={[
+		'flex min-w-0 flex-nowrap items-center justify-between gap-x-2 *:min-w-0',
+		!inCard && 'mb-2.5 px-2'
+	]}
+>
+	<svelte:element
+		this={as}
+		{id}
+		class="truncate font-size-xs font-semibold tracking-label text-muted-foreground uppercase"
+	>
+		{text}
+	</svelte:element>
 	{#if aside}{@render aside()}{/if}
 	{#if action}
 		<CircleButton icon="plus" tone="ghost" size="sm" href={action.href} label={action.label} />
 	{/if}
 </div>
-
-<style>
-	.section-label {
-		display: flex;
-		flex-wrap: nowrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0 var(--space-2);
-		min-width: 0;
-	}
-
-	.section-label:not(.in-card) {
-		margin-bottom: 0.625rem;
-		padding-inline: var(--space-2);
-	}
-
-	.section-label > :global(*) {
-		min-width: 0;
-	}
-
-	.text {
-		font-size: var(--font-size-xs);
-		font-weight: 600;
-		letter-spacing: var(--tracking-label);
-		text-transform: uppercase;
-		color: var(--text-muted);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-</style>

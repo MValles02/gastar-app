@@ -41,6 +41,8 @@
 		nameError = undefined;
 		nameOpen = true;
 	}
+
+	const VAL = 'min-w-0 max-w-48 truncate font-normal text-muted-foreground';
 </script>
 
 <svelte:head>
@@ -49,18 +51,23 @@
 
 <Header title={es.profile.title} back={resolve('')} />
 
-<div class="page">
-	<div class="who">
-		<span class="initials" aria-hidden="true">{initials}</span>
-		<p class="who-text">
-			<span class="name">{name}</span>
-			<span class="email">{data.user.email}</span>
+<div class="flex flex-col gap-6">
+	<div class="flex min-w-0 items-center gap-4">
+		<span
+			class="grid size-hero flex-none place-items-center rounded-full bg-primary font-size-page font-semibold text-primary-foreground"
+			aria-hidden="true"
+		>
+			{initials}
+		</span>
+		<p class="flex min-w-0 flex-col gap-1">
+			<span class="font-size-page leading-heading font-semibold wrap-anywhere">{name}</span>
+			<span class="font-size-sm text-muted-foreground wrap-anywhere">{data.user.email}</span>
 		</p>
 	</div>
 
-	{#snippet accountsCount()}<span class="val">{data.counts.accounts}</span>{/snippet}
-	{#snippet categoriesCount()}<span class="val">{data.counts.categories}</span>{/snippet}
-	{#snippet nameValue()}<span class="val">{name}</span>{/snippet}
+	{#snippet accountsCount()}<span class={VAL}>{data.counts.accounts}</span>{/snippet}
+	{#snippet categoriesCount()}<span class={VAL}>{data.counts.categories}</span>{/snippet}
+	{#snippet nameValue()}<span class={VAL}>{name}</span>{/snippet}
 
 	<section aria-labelledby="profile-data">
 		<SectionLabel id="profile-data" text={es.profile.sections.data} />
@@ -110,7 +117,7 @@
 				<form
 					method="POST"
 					action="?/theme"
-					class="theme"
+					class="px-4 py-3"
 					bind:this={themeForm}
 					use:enhance={() => {
 						return async ({ result, update }) => {
@@ -163,7 +170,7 @@
 		canSave={!!draft.trim() && draft.trim() !== name}
 	>
 		<Group outlineErrors>
-			<li class:bad={!!nameError}>
+			<li data-invalid={!!nameError || undefined}>
 				<Field
 					id="name"
 					name="name"
@@ -177,65 +184,3 @@
 		</Group>
 	</FormShell>
 </FormScreen>
-
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	.who {
-		display: flex;
-		align-items: center;
-		gap: var(--space-4);
-		min-width: 0;
-	}
-
-	.initials {
-		display: grid;
-		flex: none;
-		place-items: center;
-		width: var(--size-hero);
-		height: var(--size-hero);
-		border-radius: var(--radius-pill);
-		background: var(--primary);
-		color: var(--on-primary);
-		font-size: var(--font-size-xl);
-		font-weight: 600;
-	}
-
-	.who-text {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-		min-width: 0;
-	}
-
-	.name {
-		font-size: var(--font-size-xl);
-		font-weight: 600;
-		line-height: 1.2;
-		overflow-wrap: anywhere;
-	}
-
-	.email {
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-		overflow-wrap: anywhere;
-	}
-
-	.val {
-		min-width: 0;
-		max-width: 12rem;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		color: var(--text-muted);
-		font-weight: 400;
-	}
-
-	.theme {
-		padding: var(--space-3) var(--space-4);
-	}
-</style>

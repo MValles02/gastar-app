@@ -1,19 +1,14 @@
+import { es } from './copy/es';
 import { LOCALE } from './locale';
 
 export const CURRENCIES = ['ARS', 'USD'] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
 /** Spanish plural name used in running copy ("en pesos", "en dólares"). */
-export const CURRENCY_NAME = { ARS: 'pesos', USD: 'dólares' } as const satisfies Record<
-	Currency,
-	string
->;
+export const CURRENCY_NAME: Record<Currency, string> = es.common.currencyName;
 
 /** Capitalised name used as a label (pickers, tabs, group headings, detail rows). */
-export const CURRENCY_LABEL = { ARS: 'Pesos', USD: 'Dólares' } as const satisfies Record<
-	Currency,
-	string
->;
+export const CURRENCY_LABEL: Record<Currency, string> = es.common.currencyLabel;
 
 /** Currency choices in display order, for segmented controls and filter drawers. */
 export const CURRENCY_OPTIONS: { value: Currency; label: string }[] = CURRENCIES.map((value) => ({

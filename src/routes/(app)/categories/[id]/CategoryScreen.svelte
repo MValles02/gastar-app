@@ -25,11 +25,14 @@
 </script>
 
 <FormScreen title={c.name} {onclose} onsaved={closeAfterSave(onclose)}>
-	<div class="detail">
-		<section class="hero" class:archived={c.archived} aria-label={es.categories.hero.label}>
+	<div class="flex flex-col gap-6">
+		<section
+			class={['flex flex-col items-center gap-2 text-center', c.archived && 'opacity-50']}
+			aria-label={es.categories.hero.label}
+		>
 			<Glyph icon={toCategoryIconKey(c.icon) ?? 'categories'} tone={toneOf(c.color)} size="hero" />
 			{#if data.nets.length === 0}
-				<p class="name">{es.categories.hero.empty}</p>
+				<p class="text-muted-foreground">{es.categories.hero.empty}</p>
 			{:else}
 				{#each data.nets as n (n.currency)}
 					<Amount
@@ -48,7 +51,7 @@
 		</section>
 
 		<!-- Without JS the arrows are plain links to the page's own month. -->
-		<div class="month-nav">
+		<div class="flex justify-center">
 			<MonthNav
 				label={data.nav.label}
 				prevHref={monthHref(data.nav.prev)}
@@ -78,37 +81,3 @@
 		/>
 	</div>
 </FormScreen>
-
-<style>
-	.detail {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	.hero {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--space-2);
-		text-align: center;
-	}
-
-	.hero.archived {
-		opacity: var(--opacity-dimmed);
-	}
-
-	.hero > :global(.amount) {
-		align-self: stretch;
-	}
-
-	.name {
-		margin: 0;
-		color: var(--text-muted);
-	}
-
-	.month-nav {
-		display: flex;
-		justify-content: center;
-	}
-</style>

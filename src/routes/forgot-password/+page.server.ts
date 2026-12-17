@@ -12,9 +12,10 @@ async function requestReset({ request, getClientAddress }: RequestEvent) {
 
 	const key = email.toLowerCase();
 	// Rate limit policy (d): check both buckets, then record both even when blocked.
-	const blocked = isBlocked('resetRequestIp', ip) || isBlocked('resetRequestEmail', key);
-	record('resetRequestIp', ip);
-	record('resetRequestEmail', key);
+	const blocked =
+		(await isBlocked('resetRequestIp', ip)) || (await isBlocked('resetRequestEmail', key));
+	await record('resetRequestIp', ip);
+	await record('resetRequestEmail', key);
 	if (!blocked) {
 		await ignoreApiError(() =>
 			auth.api.requestPasswordReset({ body: { email, redirectTo: '/reset-password' } })

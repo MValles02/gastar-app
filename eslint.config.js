@@ -39,7 +39,7 @@ export default defineConfig(
 	{
 		files: ['src/**/*.{ts,js,svelte}'],
 		plugins: { gastar },
-		rules: { 'gastar/no-arbitrary-tailwind': 'error', 'gastar/no-raw-color': 'error' }
+		rules: { 'gastar/no-raw-style': 'error' }
 	},
 	{
 		files: ['src/**/*.svelte'],
@@ -65,7 +65,6 @@ export default defineConfig(
 			]
 		}
 	},
-	{ files: ['src/lib/components/ui/**'], rules: { 'gastar/no-arbitrary-tailwind': 'off' } },
 	// The browser-chrome theme-color metas take literal colours, not CSS variables.
-	{ files: ['src/lib/theme.ts'], rules: { 'gastar/no-raw-color': 'off' } }
+	{ files: ['src/lib/theme.ts'], rules: { 'gastar/no-raw-style': 'off' } }
 );

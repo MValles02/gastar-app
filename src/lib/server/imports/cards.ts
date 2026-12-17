@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { canAccessOwn, userOwned } from '../access';
 import { db } from '../db';
+import { exists } from '../db/sql';
 import { cardAlerts, importCards } from '../db/schema';
 import { cardOfAlert, convertWaitingAlerts } from './card-alerts';
 import { isActiveAccountIn } from './connections';
@@ -75,18 +76,19 @@ async function getCard(userId: string, network: string, last4: string) {
 		)
 		.limit(1);
 	if (card) return card;
-	const [alert] = await db
-		.select({ id: cardAlerts.id })
-		.from(cardAlerts)
-		.where(
-			and(
-				canAccessOwn(userId, cardAlerts),
-				eq(cardAlerts.network, network),
-				eq(cardAlerts.last4, last4)
+	const alerted = await exists(
+		db
+			.select({ id: cardAlerts.id })
+			.from(cardAlerts)
+			.where(
+				and(
+					canAccessOwn(userId, cardAlerts),
+					eq(cardAlerts.network, network),
+					eq(cardAlerts.last4, last4)
+				)
 			)
-		)
-		.limit(1);
-	return alert ? { type: null, arsAccountId: null, usdAccountId: null } : null;
+	);
+	return alerted ? { type: null, arsAccountId: null, usdAccountId: null } : null;
 }
 
 /**

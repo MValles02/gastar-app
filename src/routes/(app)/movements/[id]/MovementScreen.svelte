@@ -19,7 +19,7 @@
 	onsaved={closeAfterSave(onclose)}
 	drawerProps={{ title: data.movement.description }}
 >
-	<div class="detail">
+	<div class="flex flex-col gap-6">
 		<MovementForm
 			initial={data.values}
 			accounts={data.accounts}
@@ -38,11 +38,3 @@
 		/>
 	</div>
 </FormScreen>
-
-<style>
-	.detail {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-</style>

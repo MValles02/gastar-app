@@ -1,25 +1,22 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import {
-	deleteRows,
+	cleanupAfterEach,
+	gotoHydrated,
 	idByName,
 	OTHER_EMAIL,
+	pickerOffers,
 	post,
 	save,
 	SEED_EMAIL,
-	signedInAs,
-	gotoHydrated
+	setArchived,
+	signedInAs
 } from './helpers';
 
-// Runs as otro so the demo user's totals stay untouched; created accounts are removed in afterEach.
+// Runs as otro so the demo user's totals stay untouched; created accounts are removed after each test.
 test.use(signedInAs(OTHER_EMAIL));
 
-const createdAccounts: string[] = [];
-
-test.afterEach(async () => {
-	for (const name of createdAccounts.splice(0))
-		await deleteRows('financial_accounts', OTHER_EMAIL, name);
-});
+const unique = cleanupAfterEach(OTHER_EMAIL);
 
 /** Creates an account in the new-account drawer (it closes on /accounts). Returns the detail URL. */
 async function createAccountVia(page: Page, name: string, balance?: string) {
@@ -29,14 +26,13 @@ async function createAccountVia(page: Page, name: string, balance?: string) {
 	await page.getByRole('button', { name: es.accounts.create, exact: true }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(page).toHaveURL(/\/accounts$/);
-	createdAccounts.push(name);
 	return `/accounts/${await idByName('financial_accounts', OTHER_EMAIL, name)}`;
 }
 
 test('an account edit saves with Guardar, closes the drawer and survives a reload', async ({
 	page
 }) => {
-	const name = `Forms ${Date.now()}`;
+	const name = unique('Forms', 'financial_accounts');
 	const url = await createAccountVia(page, name);
 	await gotoHydrated(page, url);
 	const dialog = page.getByRole('dialog');
@@ -69,7 +65,7 @@ test.describe('as the demo user', () => {
 });
 
 test('an account without movements can be archived or deleted', async ({ page }) => {
-	const name = `Forms acciones ${Date.now()}`;
+	const name = unique('Forms acciones', 'financial_accounts');
 	const url = await createAccountVia(page, name);
 
 	await gotoHydrated(page, url);
@@ -78,31 +74,19 @@ test('an account without movements can be archived or deleted', async ({ page })
 	await page.getByRole('alertdialog').getByRole('button', { name: es.ui.delete }).click();
 	await expect(page).toHaveURL(/\/accounts$/);
 	await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(0);
-	createdAccounts.pop();
 });
 
 test('archiving an account hides it from the new-movement picker and Desarchivar brings it back', async ({
 	page
 }) => {
-	const name = `Forms archivo ${Date.now()}`;
+	const name = unique('Forms archivo', 'financial_accounts');
 	const url = await createAccountVia(page, name, '1234');
+	expect(await pickerOffers(page, 'Cuenta', name)).toBe(1);
 
-	/** How many times the new-movement account picker offers the account. */
-	const offered = async () => {
-		await gotoHydrated(page, '/movements/new');
-		await page.getByRole('button', { name: /^Cuenta/ }).click();
-		const dialog = page.getByRole('dialog').last();
-		await expect(dialog).toBeVisible();
-		return dialog.getByText(name, { exact: true }).count();
-	};
-	expect(await offered()).toBe(1);
-
-	await gotoHydrated(page, url);
-	await page.getByRole('button', { name: es.lifecycle.archive }).click();
-	await page.getByRole('alertdialog').getByRole('button', { name: es.lifecycle.archive }).click();
+	await setArchived(page, url, true);
 	await expect(page.getByText(es.accounts.archivedNote)).toBeVisible();
 	await expect(page).toHaveURL(/\/accounts$/);
-	expect(await offered()).toBe(0);
+	expect(await pickerOffers(page, 'Cuenta', name)).toBe(0);
 	// Archived accounts stay listed and still count in the group total (Inicio's Saldo total). One page snapshot,
 	// so other workers moving this user's balances cannot skew the comparison.
 	await page.goto('/accounts?archived=1');
@@ -124,8 +108,6 @@ test('archiving an account hides it from the new-movement picker and Desarchivar
 	let sum = 0;
 	for (const amount of await rows.locator('.amount').all()) sum += await cents(amount);
 	expect(await cents(group.locator('.group-total'))).toBe(sum);
-	await gotoHydrated(page, url);
-	await page.getByRole('button', { name: es.lifecycle.unarchive }).click();
-	await expect(page.getByRole('button', { name: es.lifecycle.archive, exact: true })).toBeVisible();
-	expect(await offered()).toBe(1);
+	await setArchived(page, url, false);
+	expect(await pickerOffers(page, 'Cuenta', name)).toBe(1);
 });

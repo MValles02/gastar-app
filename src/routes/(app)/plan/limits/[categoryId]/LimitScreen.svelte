@@ -28,11 +28,13 @@
 </script>
 
 <FormScreen title={label} {onclose} onsaved={closeAfterSave(onclose)}>
-	<div class="detail">
-		<div class="hero">
+	<div class="flex flex-col gap-6">
+		<div class="flex flex-col items-center gap-2 text-center">
 			<Glyph icon={data.category.icon} tone={toneOf(data.category.color)} size="hero" />
 			<Amount size="hero" as="p" cents={spent} {currency} tone="expense" />
-			<p class="of">{es.plan.limits.of(formatMoney(limit, currency))}</p>
+			<p class="font-size-sm text-muted-foreground">
+				{es.plan.limits.of(formatMoney(limit, currency))}
+			</p>
 			<Meter
 				percent={Math.min(100, wholePercent(spent, limit))}
 				{tone}
@@ -62,29 +64,3 @@
 		/>
 	</div>
 </FormScreen>
-
-<style>
-	.detail {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	.hero {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--space-2);
-		text-align: center;
-	}
-
-	.hero > :global(.amount) {
-		align-self: stretch;
-	}
-
-	.of {
-		margin: 0;
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-	}
-</style>

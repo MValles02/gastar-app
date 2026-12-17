@@ -89,8 +89,11 @@
 	</Group>
 	<FieldError message={firstError} id="category-error" />
 
-	<div class="kind">
-		<span id="category-kind-label" class="label">{es.categories.kind.title}</span>
+	<!-- Label above, the control across the full row, so the options do not squeeze and wrap. -->
+	<div class="flex flex-col gap-2">
+		<span id="category-kind-label" class="font-size-sm font-medium text-muted-foreground">
+			{es.categories.kind.title}
+		</span>
 		<Segmented
 			name="kind"
 			options={kindOptions}
@@ -99,18 +102,3 @@
 		/>
 	</div>
 </FormShell>
-
-<style>
-	/* Label above, the control across the full row, so the options do not squeeze and wrap. */
-	.kind {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-	}
-
-	.label {
-		font-size: 0.8125rem;
-		font-weight: 500;
-		color: var(--text-muted);
-	}
-</style>

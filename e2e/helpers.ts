@@ -1,5 +1,5 @@
 // Shared constants and steps for the E2E specs.
-import { expect, request, type Locator, type Page } from '@playwright/test';
+import { expect, request, test, type Locator, type Page } from '@playwright/test';
 import { hashPassword } from 'better-auth/crypto';
 import postgres from 'postgres';
 import { es } from '../src/lib/copy/es';
@@ -85,7 +85,7 @@ export async function saveSession(email: string, key = email) {
 
 /**
  * A fresh verified user (seed password) inserted straight into the DB, for a spec whose figures no other spec
- * may touch (sign-up itself is tested in signup.e2e.ts). Signed in and saved for `test.use(signedInAs(key))`.
+ * may touch (sign-up itself is tested in auth.e2e.ts). Signed in and saved for `test.use(signedInAs(key))`.
  */
 export async function newUser(key: string, name = key) {
 	const email = `e2e+${key}-${Date.now()}@gastar.local`;
@@ -114,23 +114,18 @@ export async function pick(page: Page, legend: string, name: string) {
 	await page.getByRole('dialog').last().getByText(name, { exact: true }).click();
 }
 
-/** Sets the calendar's Select-based month and year (options render in a portal outside the dialog). */
-async function pickMonthYear(page: Page, dialog: Locator, ymd: string) {
+/** Sets the calendar's native month and year selects (option values are the numbers). */
+async function pickMonthYear(dialog: Locator, ymd: string) {
 	const [y, m] = ymd.split('-').map(Number);
-	await dialog.getByLabel('Año', { exact: true }).click();
-	await page.getByRole('option', { name: String(y), exact: true }).click();
-	const month = new Intl.DateTimeFormat('es-AR', { month: 'long', timeZone: 'UTC' }).format(
-		new Date(Date.UTC(y, m - 1, 1))
-	);
-	await dialog.getByLabel('Mes', { exact: true }).click();
-	await page.getByRole('option', { name: month, exact: true }).click();
+	await dialog.getByLabel('Año', { exact: true }).selectOption(String(y));
+	await dialog.getByLabel('Mes', { exact: true }).selectOption(String(m));
 }
 
 /** Picks `ymd` (YYYY-MM-DD) in the calendar dialog opened by the button whose name matches `label`. */
 export async function pickDate(page: Page, label: string, ymd: string) {
 	await page.getByRole('button', { name: new RegExp(label) }).click();
 	const dialog = page.getByRole('dialog');
-	await pickMonthYear(page, dialog, ymd);
+	await pickMonthYear(dialog, ymd);
 	await dialog.locator(`[data-bits-day][data-value="${ymd}"]`).click();
 }
 
@@ -260,11 +255,46 @@ export const linkId = (link: Locator) =>
 export const pathOf = (link: Locator) =>
 	link.evaluate((a: HTMLAnchorElement) => a.pathname + a.search);
 
-/** `${prefix} ${Date.now()}`, recorded in `created` so the spec's afterEach can delete it. */
-export function unique(created: string[], prefix: string) {
-	const d = `${prefix} ${Date.now()}`;
-	created.push(d);
-	return d;
+/**
+ * Call once per spec file: returns `unique(prefix, ...tables)`, a `${prefix} ${Date.now()}` name whose
+ * `email` rows of `tables` (default movements) are deleted after each test (any row containing the name).
+ */
+export function cleanupAfterEach(email: string) {
+	const made: [Table, string][] = [];
+	test.afterEach(async () => {
+		// COLUMNS order: movements first, accounts and categories with movements cannot go.
+		const order = Object.keys(COLUMNS);
+		made.sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
+		for (const [table, name] of made.splice(0)) await deleteRows(table, email, name);
+	});
+	return (prefix: string, ...tables: Table[]) => {
+		const name = `${prefix} ${Date.now()}`;
+		for (const table of tables.length ? tables : ['movements' as const]) made.push([table, name]);
+		return name;
+	};
+}
+
+/** How many times the new-movement `legend` picker offers `name` (archived accounts and categories are left out). */
+export async function pickerOffers(page: Page, legend: 'Cuenta' | 'Categoría', name: string) {
+	await gotoHydrated(page, '/movements/new');
+	await page.getByRole('button', { name: new RegExp(`^${legend}`) }).click();
+	const dialog = page.getByRole('dialog').last();
+	await expect(dialog).toBeVisible();
+	return dialog.getByText(name, { exact: true }).count();
+}
+
+/** Archives (confirming) or unarchives the account or category whose detail is `url`. */
+export async function setArchived(page: Page, url: string, archived: boolean) {
+	await gotoHydrated(page, url);
+	if (archived) {
+		await page.getByRole('button', { name: es.lifecycle.archive }).click();
+		await page.getByRole('alertdialog').getByRole('button', { name: es.lifecycle.archive }).click();
+	} else {
+		await page.getByRole('button', { name: es.lifecycle.unarchive }).click();
+		await expect(
+			page.getByRole('button', { name: es.lifecycle.archive, exact: true })
+		).toBeVisible();
+	}
 }
 
 /** The "Movimiento guardado." toast. */
@@ -277,7 +307,8 @@ export const save = (scope: Page | Locator) =>
 	scope.getByRole('button', { name: 'Guardar', exact: true });
 
 /** A fixed-payment row on /plan. */
-export const rule = (page: Page, text: string) => page.locator('.rule', { hasText: text });
+export const rule = (page: Page, text: string) =>
+	page.getByRole('listitem').filter({ hasText: text });
 
 /** The Límites section of /plan. */
 export const limitsRegion = (page: Page) =>

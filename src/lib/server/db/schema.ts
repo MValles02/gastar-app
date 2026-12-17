@@ -99,6 +99,15 @@ export const verification = pgTable(
 	(table) => [index('verification_identifier_idx').on(table.identifier)]
 );
 
+// Better Auth's `rateLimit.storage: 'database'` counters, shared by every running container.
+export const rateLimit = pgTable('rate_limit', {
+	id: text('id').primaryKey(),
+	key: text('key').notNull().unique(),
+	count: integer('count').notNull(),
+	// Epoch milliseconds.
+	lastRequest: bigint('last_request', { mode: 'number' }).notNull()
+});
+
 export const currencyEnum = pgEnum('currency', CURRENCIES);
 export const movementTypeEnum = pgEnum('movement_type', MOVEMENT_TYPES);
 
@@ -107,23 +116,27 @@ export const movementTypeEnum = pgEnum('movement_type', MOVEMENT_TYPES);
 // ~9e13 ARS/USD in whole currency — far beyond any realistic personal-finance
 // amount. Switch to mode 'bigint' if that ceiling is ever a real risk.
 
-export const financialAccounts = pgTable('financial_accounts', {
-	id: uuid('id').defaultRandom().primaryKey(),
-	ownerId: text('owner_id')
-		.notNull()
-		.references(() => user.id),
-	name: text('name').notNull(),
-	currency: currencyEnum('currency').notNull(),
-	initialBalance: bigint('initial_balance', { mode: 'number' }).notNull(),
-	icon: text('icon').notNull(),
-	color: text('color').notNull(),
-	archivedAt: timestamp('archived_at', { withTimezone: true }),
-	createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-	updatedAt: timestamp('updated_at', { withTimezone: true })
-		.defaultNow()
-		.$onUpdate(() => new Date())
-		.notNull()
-});
+export const financialAccounts = pgTable(
+	'financial_accounts',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		ownerId: text('owner_id')
+			.notNull()
+			.references(() => user.id),
+		name: text('name').notNull(),
+		currency: currencyEnum('currency').notNull(),
+		initialBalance: bigint('initial_balance', { mode: 'number' }).notNull(),
+		icon: text('icon').notNull(),
+		color: text('color').notNull(),
+		archivedAt: timestamp('archived_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+		updatedAt: timestamp('updated_at', { withTimezone: true })
+			.defaultNow()
+			.$onUpdate(() => new Date())
+			.notNull()
+	},
+	(table) => [index('financial_accounts_owner_id_idx').on(table.ownerId)]
+);
 
 export const categories = pgTable(
 	'categories',
@@ -181,6 +194,8 @@ export const recurringMovements = pgTable(
 	},
 	(table) => [
 		index('recurring_movements_user_id_idx').on(table.userId),
+		index('recurring_movements_account_id_idx').on(table.accountId),
+		index('recurring_movements_category_id_idx').on(table.categoryId),
 		check(
 			'recurring_movements_ends_month_check',
 			sql`${table.endsMonth} IS NULL OR ${table.endsMonth} ~ ${sql.raw(`'${MONTH_RE.source}'`)}`
@@ -246,6 +261,7 @@ export const planCategoryLimits = pgTable(
 	},
 	(table) => [
 		primaryKey({ columns: [table.planId, table.categoryId] }),
+		index('plan_category_limits_category_id_idx').on(table.categoryId),
 		check('plan_category_limits_amount_positive_check', sql`${table.amount} > 0`)
 	]
 );
@@ -380,6 +396,8 @@ export const importItems = pgTable(
 			table.status,
 			table.occurredAt
 		),
+		index('import_items_account_id_idx').on(table.accountId),
+		index('import_items_movement_id_idx').on(table.movementId),
 		check('import_items_amount_positive_check', sql`${table.amount} > 0`),
 		check(
 			'import_items_installments_check',
@@ -421,6 +439,8 @@ export const importRules = pgTable(
 			table.matchKind,
 			table.matchValue
 		),
+		index('import_rules_category_id_idx').on(table.categoryId),
+		index('import_rules_counter_account_id_idx').on(table.counterAccountId),
 		check(
 			'import_rules_shape_check',
 			sql`(${table.type} = 'transfer' AND ${table.counterAccountId} IS NOT NULL AND ${table.categoryId} IS NULL) OR (${table.type} <> 'transfer' AND ${table.categoryId} IS NOT NULL)`

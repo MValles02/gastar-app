@@ -28,14 +28,14 @@
 
 <Header title={cardTitle} back={resolve('profile/gmail')} />
 
-<div class="page">
+<div class="flex flex-col gap-4 pt-1">
 	<FormShell action="?/save" {errors}>
 		{#if data.creditOnly}
 			<input type="hidden" name="type" value="credit" />
 			<FieldError message={errors.type} />
 		{:else}
-			<div class="field">
-				<span id="type-label" class="visually-hidden">{es.profile.gmail.card.type}</span>
+			<div class="flex flex-col gap-2">
+				<span id="type-label" class="sr-only">{es.profile.gmail.card.type}</span>
 				<Segmented
 					name="type"
 					options={[
@@ -69,18 +69,3 @@
 		</Group>
 	</FormShell>
 </div>
-
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-		padding-top: var(--space-1);
-	}
-
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-	}
-</style>
