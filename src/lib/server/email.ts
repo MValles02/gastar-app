@@ -1,11 +1,12 @@
 import * as env from '$app/env/private';
 import { isDevOrE2E } from '#lib/e2e.ts';
+import { es } from '#lib/copy/es.ts';
 
 type OutboxEntry = { id: number; to: string; subject: string; link: string };
 
 const RESEND_API_URL = 'https://api.resend.com/emails';
 const SEND_TIMEOUT_MS = 10_000;
-const SENDER_NAME = 'Gastar';
+const SENDER_NAME = es.ui.appName;
 
 const OUTBOX_MAX = 20;
 let nextId = 1;

@@ -39,7 +39,7 @@ Where a rule lives in code, the file is named so it can be checked. When this pa
 ## Layout and navigation
 
 - A floating bottom bar with **Inicio**, **Movimientos**, **Plan**, **Reportes** and a round **+** that opens a new movement.
-- Every app screen has a top bar. Tab screens show their title and a bell to [Avisos](#avisos) (with a dot or count when there are alerts); other screens have a back button to their parent.
+- Every app screen has a top bar. Tab screens show their title, a bell to [Avisos](#avisos) (with a dot when there are alerts) and the user's initials, which open [Perfil](#perfil); other screens have a back button to their parent.
 - New and detail screens (a movement, an account, a limit…) open as **drawers** over the current screen. Loading a drawer URL directly opens the parent with the drawer on top. Drawers need JavaScript.
 - Back and the system back gesture return to the previous screen; screens change without custom page animations. In the installed iOS app, pulling a tab screen down from the top refreshes its data (Android and browsers have their own pull-to-refresh).
 - Detail drawers are also the editors: they show the same form as the "new" drawer, filled in, and **Guardar** saves every change at once, closes the drawer and toasts "Guardado." (no undo). What can't change (an account's currency, a fixed payment's type, a limit's category and currency) is shown locked. Archivar / Desactivar and Eliminar sit below the form.
@@ -67,7 +67,7 @@ Code: `src/lib/server/dashboard/home.ts`.
 <img src="screenshots/08-movement-filters.png" width="240" alt="Filtros">
 </p>
 
-`/movements`. A search box (description) and a **Filtros** drawer: currency (Ambas, Pesos, Dólares), type (Todos, Gastos, Ingresos, Transf.), a date range (default "Este mes"; Personalizado is a calendar whose month and year selects run from 2000 to the current year), accounts and categories. The button shows how many filters are on; the drawer's button counts the matching movements ("Ver N movimientos"). An account filter fixes the currency to that account's.
+`/movements`. A search box (description) and a **Filtros** drawer: currency (Ambas, Pesos, Dólares), type (Todos, Gastos, Ingresos, Transf.), a date range (Todas, Este mes (the default), Mes pasado, Últimos 30 días or Personalizado, a calendar whose month and year selects run from 2000 to the current year), accounts and categories. The button shows how many filters are on; the drawer's button counts the matching movements ("Ver N movimientos"). An account filter fixes the currency to that account's.
 
 The list is grouped by day; each day heading shows that day's income minus outcomes per currency (transfers excluded), over every movement the filters match. 50 rows per page.
 
@@ -99,7 +99,7 @@ A transfer between accounts of **different currencies** asks for the rate ("Coti
 <img src="screenshots/13-new-account.png" width="240" alt="Nueva cuenta">
 </p>
 
-`/accounts`, reached from Perfil. Accounts are grouped under Pesos and Dólares, each group with its currency's Saldo total (every account, archived included, whatever the search or filters show). Search and a Filtros drawer (currency, "Mostrar archivadas"). The list ends with a "+ Nueva cuenta" row, which opens the **Nueva cuenta** drawer.
+`/accounts`, reached from Perfil. Accounts are grouped under Pesos and Dólares, each group with its currency's Saldo total (every account, archived included, whatever the search or filters show). Search and a Filtros drawer (currency, "Mostrar archivadas"). The **+** in the top bar opens the **Nueva cuenta** drawer; with no accounts yet, the empty screen offers **Crear cuenta** instead.
 
 An account has a name, currency, initial balance, icon and color. Its balance is computed from its movements ([formula](data-model.md#derived-values)). The currency is set at creation and never changes.
 
@@ -113,9 +113,9 @@ The detail drawer edits name, icon and color and initial balance (the currency i
 <img src="screenshots/16-new-category.png" width="240" alt="Nueva categoría">
 </p>
 
-`/categories`, reached from Perfil. Search and a Filtros drawer ("Mostrar archivadas", and kind Todas, Gastos or Ingresos). The list ends with a "+ Nueva categoría" row, which opens the **Nueva categoría** drawer.
+`/categories`, reached from Perfil. Categories are grouped under Gastos, Ingresos and Ambos, each row with its net for the current month per currency. Search and a Filtros drawer ("Mostrar archivadas", kind Todas, Gastos or Ingresos, and currency Ambas, Pesos or Dólares, which changes the amounts shown, not the rows). The **+** in the top bar opens the **Nueva categoría** drawer; with no categories yet, the empty screen offers **Crear categoría** instead.
 
-A category has a unique name (case-insensitive), icon, color and an optional kind (Gasto or Ingreso; the category picker has a search box and groups categories by kind, the movement's own kind first, then categories with no kind). Categories are shared by both currencies. The detail drawer shows the category's net for a month (with month arrows) and edits name, icon, color and kind with **Guardar**; a kind that some of its movements don't fit is disabled.
+A category has a unique name (case-insensitive), icon, color and a kind: Gasto, Ingreso or Ambos (no kind). The category picker has a search box and groups categories by kind, the movement's own kind first, then the Ambos ones. Categories are shared by both currencies. The detail drawer shows the category's net for a month (with month arrows) and edits name, icon, color and kind with **Guardar**; a kind that some of its movements don't fit is disabled ("Tiene movimientos, solo se puede cambiar a Ambos.").
 
 **Archive vs delete**, for categories and accounts alike: **Archivar** hides it from the pickers ("Deja de aparecer al registrar movimientos") and can be undone; **Eliminar** is offered only while no movement uses it (invariant 4 in [data-model.md](data-model.md#invariants)). Code: `src/lib/server/lifecycle.ts`.
 
@@ -177,7 +177,7 @@ Code: `src/lib/server/recurring/`.
 </p>
 
 - **Ahorro** (`/plan/savings`): "Monto" (whole pesos) or "% del ingreso".
-- Without a plan, Plan shows "Sin plan" with **Crear plan** above the fixed incomes and payments.
+- Without a plan, Plan shows "Sin plan" with **Crear plan** above the fixed incomes and payments; when a one-month plan has ended it first says "Tu plan de {mes} terminó.".
 - **Crear plan** (`/plan/setup?step=N`): a 5-step wizard. Ingresos, Pagos fijos, Ahorro (this step creates the plan), Límites ("Usar sugeridos" fills averages for every category without a limit) and Resumen (Ingresos fijos and every Pagos fijos of the month), where "Usar este plan todos los meses" decides whether the plan repeats or covers only this month.
 - **Detectamos que se repiten** (step 2): outcomes with the same description, account and category in each of the last 3 full months, not linked to a fixed payment and with no fixed payment of that description (inactive ones included), are suggested with their average amount and latest day. Tapping one opens Nuevo pago fijo filled in with them. Code: `recurringSuggestions` in `src/lib/server/plan/month-plan.ts`.
 - "Eliminar plan" deletes the plan and its limits, never the fixed rules.
@@ -221,6 +221,8 @@ Imported transactions never touch balances until approved. They wait as **items*
 - **Rules**: approving with "Recordar" on remembers the choice for that merchant (or counterparty, or kind of item). Later items that match are pre-filled and marked as suggested.
 - **Automatic approval**: after every sync or statement upload, items a rule recognizes are approved with the rule's values. The **Aprobados solos** section at the bottom of Pendientes lists the items approved automatically in the last 30 days, each with **Deshacer**. An undone item is never auto-approved again.
 - Undoing an approval deletes the created movement and returns the item to pending, unless the movement was edited or deleted meanwhile.
+- Cards seen in Gmail alerts that are not set up yet are listed first ("Visa ••4821", **Elegir**); each opens its card settings ([Sources](#sources)).
+- **No está en el resumen**: Gmail alert items missing from a later uploaded Galicia statement, each with **Descartar** or **Dejar**.
 - With a Mercado Pago or Gmail link, a **Sincronizar** button runs a sync now and a status line shows the last one.
 
 Code: `src/lib/server/imports/` (`approve.ts`, `rules.ts`, `automatic.ts`).
@@ -250,7 +252,7 @@ Both link pages show **Reconectar** when the provider stops accepting the stored
 <img src="screenshots/39-profile-delete.png" width="240" alt="Darme de baja">
 </p>
 
-`/profile`, from the avatar on Inicio:
+`/profile`, from the initials in the top bar of every tab screen:
 
 - **Datos**: Cuentas and Categorías (with their active counts) and Vinculaciones.
 - **Cuenta**: **Nombre** (edited in a drawer, saved with **Guardar**) and **Contraseña** (current and new; changing it signs out every other session). A Google-only user sees "Crear contraseña", allowed within 5 minutes of signing in; later it asks to confirm with Google first.
@@ -262,6 +264,8 @@ Both link pages show **Reconectar** when the provider stops accepting the stored
 
 Routes with no screen of their own:
 
+- `/movements/count` (GET): `{"count": N}` for the Filtros drawer's "Ver N movimientos".
+- `/profile/mercado-pago/callback`, `/profile/gmail/callback`: OAuth returns of the [import links](#sources).
 - `/currency` (POST): saves the Pesos | Dólares choice in the `currency` cookie and returns to the screen it came from.
 - `/logout` (POST): signs out and goes to Ingresar.
 - `/health`: `{"status":"ok","sha":"<commit>"}`, or 503 when the database does not answer.

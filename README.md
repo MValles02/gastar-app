@@ -21,7 +21,7 @@
 - **Fixed payments that tick themselves off.** A movement with the same description links to its fixed payment and marks it paid.
 - **Reports.** Income, spending and result per month, the last 6 months, and spending by category.
 - **Alerts.** When the plan or a limit runs over or too fast.
-- **Imports.** Mercado Pago payments, Visa and Mastercard purchase alerts from Gmail, and Banco Galicia card statements (PDF) land in one review inbox; remembered choices approve them automatically.
+- **Imports.** Mercado Pago payments, Visa and Galicia Mastercard purchase alerts from Gmail, and Banco Galicia card statements (PDF) land in one review inbox; remembered choices approve them automatically.
 - **Private by account.** Email and password or Google sign-in; every user sees only their own data. Installable as a PWA, light and dark themes, Spanish (Argentina) UI.
 
 ## Status

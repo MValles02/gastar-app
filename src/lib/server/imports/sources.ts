@@ -109,7 +109,7 @@ const debitCard = (label: string): SourceSpec => ({
  */
 const SOURCES = {
 	[SOURCE.mercadoPago]: {
-		label: 'Mercado Pago',
+		label: es.imports.sourceLabels.mercadoPago,
 		conflict: 'update',
 		timed: true,
 		merchantName: (m) => m?.trim() ?? '',

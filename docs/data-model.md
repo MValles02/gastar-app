@@ -19,11 +19,11 @@ Nothing below is stored; it is computed at read time.
 | Value                     | Definition                                                                                                                                                          | Code                                                       |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Account balance           | initial balance + incomes − outcomes − transfers out (amount) + transfers in (destination amount)                                                                   | `src/lib/server/accounts/balance.ts`                       |
-| Saldo total               | sum of every account balance in one currency, archived accounts included; Inicio and each /accounts group total show it                                            | `src/lib/server/accounts/balance.ts`                       |
+| Saldo total               | sum of every account balance in one currency, archived accounts included; Inicio and each /accounts group total show it                                            | `src/lib/server/dashboard/home.ts`, `accounts/view.ts`     |
 | Month result              | incomes − outcomes of the month in one currency; transfers excluded                                                                                                 | `monthNet` in `src/lib/server/accounts/balance.ts`         |
 | Category net              | outcomes − incomes in that category, per currency and period; only positive nets are ranked                                                                         | `src/lib/server/categories/spending.ts`                    |
-| Plan figures              | Disponible = income rules − savings − month outcomes − unpaid fixed payments, in pesos, USD at the latest ARS↔USD transfer rate                                     | `src/lib/server/plan/summary.ts`, `plan/month-plan.ts`     |
-| Fixed payment paid        | a movement linked to the rule (`movements.recurring_id`) exists in the current Buenos Aires month                                                                   | `src/lib/server/plan/month-plan.ts`                        |
+| Plan figures              | Disponible = income rules − savings − spent − unpaid fixed payments, in pesos, USD at the latest ARS↔USD transfer rate; spent is the month's outcomes minus incomes not linked to a fixed income, per category, never below zero | `src/lib/server/plan/summary.ts`, `plan/month-plan.ts`     |
+| Fixed payment paid        | a movement linked to the rule (`movements.recurring_id`) exists in the current Buenos Aires month, of the rule's type and in its account's currency                 | `paidRecurring` in `src/lib/server/recurring/queries.ts`  |
 | Alerts (Avisos)           | worked out from the plan figures on each request                                                                                                                    | `src/lib/server/plan/alerts.ts`                            |
 
 Month boundaries and "today" are in `America/Argentina/Buenos_Aires` (`src/lib/dates.ts`, on `@internationalized/date`).
@@ -41,7 +41,7 @@ Every query is scoped to the signed-in user through the helpers in `src/lib/serv
 ## Invariants
 
 1. Amounts are positive integers of cents; the sign comes from the type.
-2. Income and outcome movements have a category and no destination, destination amount or rate. Transfers have no category, a destination account different from the origin and a destination amount; a rate only when the currencies differ (DB CHECKs on `movements`).
+2. Income and outcome movements have a category and no destination, destination amount or rate. Transfers have no category, a destination account different from the origin and a destination amount (DB CHECKs on `movements`); a rate only when the currencies differ (checked by the movement form, `src/lib/server/movements/form.ts`).
 3. An account's currency never changes after creation.
 4. An account or category referenced by a movement cannot be deleted (FK `restrict`); it is archived instead (`archived_at`). Archived rows still count in balances and reports.
 5. Category names are unique per user, case-insensitively.
@@ -58,6 +58,7 @@ All in `src/lib/server/db/schema.ts`.
 | Table                                         | Holds                                                                                                 |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `user`, `session`, `account`, `verification`  | Better Auth: users, sessions, credentials and OAuth links, email and reset tokens                     |
+| `rate_limit`                                  | rate-limit counters (Better Auth's and the app's own), shared by every running container              |
 | `financial_accounts`                          | the user's money accounts (named so to avoid Better Auth's `account`)                                 |
 | `categories`                                  | categories, with optional kind                                                                        |
 | `movements`                                   | incomes, outcomes and transfers; optional link to a fixed rule                                        |
