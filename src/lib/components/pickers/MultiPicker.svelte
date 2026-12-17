@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { toneOf } from '#lib/appearance.ts';
+	import { es } from '#lib/copy/es.ts';
 	import { ARCHIVED_LABEL } from '#lib/movement.ts';
 	import OptionList from './OptionList.svelte';
 	import type { PickerItem } from './OptionPicker.svelte';
@@ -28,7 +29,7 @@
 
 	const summary = $derived(
 		value.length === 0
-			? 'Todas'
+			? es.movements.all
 			: value.length === 1
 				? (items.find((i) => i.id === value[0])?.name ?? '1')
 				: `${value.length} ${plural}`

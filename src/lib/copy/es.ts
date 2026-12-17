@@ -1,11 +1,17 @@
 import {
 	DESCRIPTION_MAX_LENGTH,
+	NAME_MAX_LENGTH,
 	PASSWORD_MIN_LENGTH,
 	RESET_PASSWORD_TOKEN_TTL_S,
 	USER_NAME_MAX_LENGTH,
 	VERIFY_EMAIL_TOKEN_TTL_S
 } from '../constants.ts';
 import type { Currency } from '../money.ts';
+
+/** The product name, written once; titles and sentences interpolate it. */
+const appName = 'Gastar';
+/** A browser tab title: "Movimientos · Gastar". */
+const docTitle = (t: string) => `${t} · ${appName}`;
 
 /** The word for n (es-AR: singular only for 1). */
 export const plural = (n: number, one: string, other: string): string => (n === 1 ? one : other);
@@ -22,6 +28,8 @@ const common = {
 	fields: {
 		/** "La descripción puede tener hasta 60 caracteres." style message. */
 		tooLong: (subject: string, max: number) => `${subject} puede tener hasta ${max} caracteres.`,
+		/** An account's or category's name. */
+		nameLong: `El nombre puede tener hasta ${NAME_MAX_LENGTH} caracteres.`,
 		passwordMin: `Mínimo ${PASSWORD_MIN_LENGTH} caracteres`,
 		invalidEmail: 'Email inválido.',
 		nameMissing: 'Falta el nombre.',
@@ -55,11 +63,11 @@ const linkLifetime = (seconds: number): string => {
 
 const auth = {
 	titles: {
-		login: 'Ingresar · Gastar',
-		signup: 'Crear cuenta · Gastar',
-		forgot: 'Recuperar contraseña · Gastar',
-		reset: 'Nueva contraseña · Gastar',
-		expired: 'Enlace vencido · Gastar'
+		login: docTitle('Ingresar'),
+		signup: docTitle('Crear cuenta'),
+		forgot: docTitle('Recuperar contraseña'),
+		reset: docTitle('Nueva contraseña'),
+		expired: docTitle('Enlace vencido')
 	},
 	tabs: { label: 'Acceso', login: 'Ingresar', signup: 'Crear cuenta' },
 	fields: { email: 'Email', password: 'Contraseña', name: 'Nombre' },
@@ -366,6 +374,13 @@ const notifications = {
 } as const;
 
 const imports = {
+	/** The name of each import source (keys match SOURCE in src/lib/imports.ts). */
+	sourceLabels: {
+		mercadoPago: 'Mercado Pago',
+		galiciaVisa: 'Galicia Visa',
+		galiciaMastercard: 'Galicia Mastercard',
+		visaDebit: 'Visa Débito'
+	},
 	/** The title of an imported movement by kind (Mercado Pago). */
 	kindTitles: {
 		received: 'Transferencia recibida',
@@ -585,7 +600,7 @@ const profile = {
 			usdTitle: 'Cuenta de las compras en dólares'
 		},
 		flashes: {
-			scope: 'Para vincular Gmail tenés que permitir que Gastar lea tus mails.',
+			scope: `Para vincular Gmail tenés que permitir que ${appName} lea tus mails.`,
 			exchange: 'Google no respondió. Probá de nuevo.'
 		}
 	},
@@ -655,7 +670,7 @@ const lifecycle = {
 const ui = {
 	close: 'Cerrar',
 	back: 'Volver',
-	appName: 'Gastar',
+	appName,
 	/** Toast when a drawer could not be opened. */
 	openFailed: 'No se pudo abrir.',
 	search: 'Buscar',
@@ -703,7 +718,7 @@ const ui = {
 	accountsPlural: 'cuentas',
 	categoriesPlural: 'categorías',
 	movementNoun: ['movimiento', 'movimientos'] as const,
-	docTitle: (t: string) => `${t} · Gastar`,
+	docTitle,
 	/** The undo toast's action and its failure. */
 	undo: 'Deshacer',
 	undoFailed: 'No se pudo deshacer.',
@@ -725,6 +740,8 @@ const ui = {
 		failedText: 'Ocurrió un error. Probá de nuevo.',
 		home: 'Volver a Inicio'
 	},
+	/** The date picker's button and shortcuts; today and yesterday also label those days (shortDay). */
+	date: { pick: 'Elegir fecha', today: 'Hoy', yesterday: 'Ayer', other: 'Otra fecha' },
 	/** The day-of-month and date-range pickers. */
 	dayOfMonth: {
 		label: 'Día del mes',
@@ -752,20 +769,20 @@ const emails = {
 	greeting: (name: string) => `Hola, ${name}.`,
 	verify: {
 		subject: 'Confirmá tu email',
-		intro: 'Confirmá tu email para empezar a usar Gastar',
+		intro: `Confirmá tu email para empezar a usar ${appName}`,
 		expires: `El enlace vence en ${linkLifetime(VERIFY_EMAIL_TOKEN_TTL_S)}.`,
 		ignore: 'Si no creaste una cuenta, ignorá este mensaje.',
 		button: 'Confirmar email'
 	},
 	reset: {
 		subject: 'Restablecé tu contraseña',
-		intro: 'Restablecé tu contraseña de Gastar',
+		intro: `Restablecé tu contraseña de ${appName}`,
 		expires: `El enlace vence en ${linkLifetime(RESET_PASSWORD_TOKEN_TTL_S)}.`,
 		ignore: 'Si no lo pediste, ignorá este mensaje.',
 		button: 'Restablecer contraseña'
 	},
 	existing: {
-		subject: 'Ya tenés una cuenta en Gastar',
+		subject: `Ya tenés una cuenta en ${appName}`,
 		body: 'Alguien intentó crear una cuenta con este email, pero ya tenés una.',
 		loginPrompt: 'Iniciá sesión',
 		forgotPrompt: 'Si olvidaste tu contraseña',
@@ -829,7 +846,7 @@ export const es = {
 	},
 	auth,
 	home: {
-		docTitle: 'Gastar',
+		docTitle: appName,
 		greeting: (name: string) => `Hola, ${name}`,
 		pending: (n: number) => countOf(n, 'movimiento pendiente', 'movimientos pendientes'),
 		available: 'Disponible',

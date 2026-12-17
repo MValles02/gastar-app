@@ -35,12 +35,13 @@
 		categories: Picks;
 	} = $props();
 
-	const currencyOptions = [{ value: '', label: 'Ambas' }, ...CURRENCY_OPTIONS];
+	const currencyOptions = [{ value: '', label: es.accounts.bothCurrencies }, ...CURRENCY_OPTIONS];
+	const { all, outcome, income, transfer } = es.movements.typeLabels;
 	const typeOptions = [
-		{ value: '', label: 'Todos' },
-		{ value: 'outcome', label: 'Gastos' },
-		{ value: 'income', label: 'Ingresos' },
-		{ value: 'transfer', label: 'Transf.' }
+		{ value: '', label: all },
+		{ value: 'outcome', label: outcome },
+		{ value: 'income', label: income },
+		{ value: 'transfer', label: transfer }
 	];
 
 	let currency = $state('');

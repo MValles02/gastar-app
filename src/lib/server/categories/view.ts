@@ -1,4 +1,5 @@
 import { CURRENCIES, DEFAULT_CURRENCY, type Currency } from '#lib/money.ts';
+import { es } from '#lib/copy/es.ts';
 import { CATEGORY_KINDS, KIND_LABEL, type CategoryKind } from '#lib/movement.ts';
 import { listRowShown, matchesQuery } from '#lib/list-filter.ts';
 
@@ -13,7 +14,7 @@ export function toCurrencyNets(
 
 const KIND_GROUPS = [
 	...CATEGORY_KINDS.map((k) => [k, KIND_LABEL[k]] as const),
-	[null, 'Ambos'] as const
+	[null, es.categories.groups.both] as const
 ];
 
 /** Categories grouped by kind, each group sorted by the biggest month amount in `sortBy`. */

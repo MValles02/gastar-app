@@ -29,7 +29,7 @@ export const requiredText =
 /** The name of an account or category. */
 export const nameField = requiredText(NAME_MAX_LENGTH, {
 	empty: es.common.fields.enterName,
-	long: es.common.fields.tooLong('El nombre', NAME_MAX_LENGTH)
+	long: es.common.fields.nameLong
 });
 
 export const amountFor = (currency: Currency) => (cents: number) =>
