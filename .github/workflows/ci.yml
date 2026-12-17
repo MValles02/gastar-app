@@ -25,12 +25,13 @@ jobs:
 
     steps:
       # In the background, so the image pull overlaps checkout and install; a
-      # `services:` container would hold the job until it is healthy.
+      # `services:` container would hold the job until it is healthy. Both
+      # outputs are redirected, or the step waits for the pull to finish.
       - name: Start Postgres
         run: >-
           (docker run -d --name pg -p 5432:5432
           -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=ci
-          postgres:17-alpine > /dev/null &)
+          postgres:17-alpine > /dev/null 2>&1 &)
 
       # On a PR, HEAD is the test merge commit (parent 1: base tip, parent 2:
       # PR head), so PR-commit-count + 1 levels reach the oldest PR commit
@@ -118,12 +119,13 @@ jobs:
 
     steps:
       # In the background, so the image pull overlaps checkout and install; a
-      # `services:` container would hold the job until it is healthy.
+      # `services:` container would hold the job until it is healthy. Both
+      # outputs are redirected, or the step waits for the pull to finish.
       - name: Start Postgres
         run: >-
           (docker run -d --name pg -p 5432:5432
           -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=ci
-          postgres:17-alpine > /dev/null &)
+          postgres:17-alpine > /dev/null 2>&1 &)
 
       # Same depth as in `checks`: on a PR it reaches HEAD^1 (the base tip).
       - name: Size the fetch
