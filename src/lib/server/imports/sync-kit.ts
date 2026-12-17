@@ -23,6 +23,33 @@ export const leaseActive = (since: Date | null | undefined) =>
 /** Log-safe failure detail: PG error code or error name, never messages. */
 export const errorDetail = (e: unknown) => pgErrorCode(e) ?? (e as Error)?.name ?? 'unknown';
 
+/**
+ * The one way an automatic sync holds its DB lease: `take` claims it and returns what the run needs (null
+ * when the source is off or another sync holds it; a DB error is logged and counts as held), `execute` runs
+ * the sync (it never throws) and `free` clears the lease. Returns null or the held lease: `run` syncs and then
+ * releases it, a caller that does not run must `release`; neither throws. A failed `free` is logged and
+ * leaves the lease to expire after LEASE_MINUTES.
+ */
+export async function takeLease<T>(
+	tag: string,
+	take: () => Promise<T | null | undefined>,
+	execute: (lease: T) => Promise<void>,
+	free: (lease: T) => Promise<unknown>
+) {
+	const logDb = (e: unknown) => console.error(`${tag} sync failed: db`, errorDetail(e));
+	let lease: T | null | undefined;
+	try {
+		lease = await take();
+	} catch (e) {
+		logDb(e);
+		return null;
+	}
+	if (!lease) return null;
+	const held = lease;
+	const release = () => free(held).then(() => undefined, logDb);
+	return { run: () => execute(held).then(release), release };
+}
+
 type TokenSource = {
 	getAccessToken: (userId: string) => Promise<{ token: string; expiresAt: Date } | null>;
 	refreshConnection: (userId: string) => Promise<'ok' | 'reconnect' | 'error'>;

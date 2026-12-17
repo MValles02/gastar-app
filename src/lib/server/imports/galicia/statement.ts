@@ -38,7 +38,7 @@ export type Statement = {
 };
 
 /** The ways a statement can fail; the upload says each in the catalogue. */
-export type StatementErrorCode = keyof typeof es.profile.galicia.statement;
+type StatementErrorCode = keyof typeof es.profile.galicia.statement;
 
 export class StatementError extends Error {
 	readonly code: StatementErrorCode;

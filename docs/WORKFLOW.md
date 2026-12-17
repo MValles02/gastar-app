@@ -11,7 +11,7 @@ This file is identical in every app repo (gastar-app, parfam-mdq, gastar-app-lan
 
 ## Auto-merge
 
-`.github/workflows/auto-merge.yml` enables auto-merge (squash) on every non-draft PR opened from a branch of this repo, Dependabot's included, so it merges itself once the required checks are green. The `develop` -> `main` promotion is excluded and stays a manual merge commit. The job uses the `AUTO_MERGE_TOKEN` secret (a fine-grained PAT, stored as both an Actions and a Dependabot secret) so the merge triggers the deploy; without the secret it skips with a notice.
+`.github/workflows/auto-merge.yml` squash-merges every non-draft PR opened from a branch of this repo, Dependabot's included, once all its other checks are green. It uses `GITHUB_TOKEN`, whose merges start no push workflow, so it then dispatches `deploy.yml` on the base branch (unless the PR changed only `*.md` files). The `develop` -> `main` promotion is excluded and stays a manual merge commit, and a PR that changes `.github/workflows/` is merged by hand, because `GITHUB_TOKEN` cannot merge workflow changes.
 
 ## CI gate
 
@@ -20,12 +20,12 @@ This file is identical in every app repo (gastar-app, parfam-mdq, gastar-app-lan
 | Check | Required on | What it runs |
 | --- | --- | --- |
 | `checks` | every PR | gitleaks over the PR commits, `pnpm lint`, `pnpm typecheck`, `pnpm build`, then `db:deploy` and `test` when present |
-| `e2e` | every PR | Playwright browser install, `db:deploy`, `test:e2e:setup` when present, `pnpm test:e2e`; on a PR that changes only `*.md` files these steps are skipped and the job passes |
+| `e2e` | every PR | passes when every `e2e (<project>)` job passed: one runner and one database per Playwright project (`chromium` on the runner's preinstalled Chrome, `mobile-safari` on WebKit), each running `db:deploy`, `test:e2e:setup` when present and `pnpm test:e2e --project=<project>`; on a PR that changes only `*.md` files these steps are skipped and the jobs pass |
 | `develop-only` | PRs into `main` | head must be `develop` of this repo (passes when the repo has no `develop`) |
 
-Both CI jobs run against a throwaway `postgres:17-alpine` (`DATABASE_URL=postgresql://ci:ci@localhost:5432/ci`). Secrets are scanned by gitleaks in `checks` and in the husky pre-commit hook; there is no separate push scan.
+Every CI job starts a throwaway `postgres:17-alpine` in the background at the start and waits for it only before `db:deploy` (`DATABASE_URL=postgresql://ci:ci@localhost:5432/ci`). Secrets are scanned by gitleaks in `checks` and in the husky pre-commit hook; there is no separate push scan.
 
-Dependabot (`.github/dependabot.yml`) checks npm, Docker and GitHub Actions updates monthly.
+Dependabot (`.github/dependabot.yml`) checks npm and Docker updates monthly. GitHub Actions are bumped in the infra templates (weekly) and copied here, so the workflows never drift apart.
 
 ## Script contract
 
@@ -36,7 +36,7 @@ Every app `package.json` has `packageManager: pnpm@12.6.0`, `engines.node: ">=24
 | `lint` | yes | `prettier --check .` + eslint |
 | `typecheck` | yes | static types |
 | `build` | yes | builds the deploy artifact |
-| `test:e2e` | yes | Playwright |
+| `test:e2e` | yes | Playwright with a `chromium` project (uses `CHROMIUM_PATH` when set) and a `mobile-safari` project (`devices['iPhone 15']`, WebKit); `mobile-safari` runs after `chromium` only when `E2E_PROJECT` is unset (local runs on one database) |
 | `test` | optional | integration tests against `DATABASE_URL` |
 | `db:deploy` | optional | apply committed migrations, non-interactive |
 | `test:e2e:setup` | optional | seeds needed by e2e, after `db:deploy` |
@@ -63,7 +63,7 @@ CI appends the `ci:env` output to `$GITHUB_ENV` after `DATABASE_URL`, so a later
 
 ## Migrations
 
-Deploys are start-first: the old and new containers overlap on the same database. Every migration is backward compatible with the previous release (expand/contract). Destructive changes (drop, rename) ship in a later release, after no running version uses the old shape. Never edit an applied migration or a generated one; the only hand-written SQL is a fresh `pnpm db:generate --custom` migration, for what drizzle-kit can't express (views, data backfills).
+Deploys are start-first: the old and new containers overlap on the same database. Every migration is backward compatible with the previous release (expand/contract). Destructive changes (drop, rename) ship in a later release, after no running version uses the old shape. Never edit an applied migration.
 
 ## Required checks are not strict
 

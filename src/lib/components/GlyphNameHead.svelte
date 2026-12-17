@@ -56,7 +56,7 @@
 		/>
 	</li>
 {/if}
-<li class:bad={invalid}>
+<li data-invalid={!!invalid || undefined}>
 	<Field
 		icon="pencil"
 		id="name"

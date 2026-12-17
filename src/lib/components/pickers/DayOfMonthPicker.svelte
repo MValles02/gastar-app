@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
+	import FieldError from '#lib/components/base/FieldError.svelte';
+	import Button from '#lib/components/base/Button.svelte';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { MAX_DAY_OF_MONTH } from '#lib/constants.ts';
 	import { es } from '#lib/copy/es.ts';
@@ -37,7 +38,7 @@
 		describedBy={error ? errorId : undefined}
 	>
 		{#snippet children(pick)}
-			<div class="days">
+			<div class="grid grid-cols-7 gap-1">
 				{#each days as d (d)}
 					<Button
 						type="button"
@@ -54,10 +55,11 @@
 	</Picker>
 	<input type="hidden" name="dayOfMonth" {value} />
 {:else}
-	<label class="row" for="{labelId}-native">
+	<label class="flex min-h-14 items-center gap-3 px-4 font-size-base" for="{labelId}-native">
 		<span>{es.ui.dayOfMonth.label}</span>
 		<input
 			id="{labelId}-native"
+			class="min-h-14 w-auto min-w-0 grow basis-16 rounded-none border-0 bg-transparent p-0 text-right"
 			name="dayOfMonth"
 			type="number"
 			inputmode="numeric"
@@ -69,41 +71,4 @@
 		/>
 	</label>
 {/if}
-{#if error}
-	<p class="error" id={errorId} role="alert">{error}</p>
-{/if}
-
-<style>
-	.row {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		min-height: 3.5rem;
-		padding: 0 var(--space-4);
-		font-size: var(--font-size-base);
-	}
-
-	.row input {
-		flex: 1 1 4rem;
-		min-width: 0;
-		width: auto;
-		min-height: 3.5rem;
-		padding: 0;
-		border: 0;
-		border-radius: 0;
-		background: transparent;
-		text-align: right;
-	}
-
-	.days {
-		display: grid;
-		grid-template-columns: repeat(7, 1fr);
-		gap: 4px;
-	}
-
-	.error {
-		padding: 0 var(--space-4) var(--space-3);
-		color: var(--negative);
-		font-size: var(--font-size-sm);
-	}
-</style>
+<FieldError message={error} id={errorId} inset />

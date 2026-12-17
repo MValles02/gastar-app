@@ -1,3 +1,5 @@
+import { es } from '#lib/copy/es.ts';
+
 /** The new-movement form's path (its own page, and the one a save never returns to). */
 export const NEW_MOVEMENT_PATH = '/movements/new';
 
@@ -24,11 +26,27 @@ export const kindFits = (kind: string | null, type: string) => (kind ?? type) ==
  * The categories a movement or rule of `type` can pick: those whose kind fits, plus `savedId`, the
  * category it already has (pass null where a saved category gets no exemption).
  */
-export const categoriesFor = <C extends { id: string; kind: string | null }>(
+const categoriesFor = <C extends { id: string; kind: string | null }>(
 	categories: C[],
 	type: string,
 	savedId: string | null
 ) => categories.filter((c) => kindFits(c.kind, type) || (!!savedId && c.id === savedId));
+
+/** `categoriesFor` as the category picker lists them: the type's own kind first, then "Ambos", each under its label. */
+export function categoryOptions<C extends { id: string; kind: string | null }>(
+	categories: C[],
+	type: string,
+	savedId: string | null
+) {
+	const own = type === 'income' ? 'income' : 'outcome';
+	const rank = (kind: string | null) => (kind === own ? 0 : kind === null ? 1 : 2);
+	return categoriesFor(categories, type, savedId)
+		.map((c) => ({
+			...c,
+			group: es.categories.groups[(c.kind ?? 'both') as CategoryKind | 'both']
+		}))
+		.sort((a, b) => rank(a.kind) - rank(b.kind));
+}
 
 /**
  * The fields a movement of `type` needs besides amount, description, account and date: a category

@@ -1,3 +1,4 @@
+import { currentMonth, localDay, monthRange } from '#lib/dates.ts';
 import { toCategoryIconKey, toSwatchKey } from '#lib/appearance.ts';
 import { DESCRIPTION_MAX_LENGTH } from '#lib/constants.ts';
 import { CURRENCIES, formatAmountInput, roundToStep, type Currency } from '#lib/money.ts';
@@ -14,7 +15,7 @@ import { listAccounts } from '../accounts/queries';
 import { listCategories } from '../categories/queries';
 import { memoPerRequest } from '../request-memo';
 import { HISTORY_MONTHS } from '#lib/server/constants.ts';
-import { currentMonth, lastFullMonths, localDay, monthLabel, monthRange } from '../month';
+import { lastFullMonths, monthLabel } from '../month';
 import {
 	listRecurring,
 	paidRecurring,
@@ -296,9 +297,7 @@ const monthlyAverage = (total: number) =>
 	Math.floor((total + 50 * HISTORY_MONTHS) / (100 * HISTORY_MONTHS)) * 100;
 
 /** Suggested limit per category and currency: monthly average of spending outside active rules over the last full months (reimbursements are netted over the whole range, not per month). */
-export async function limitSuggestions(
-	userId: string
-): Promise<Map<string, Record<Currency, number>>> {
+async function limitSuggestions(userId: string): Promise<Map<string, Record<Currency, number>>> {
 	const range = lastFullMonths(currentMonth(new Date()));
 	const [rules, rows, reimbRows] = await Promise.all([
 		listRecurring(userId),

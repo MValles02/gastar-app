@@ -1,20 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
-import { deleteMovements, idByName, login, post, postAction, SEED_EMAIL, unique } from './helpers';
+import { cleanupAfterEach, idByName, post, SEED_EMAIL } from './helpers';
 
 /** A past day's section heading (long form, e.g. "Jueves 29 de febrero de 2024"); matched by its start. */
 const heading = (weekdayAndDay: string) => new RegExp(`^${weekdayAndDay} `);
 
-// Descriptions of movements this spec may have created; removed in afterEach.
-const created: string[] = [];
-
-test.beforeEach(async ({ page }) => {
-	await login(page);
-});
-
-test.afterEach(async ({ page, baseURL }) => {
-	for (const prefix of created.splice(0)) await deleteMovements(page, baseURL!, prefix);
-});
+const unique = cleanupAfterEach(SEED_EMAIL);
 
 /** The form of a 1-peso outcome on Banco Galicia / Supermercado dated `date`. */
 async function outcome(description: string, date: string) {
@@ -29,19 +20,14 @@ async function outcome(description: string, date: string) {
 }
 
 /** Creates a 1-peso outcome dated `date` through the form action. */
-async function create(page: Page, baseURL: string, description: string, date: string) {
-	const res = await post(page, baseURL, '/movements/new', await outcome(description, date));
+async function create(page: Page, description: string, date: string) {
+	const res = await post(page, '/movements/new', await outcome(description, date));
 	expect(res.ok()).toBe(true);
 }
 
-test('a datetime is rejected and nothing is saved', async ({ page, baseURL }) => {
-	const desc = unique(created, 'Fecha hora');
-	const res = await postAction(
-		page,
-		baseURL!,
-		'/movements/new',
-		await outcome(desc, '2024-02-27T15:45')
-	);
+test('a datetime is rejected and nothing is saved', async ({ page }) => {
+	const desc = unique('Fecha hora');
+	const res = await post(page, '/movements/new', await outcome(desc, '2024-02-27T15:45'), true);
 	const body = await res.json();
 	expect(body.status).toBe(400);
 	expect(body.data).toContain(es.movements.errors.date);
@@ -49,17 +35,17 @@ test('a datetime is rejected and nothing is saved', async ({ page, baseURL }) =>
 	await expect(page.getByText(desc)).toHaveCount(0);
 });
 
-test('the day heading totals the day net (income minus outcome)', async ({ page, baseURL }) => {
-	const prefix = unique(created, 'Total dia');
-	await create(page, baseURL!, `${prefix} a`, '2024-02-29');
-	await create(page, baseURL!, `${prefix} b`, '2024-02-29');
+test('the day heading totals the day net (income minus outcome)', async ({ page }) => {
+	const prefix = unique('Total dia');
+	await create(page, `${prefix} a`, '2024-02-29');
+	await create(page, `${prefix} b`, '2024-02-29');
 	const income = {
 		...(await outcome(`${prefix} c`, '2024-02-29')),
 		type: 'income',
 		amount: '10',
 		categoryId: await idByName('categories', SEED_EMAIL, 'Sueldo')
 	};
-	expect((await post(page, baseURL!, '/movements/new', income)).ok()).toBe(true);
+	expect((await post(page, '/movements/new', income)).ok()).toBe(true);
 	await page.goto(`/movements?q=${encodeURIComponent(prefix)}&all=1`);
 	await expect(
 		page

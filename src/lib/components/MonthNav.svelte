@@ -18,7 +18,10 @@
 	} = $props();
 </script>
 
-<nav class="nav" aria-label={es.ui.month}>
+<nav
+	class="inline-flex items-center gap-1 rounded-full border border-border bg-card p-1"
+	aria-label={es.ui.month}
+>
 	<CircleButton
 		icon="chevron-left"
 		tone="ghost"
@@ -28,7 +31,7 @@
 		data-sveltekit-replacestate
 		onclick={(e) => (onnavigate ? onnavigate(e, prevHref) : markReplace(e))}
 	/>
-	<p class="month-label">{label}</p>
+	<p class="min-w-0 px-2 text-center font-size-sm font-semibold">{label}</p>
 	{#if nextHref === null}
 		<CircleButton icon="chevron-right" tone="ghost" size="sm" label={es.ui.nextMonth} disabled />
 	{:else}
@@ -43,23 +46,3 @@
 		/>
 	{/if}
 </nav>
-
-<style>
-	.nav {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		padding: var(--space-1);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
-		background: var(--surface);
-	}
-
-	.month-label {
-		min-width: 0;
-		padding-inline: var(--space-2);
-		text-align: center;
-		font-size: var(--font-size-sm);
-		font-weight: 600;
-	}
-</style>

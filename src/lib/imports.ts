@@ -1,13 +1,5 @@
 // Client-safe import inbox shared values: relative imports only.
 
-export const ALREADY_REVIEWED = 'Ese movimiento ya fue revisado.';
-
-/** What the inbox says when "Descartar" or "Dejar" of an alert missing from its statement fails. */
-export const UNMATCHED_FAILED = {
-	discard: 'No se pudo descartar.',
-	keep: 'No se pudo guardar.'
-} as const;
-
 /** The step a running Mercado Pago sync is on: payments first, then (when due) the release report. */
 export type SyncPhase = 'payments' | 'report';
 

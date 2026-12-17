@@ -1,7 +1,7 @@
-import { fail, redirect } from '@sveltejs/kit';
-import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
-import { CURRENCY_NAME, isCurrency } from '#lib/money.ts';
+import { redirect } from '@sveltejs/kit';
+import { es } from '#lib/copy/es.ts';
+import { CURRENCY_NAME } from '#lib/money.ts';
 import { str } from '#lib/server/forms.ts';
 import { chooseGaliciaAccount } from '#lib/server/imports/cards.ts';
 import { currencyAccountOptions } from '#lib/server/imports/connections.ts';
@@ -29,48 +29,53 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	/** Autosaved pick of the pesos or dollar account: answers with the stored value (Deshacer posts the previous one). */
-	account: async ({ locals, request }) => {
+	/** Guardar of the pesos and dollar accounts (an empty one is left as it is); back to this page. */
+	account: async ({ locals, request, url }) => {
+		const userId = requireUser(locals).id;
 		const fd = await request.formData();
-		const currency = fd.get('currency');
-		if (!isCurrency(currency))
-			return formFail(400, { errors: { accountId: es.common.fields.pickAccount } });
-		const accountId = str(fd, 'accountId');
-		// Credit alerts that waited for the Banco Galicia accounts become items now.
-		if (!(await chooseGaliciaAccount(requireUser(locals).id, currency, accountId))) {
-			return formFail(400, {
-				errors: { accountId: es.imports.accountIn(CURRENCY_NAME[currency]) }
-			});
+		const errors: { arsAccountId?: string; usdAccountId?: string } = {};
+		for (const [currency, field] of [
+			['ARS', 'arsAccountId'],
+			['USD', 'usdAccountId']
+		] as const) {
+			const accountId = str(fd, field);
+			// Credit alerts that waited for the Banco Galicia accounts become items now.
+			if (accountId && !(await chooseGaliciaAccount(userId, currency, accountId)))
+				errors[field] = es.imports.accountIn(CURRENCY_NAME[currency]);
 		}
-		return { currency, accountId };
+		if (errors.arsAccountId || errors.usdAccountId) return formFail(400, { errors });
+		redirect(303, url.pathname);
 	},
 
 	/** Parses the statement in memory (never stored), stores its items, then auto-approves. */
 	upload: async ({ locals, request }) => {
 		const userId = requireUser(locals).id;
-		if (isBlocked('statementUpload', userId)) {
-			return fail(429, { upload: es.profile.galicia.rateLimited });
+		if (await isBlocked('statementUpload', userId)) {
+			return formFail(429, { errors: { upload: es.profile.galicia.rateLimited } });
 		}
 		const file = (await request.formData()).get('statement');
 		const fileError = checkStatementFile(file);
-		if (fileError) return fail(400, { upload: fileError });
+		if (fileError) return formFail(400, { errors: { upload: fileError } });
 		// Counts uploads that pass the size checks, before parsing.
-		record('statementUpload', userId);
+		await record('statementUpload', userId);
 
 		const bytes = await readStatementPdf(file as File);
-		if (!bytes) return fail(400, { upload: es.profile.galicia.statement.unreadable });
+		if (!bytes)
+			return formFail(400, { errors: { upload: es.profile.galicia.statement.unreadable } });
 		let result;
 		try {
 			result = await importStatement(userId, await parseGaliciaStatement(bytes));
 		} catch (e) {
 			if (e instanceof StatementError)
-				return fail(400, { upload: es.profile.galicia.statement[e.code] });
+				return formFail(400, { errors: { upload: es.profile.galicia.statement[e.code] } });
 			// Never log the statement itself: only that it failed and the DB code, if any.
 			console.error('[galicia] statement import failed', pgErrorCode(e) ?? 'unknown');
-			return fail(500, { upload: es.profile.galicia.importFailed });
+			return formFail(500, { errors: { upload: es.profile.galicia.importFailed } });
 		}
 		if (!result.ok) {
-			return fail(400, { upload: es.profile.galicia.missingAccount[result.missing] });
+			return formFail(400, {
+				errors: { upload: es.profile.galicia.missingAccount[result.missing] }
+			});
 		}
 		redirect(303, importUploadHref(result.created, result.autoApproved));
 	}

@@ -2,8 +2,7 @@
 // /authorize renders a form where the test picks the profile (email, name, email_verified), so
 // parallel specs never share state; /token verifies the PKCE challenge and answers a signed id_token.
 import { createHash, createSign, generateKeyPairSync } from 'node:crypto';
-import { createServer } from 'node:http';
-import { FAKE_GOOGLE } from './fakes.js';
+import { b64url, FAKE_GOOGLE, readBody, redirect, send, serveFake } from './fakes.js';
 
 const { port: PORT, url: ISSUER, clientId: CLIENT_ID, clientSecret: CLIENT_SECRET } = FAKE_GOOGLE;
 
@@ -20,23 +19,8 @@ const codes = new Map();
 const tokens = new Map();
 let issued = 0;
 
-const b64url = (buf) => Buffer.from(buf).toString('base64url');
 const sub = (email) => createHash('sha256').update(email).digest('hex').slice(0, 21);
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const send = (res, status, body, type = 'application/json') => {
-	res.writeHead(status, { 'content-type': type });
-	res.end(typeof body === 'string' ? body : JSON.stringify(body));
-};
-const readBody = (req) =>
-	new Promise((resolve) => {
-		let data = '';
-		req.on('data', (c) => (data += c));
-		req.on('end', () => resolve(data));
-	});
-const redirect = (res, location) => {
-	res.writeHead(302, { location });
-	res.end();
-};
 
 function idToken(profile, nonce) {
 	const now = Math.floor(Date.now() / 1000);
@@ -57,11 +41,8 @@ function idToken(profile, nonce) {
 	return `${signing}.${b64url(signature)}`;
 }
 
-createServer(async (req, res) => {
-	const url = new URL(req.url, ISSUER);
+serveFake(PORT, async (req, res, url) => {
 	const path = url.pathname;
-
-	if (path === '/__fake/health') return send(res, 200, { ok: true });
 	if (path === '/.well-known/openid-configuration') {
 		return send(res, 200, {
 			issuer: ISSUER,
@@ -163,4 +144,4 @@ createServer(async (req, res) => {
 	}
 
 	send(res, 404, { error: 'not_found' });
-}).listen(PORT, '127.0.0.1');
+});

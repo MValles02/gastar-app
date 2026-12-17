@@ -2,7 +2,8 @@
 import { randomUUID } from 'node:crypto';
 import { hashPassword } from 'better-auth/crypto';
 import postgres from 'postgres';
-import { APP_TZ } from '../src/lib/shared/runtime.js';
+import { appDayStart, prng, requireDatabaseUrl } from './lib/seed.js';
+import { replacePasswordUser } from './lib/users.js';
 import {
 	ALERTS_B_EMAIL,
 	ALERTS_EMAIL,
@@ -16,11 +17,7 @@ import {
 const email = (process.env.SEED_EMAIL || DEFAULT_SEED_EMAIL).trim().toLowerCase();
 const password = process.env.SEED_PASSWORD;
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-	console.error('DATABASE_URL is not set');
-	process.exit(1);
-}
+const databaseUrl = requireDatabaseUrl();
 if (process.env.NODE_ENV === 'production') {
 	console.error('Refusing to seed: NODE_ENV=production');
 	process.exit(1);
@@ -33,31 +30,19 @@ try {
 	console.error('Refusing to seed: DATABASE_URL is not a valid URL');
 	process.exit(1);
 }
-if (process.env.SEED_ALLOW_REMOTE === '1') {
-	console.warn(`WARNING: SEED_ALLOW_REMOTE=1, seeding non-local host "${hostname}"`);
-} else if (!LOCAL_HOSTS.includes(hostname)) {
+if (!LOCAL_HOSTS.includes(hostname)) {
 	console.error(`Refusing to seed: DATABASE_URL host "${hostname}" is not local`);
 	process.exit(1);
 }
-// When set, seeds this already-existing user instead of creating the demo users.
-const existingEmail = (process.env.SEED_EXISTING_USER || '').trim().toLowerCase();
-if (!password && !existingEmail) {
+if (!password) {
 	console.error('SEED_PASSWORD is not set: set it in .env (see .env.example) or the environment');
 	process.exit(1);
 }
 
-let seed = 20240601;
-function rand() {
-	seed = (seed + 0x6d2b79f5) | 0;
-	let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-	t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-	return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
-const between = (min, max) => min + Math.floor(rand() * (max - min + 1));
-const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+const { between, pick } = prng(20240601);
 
 const now = new Date();
-let userId = randomUUID();
+const userId = randomUUID();
 
 const accountDefs = [
 	// color and icon are keys from src/lib/appearance.ts (SWATCHES, ACCOUNT_ICONS), not hex
@@ -134,16 +119,6 @@ const rday = (m, lo = 1, hi = 28) => {
 	const h = m === 0 ? Math.min(hi, today) : hi;
 	return between(m === 0 ? 1 : lo, h);
 };
-// Buenos Aires local midnight of the date's Buenos Aires day (movements are date-only).
-function dayStartBA(d) {
-	const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: APP_TZ }).format(d);
-	const offset = new Intl.DateTimeFormat('en-US', { timeZone: APP_TZ, timeZoneName: 'longOffset' })
-		.formatToParts(d)
-		.find((p) => p.type === 'timeZoneName')
-		.value.slice(3);
-	return new Date(`${ymd}T00:00:00${offset}`);
-}
-
 function add(monthsAgo, day, hour, row) {
 	let occurredAt = new Date(
 		now.getFullYear(),
@@ -153,7 +128,7 @@ function add(monthsAgo, day, hour, row) {
 		between(0, 59)
 	);
 	if (occurredAt > now) occurredAt = new Date(now);
-	occurredAt = dayStartBA(occurredAt);
+	occurredAt = appDayStart(occurredAt);
 	movements.push({
 		id: randomUUID(),
 		user_id: userId,
@@ -300,54 +275,12 @@ const cols = [
 	'recurring_id'
 ];
 
-async function deleteAppData(tx, id) {
-	await tx`delete from movements where user_id = ${id}`;
-	await tx`delete from plan_category_limits where plan_id in (select id from spending_plans where user_id = ${id})`;
-	await tx`delete from spending_plans where user_id = ${id}`;
-	await tx`delete from recurring_movements where user_id = ${id}`;
-	await tx`delete from categories where user_id = ${id}`;
-	await tx`delete from galicia_connections where user_id = ${id}`;
-	await tx`delete from card_statements where user_id = ${id}`;
-	await tx`delete from card_alerts where user_id = ${id}`;
-	await tx`delete from import_items where user_id = ${id}`;
-	await tx`delete from import_cards where user_id = ${id}`;
-	await tx`delete from gmail_connections where user_id = ${id}`;
-	await tx`delete from import_rules where user_id = ${id}`;
-	await tx`delete from import_settings where user_id = ${id}`;
-	await tx`delete from mp_sync_state where account_id in (select id from financial_accounts where owner_id = ${id})`;
-	await tx`delete from financial_accounts where owner_id = ${id}`;
-}
-
-async function deleteUserData(tx, id) {
-	await deleteAppData(tx, id);
-	await tx`delete from session where user_id = ${id}`;
-	await tx`delete from "account" where user_id = ${id}`;
-	await tx`delete from "user" where id = ${id}`;
-}
-
 const sql = postgres(databaseUrl, { max: 1 });
 
 try {
-	const passwordHash = existingEmail ? null : await hashPassword(password);
+	const passwordHash = await hashPassword(password);
 	await sql.begin(async (tx) => {
-		if (existingEmail) {
-			const [found] = await tx`select id from "user" where email = ${existingEmail}`;
-			if (!found) throw new Error(`SEED_EXISTING_USER: no user with email "${existingEmail}"`);
-			userId = found.id;
-			for (const mv of movements) mv.user_id = userId;
-			await deleteAppData(tx, userId);
-		} else {
-			const [existing] = await tx`select id from "user" where email = ${email}`;
-			if (existing) await deleteUserData(tx, existing.id);
-			await tx`
-				insert into "user" (id, name, email, email_verified, created_at, updated_at)
-				values (${userId}, 'Demo', ${email}, true, now(), now())
-			`;
-			await tx`
-				insert into "account" (id, account_id, provider_id, user_id, password, created_at, updated_at)
-				values (${randomUUID()}, ${userId}, 'credential', ${userId}, ${passwordHash}, now(), now())
-			`;
-		}
+		await replacePasswordUser(tx, { id: userId, name: 'Demo', email, passwordHash });
 		await tx`insert into financial_accounts ${tx(
 			Object.values(acc).map((a) => ({
 				id: a.id,
@@ -451,23 +384,15 @@ try {
 				(${planId}, ${cat.transport.id}, ${transportLimit})
 		`;
 
-		if (existingEmail) return;
-
 		// Second user with USD data of its own, for the cross-user (foreign id) e2e tests.
 		const otherEmail = OTHER_EMAIL;
-		const [other] = await tx`select id from "user" where email = ${otherEmail}`;
-		if (other) await deleteUserData(tx, other.id);
-		const otherId = randomUUID();
+		const otherId = await replacePasswordUser(tx, {
+			name: 'Otro',
+			email: otherEmail,
+			passwordHash
+		});
 		const otherAccountId = randomUUID();
 		const otherCategoryId = randomUUID();
-		await tx`
-			insert into "user" (id, name, email, email_verified, created_at, updated_at)
-			values (${otherId}, 'Otro', ${otherEmail}, true, now(), now())
-		`;
-		await tx`
-			insert into "account" (id, account_id, provider_id, user_id, password, created_at, updated_at)
-			values (${randomUUID()}, ${otherId}, 'credential', ${otherId}, ${passwordHash}, now(), now())
-		`;
 		await tx`
 			insert into financial_accounts (id, owner_id, name, currency, initial_balance, icon, color)
 			values (${otherAccountId}, ${otherId}, 'Otra cuenta', 'USD', ${500_00}, 'dollar', 'green')
@@ -487,17 +412,11 @@ try {
 
 		// Third user owning the Mercado Pago account the E2E links through the UI (fixed id kept stable across seeds).
 		const importEmail = IMPORT_EMAIL;
-		const [importer] = await tx`select id from "user" where email = ${importEmail}`;
-		if (importer) await deleteUserData(tx, importer.id);
-		const importerId = randomUUID();
-		await tx`
-			insert into "user" (id, name, email, email_verified, created_at, updated_at)
-			values (${importerId}, 'Importa', ${importEmail}, true, now(), now())
-		`;
-		await tx`
-			insert into "account" (id, account_id, provider_id, user_id, password, created_at, updated_at)
-			values (${randomUUID()}, ${importerId}, 'credential', ${importerId}, ${passwordHash}, now(), now())
-		`;
+		const importerId = await replacePasswordUser(tx, {
+			name: 'Importa',
+			email: importEmail,
+			passwordHash
+		});
 		await tx`
 			insert into financial_accounts (id, owner_id, name, currency, initial_balance, icon, color)
 			values ('00000000-0000-4000-8000-00000000a001', ${importerId}, 'Mercado Pago', 'ARS', ${50_000_00}, 'phone', 'blue')
@@ -505,17 +424,11 @@ try {
 
 		// Fourth user for the Banco Galicia statement E2E: one pesos and one dollar account, no connection yet.
 		const galiciaEmail = GALICIA_EMAIL;
-		const [cardholder] = await tx`select id from "user" where email = ${galiciaEmail}`;
-		if (cardholder) await deleteUserData(tx, cardholder.id);
-		const cardholderId = randomUUID();
-		await tx`
-			insert into "user" (id, name, email, email_verified, created_at, updated_at)
-			values (${cardholderId}, 'Galicia', ${galiciaEmail}, true, now(), now())
-		`;
-		await tx`
-			insert into "account" (id, account_id, provider_id, user_id, password, created_at, updated_at)
-			values (${randomUUID()}, ${cardholderId}, 'credential', ${cardholderId}, ${passwordHash}, now(), now())
-		`;
+		const cardholderId = await replacePasswordUser(tx, {
+			name: 'Galicia',
+			email: galiciaEmail,
+			passwordHash
+		});
 		await tx`
 			insert into financial_accounts (id, owner_id, name, currency, initial_balance, icon, color)
 			values (${randomUUID()}, ${cardholderId}, 'Caja pesos', 'ARS', ${1_000_000_00}, 'bank', 'blue'),
@@ -543,17 +456,7 @@ try {
 				]
 			]
 		]) {
-			const [old] = await tx`select id from "user" where email = ${alertEmail}`;
-			if (old) await deleteUserData(tx, old.id);
-			const alertId = randomUUID();
-			await tx`
-				insert into "user" (id, name, email, email_verified, created_at, updated_at)
-				values (${alertId}, ${name}, ${alertEmail}, true, now(), now())
-			`;
-			await tx`
-				insert into "account" (id, account_id, provider_id, user_id, password, created_at, updated_at)
-				values (${randomUUID()}, ${alertId}, 'credential', ${alertId}, ${passwordHash}, now(), now())
-			`;
+			const alertId = await replacePasswordUser(tx, { name, email: alertEmail, passwordHash });
 			for (const [accountName, currency, icon, color] of accounts) {
 				await tx`
 					insert into financial_accounts (id, owner_id, name, currency, initial_balance, icon, color)
@@ -578,8 +481,7 @@ try {
 		`Seeded ${Object.keys(acc).length} accounts, ${Object.keys(cat).length} categories, ${movements.length} movements ` +
 			`(${n('income')} income, ${n('outcome')} outcome, ${n('transfer')} transfer).`
 	);
-	if (existingEmail) console.log(`Seeded existing user ${existingEmail} (login unchanged).`);
-	else console.log(`Login: ${email} / ${password} (dev only)`);
+	console.log(`Login: ${email} / ${password} (dev only)`);
 } catch (err) {
 	console.error('Failed to seed:', err.message);
 	process.exitCode = 1;

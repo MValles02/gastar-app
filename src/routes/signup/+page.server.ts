@@ -1,4 +1,4 @@
-import { fail } from '@sveltejs/kit';
+import { formFail } from '#lib/form.ts';
 import { es } from '#lib/copy/es.ts';
 import { isValidPasswordLength, userNameError } from '#lib/fields.ts';
 import { auth, googleEnabled, signupOpen } from '#lib/server/auth.ts';
@@ -17,19 +17,18 @@ export const load: PageServerLoad = () => ({ googleEnabled, signupOpen });
 
 export const actions: Actions = {
 	signup: async ({ request, getClientAddress }) => {
-		if (!signupOpen) return fail(403, { formError: es.auth.signup.closed });
+		if (!signupOpen) return formFail(403, { errors: { form: es.auth.signup.closed } });
 		const ip = getClientAddress();
 		const data = await request.formData();
 		const name = str(data, 'name').trim();
-		const { email, emailError } = readEmail(data);
+		const { email, error: emailError } = readEmail(data);
 		const password = str(data, 'password');
 
 		// Rate limit policy (c): count attempts that pass validation.
-		if (isBlocked('signUp', ip)) {
-			return fail(429, {
-				name,
-				email,
-				formError: es.common.tooManyAttempts('rato')
+		if (await isBlocked('signUp', ip)) {
+			return formFail(429, {
+				values: { name, email },
+				errors: { form: es.common.tooManyAttempts('rato') }
 			});
 		}
 
@@ -38,10 +37,10 @@ export const actions: Actions = {
 		errors.email = emailError;
 		if (!isValidPasswordLength(password)) errors.password = es.common.fields.passwordMin;
 		if (errors.name || errors.email || errors.password) {
-			return fail(400, { name, email, errors });
+			return formFail(400, { values: { name, email }, errors });
 		}
 
-		record('signUp', ip);
+		await record('signUp', ip);
 		// Anti-enumeration: an existing email (the owner gets an email instead) and a failed
 		// send both end in the same state as success.
 		await ignoreApiError(() =>

@@ -11,7 +11,7 @@
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import Status from '#lib/components/base/Status.svelte';
 	import Tile from '#lib/components/base/Tile.svelte';
-	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import DangerRow from '#lib/components/DangerRow.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { stripFlags } from '#lib/nav-stack.svelte.ts';
@@ -48,18 +48,15 @@
 	<title>{es.ui.docTitle(es.plan.title)}</title>
 </svelte:head>
 
-<Header variant="tab" title={es.plan.title} />
+<Header title={es.plan.title} />
 
-<div class="page">
+<div class="relative flex flex-col gap-6">
 	{#if !mounted.current && data.planSaved}<p role="status">{es.plan.saved}</p>{/if}
 
 	{#if !data.hasAccount}
 		<EmptyState icon="accounts" text={es.plan.noAccounts}>
 			{#snippet action()}
-				<Button
-					href={resolve('accounts/new')}
-					onclick={(e) => openShallow(e, resolve('accounts/new'), 'newAccount')}
-				>
+				<Button href={resolve('accounts/new')}>
 					{es.plan.createAccount}
 				</Button>
 			{/snippet}
@@ -67,7 +64,7 @@
 	{:else}
 		{#if data.plan.summary}
 			{@const s = data.plan.summary}
-			<section class="hero" aria-labelledby="summary-heading">
+			<section class="flex flex-col gap-2" aria-labelledby="summary-heading">
 				<SectionLabel as="h2" id="summary-heading" text={es.plan.available}>
 					{#snippet aside()}
 						{#if data.plan.statusLabel}
@@ -78,11 +75,11 @@
 				<Amount size="hero" as="p" cents={s.available} currency={PLAN_CURRENCY} tone="neutral" />
 			</section>
 
-			<div class="figures">
+			<div class="grid grid-cols-2 gap-3">
 				<Tile eyebrow={es.plan.income}>
 					<Amount size="tile" as="p" cents={s.income} currency={PLAN_CURRENCY} tone="income" />
 				</Tile>
-				<Tile eyebrow={es.plan.bills}>
+				<Tile eyebrow={es.plan.pendingBills}>
 					<Amount
 						size="tile"
 						as="p"
@@ -95,7 +92,6 @@
 					eyebrow={es.plan.savings.title}
 					ariaLabel={es.plan.savings.title}
 					href={resolve('plan/savings')}
-					onclick={(e) => openShallow(e, resolve('plan/savings'), 'savings')}
 					indicator="arrow"
 				>
 					<Amount size="tile" as="p" cents={s.savings} currency={PLAN_CURRENCY} />
@@ -103,10 +99,10 @@
 				<Tile eyebrow={es.plan.spent}>
 					<Amount size="tile" as="p" cents={-s.spent} currency={PLAN_CURRENCY} tone="expense" />
 				</Tile>
-				<div class="wide">
+				<div class="col-span-full grid">
 					<Tile eyebrow={es.plan.dollar}>
 						{#if data.plan.rate === null}
-							<p class="note">{es.plan.recurring.noRate}</p>
+							<p class="text-muted-foreground">{es.plan.recurring.noRate}</p>
 						{:else}
 							<Amount size="tile" as="p" cents={data.plan.rate} currency={PLAN_CURRENCY} />
 						{/if}
@@ -114,7 +110,7 @@
 				</div>
 			</div>
 			{#if data.plan.missingRate}
-				<p role="note" class="note">{es.plan.missingRate}</p>
+				<p role="note" class="text-muted-foreground">{es.plan.missingRate}</p>
 			{/if}
 
 			<section aria-labelledby="limits-heading">
@@ -123,16 +119,15 @@
 					text={es.plan.limits.title}
 					action={{
 						href: resolve('plan/limits/new'),
-						label: es.plan.limits.new,
-						onclick: (e) => openShallow(e, resolve('plan/limits/new'), 'newLimit')
+						label: es.plan.limits.new
 					}}
 				/>
 				<LimitList limits={s.limits} />
 			</section>
 		{:else}
-			<div class="no-plan">
+			<div class="flex flex-col items-center">
 				{#if data.plan.endedMonthName}
-					<p class="note">{es.plan.noPlan.ended(data.plan.endedMonthName)}</p>
+					<p class="text-muted-foreground">{es.plan.noPlan.ended(data.plan.endedMonthName)}</p>
 				{/if}
 				<EmptyState icon="plan" text={es.plan.noPlan.title}>
 					{#snippet action()}
@@ -149,8 +144,7 @@
 					text={es.plan.recurring.incomeTitle}
 					action={{
 						href: resolve('plan/recurring/new?type=income'),
-						label: es.plan.recurring.newIncome,
-						onclick: (e) => openShallow(e, resolve('plan/recurring/new?type=income'), 'newRule')
+						label: es.plan.recurring.newIncome
 					}}
 				/>
 				{#if data.incomes.length}
@@ -168,8 +162,7 @@
 					text={es.plan.recurring.outcomeTitle}
 					action={{
 						href: resolve('plan/recurring/new?type=outcome'),
-						label: es.plan.recurring.newOutcome,
-						onclick: (e) => openShallow(e, resolve('plan/recurring/new?type=outcome'), 'newRule')
+						label: es.plan.recurring.newOutcome
 					}}
 				/>
 				{#if data.outcomes.length}
@@ -192,51 +185,16 @@
 		{/if}
 
 		{#if data.plan.summary}
-			<ConfirmDialog
-				triggerLabel={es.plan.delete.action}
-				triggerVariant="destructive"
-				title={es.plan.delete.title}
-				confirmLabel={es.plan.delete.confirm}
-				action="?/delete"
-			>
-				{es.plan.delete.body}
-			</ConfirmDialog>
+			<Group>
+				<DangerRow
+					title={es.plan.delete.action}
+					confirmTitle={es.plan.delete.title}
+					confirmLabel={es.ui.delete}
+					action="?/delete"
+				>
+					{es.ui.cannotUndo}
+				</DangerRow>
+			</Group>
 		{/if}
 	{/if}
 </div>
-
-<style>
-	.page {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	.note {
-		color: var(--text-muted);
-	}
-
-	.hero {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-	}
-
-	.figures {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--space-3);
-	}
-
-	.wide {
-		grid-column: 1 / -1;
-		display: grid;
-	}
-
-	.no-plan {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-	}
-</style>

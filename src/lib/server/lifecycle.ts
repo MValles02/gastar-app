@@ -1,5 +1,5 @@
-import { redirect } from '@sveltejs/kit';
 import { formFail } from '#lib/form.ts';
+import { redirect } from '@sveltejs/kit';
 import { PG_FOREIGN_KEY_VIOLATION, pgErrorCode } from './db/errors';
 import { requireUser, type Guards } from './guards';
 
@@ -17,15 +17,6 @@ export const lifecycleState = ({
 	canArchive: !archived,
 	canUnarchive: archived
 });
-
-export async function catchForeignKey<T>(write: () => Promise<T>): Promise<T | null> {
-	try {
-		return await write();
-	} catch (e) {
-		if (pgErrorCode(e) === PG_FOREIGN_KEY_VIOLATION) return null;
-		throw e;
-	}
-}
 
 /** `?/archive` and `?/unarchive`: 404 when the row is not the user's, else `{ done: true }`. */
 export function archiveActions(
@@ -47,15 +38,13 @@ export function archiveActions(
 	return { archive: action(true), unarchive: action(false) };
 }
 
-/** `?/delete`: 409 with `message` while anything references the row, else deletes and redirects. */
+/** `?/delete`: 409 with `message` when a foreign key still references the row, else deletes and redirects. */
 export function deleteUnlessReferenced(
 	{
-		isReferenced,
 		remove,
 		message,
 		redirectTo
 	}: {
-		isReferenced: (userId: string, id: string) => Promise<boolean>;
 		remove: Write;
 		message: string;
 		redirectTo: string;
@@ -65,9 +54,14 @@ export function deleteUnlessReferenced(
 	return async ({ locals, params }: IdEvent) => {
 		const userId = requireUser(locals).id;
 		requireId(params.id);
-		if (await isReferenced(userId, params.id)) return formFail(409, { formError: message });
-		const rows = await catchForeignKey(() => remove(userId, params.id));
-		if (!rows) return formFail(409, { formError: message });
+		let rows;
+		try {
+			rows = await remove(userId, params.id);
+		} catch (e) {
+			if (pgErrorCode(e) === PG_FOREIGN_KEY_VIOLATION)
+				return formFail(409, { errors: { form: message } });
+			throw e;
+		}
 		if (rows.length === 0) notFound();
 		redirect(303, redirectTo);
 	};

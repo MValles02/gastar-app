@@ -28,13 +28,21 @@
 			formatMoney(Math.round((budget * today) / days), 'ARS')
 		)
 	);
+	const PACE = { ok: 'text-link', warning: 'text-warning', bad: 'text-destructive' };
 </script>
 
-<div class="chart" data-tone={tone}>
-	<svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true">
-		<polygon class="area" points={area} />
+<!-- The pace colour (currentColor): --link, not --primary, as the dark primary is 2.3:1 on the card. -->
+<div class={['relative h-22', PACE[tone]]}>
+	<svg
+		class="block size-full overflow-visible"
+		viewBox="0 0 {W} {H}"
+		preserveAspectRatio="none"
+		aria-hidden="true"
+	>
+		<polygon class="fill-current/12" points={area} />
 		<line
-			class="ideal"
+			class="stroke-input"
+			stroke-width="1.5"
 			x1="0"
 			y1={y(0)}
 			x2={W}
@@ -43,67 +51,24 @@
 			stroke-linecap="round"
 			vector-effect="non-scaling-stroke"
 		/>
-		<polyline class="spend" points={line} vector-effect="non-scaling-stroke" />
+		<polyline
+			class="fill-none stroke-current"
+			points={line}
+			stroke-width="2"
+			stroke-linejoin="round"
+			stroke-linecap="round"
+			vector-effect="non-scaling-stroke"
+		/>
 	</svg>
 	<!-- No viewBox, so the dot stays round while the chart stretches; cx/cy are percentages. -->
-	<svg class="dot" aria-hidden="true">
-		<circle cx="{(today / days) * 100}%" cy="{(y(points[today]) / H) * 100}%" />
+	<svg class="absolute inset-0 size-full overflow-visible" aria-hidden="true">
+		<circle
+			class="fill-current stroke-card"
+			r="0.375rem"
+			stroke-width="3"
+			cx="{(today / days) * 100}%"
+			cy="{(y(points[today]) / H) * 100}%"
+		/>
 	</svg>
-	<p class="visually-hidden">{text}</p>
+	<p class="sr-only">{text}</p>
 </div>
-
-<style>
-	.chart {
-		/* --link, not --primary: the dark primary is 2.3:1 on the card. */
-		--pace: var(--link);
-		position: relative;
-		height: 5.5rem;
-	}
-
-	.chart[data-tone='warning'] {
-		--pace: var(--warning);
-	}
-
-	.chart[data-tone='bad'] {
-		--pace: var(--negative);
-	}
-
-	svg {
-		display: block;
-		width: 100%;
-		height: 100%;
-		overflow: visible;
-	}
-
-	.area {
-		fill: color-mix(in srgb, var(--pace) 12%, transparent);
-	}
-
-	.ideal {
-		stroke: var(--border-strong);
-		stroke-width: 1.5;
-	}
-
-	.spend {
-		fill: none;
-		stroke: var(--pace);
-		stroke-width: 2;
-		stroke-linejoin: round;
-		stroke-linecap: round;
-	}
-
-	.dot {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		overflow: visible;
-	}
-
-	.dot circle {
-		r: 0.375rem;
-		fill: var(--pace);
-		stroke: var(--surface);
-		stroke-width: 3;
-	}
-</style>

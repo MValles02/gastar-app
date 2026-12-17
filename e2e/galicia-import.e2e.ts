@@ -5,12 +5,13 @@ import {
 	GALICIA_EMAIL,
 	gotoHydrated,
 	idByName,
-	login,
 	OTHER_EMAIL,
 	pick,
+	signedInAs,
 	upload,
 	withDb,
-	waitForHydration
+	waitForHydration,
+	saveInPlace
 } from './helpers';
 
 test.describe.configure({ mode: 'serial' });
@@ -18,7 +19,8 @@ test.describe.configure({ mode: 'serial' });
 let page: Page;
 
 /** The pending /imports row whose title contains `text`. */
-const rows = () => page.getByRole('main').getByRole('listitem');
+// The items to review: not the "Aprobados solos" section below them.
+const rows = () => page.locator('main li:not([aria-labelledby="auto-title"] *)');
 const row = (text: string) => rows().filter({ hasText: text });
 
 /** The user's imported items with their account, local day and signed amount, oldest key first. */
@@ -40,8 +42,7 @@ test.beforeAll(async ({ browser }) => {
 			, r as (delete from import_rules where user_id in (select id from u) and match_value ilike 'MOVISTAR%')
 			delete from galicia_connections where user_id in (select id from u)`
 	);
-	page = await browser.newPage();
-	await login(page, GALICIA_EMAIL);
+	page = await browser.newPage(signedInAs(GALICIA_EMAIL));
 });
 
 test.afterAll(async () => {
@@ -54,9 +55,8 @@ test('a statement lands its lines on the chosen pesos and dollar accounts', asyn
 	await expect(page).toHaveURL(/\/profile\/galicia$/);
 	await waitForHydration(page);
 	await pick(page, 'Pesos', 'Caja pesos');
-	await expect(page.getByRole('button', { name: /Pesos/ })).toContainText('Caja pesos');
 	await pick(page, 'Dólares', 'Caja dólares');
-	await expect(page.getByRole('button', { name: /Dólares/ })).toContainText('Caja dólares');
+	await saveInPlace(page);
 
 	await upload(page, visaStatement());
 	await expect(page).toHaveURL(/\/imports/);
@@ -186,14 +186,12 @@ test('a remembered merchant matches the same merchant with another reference cod
 test('another user cannot open the imported items', async ({ browser }) => {
 	await page.goto('/imports');
 	const itemHref = await row('TIENDA FICTICIA_CS').getByRole('link').first().getAttribute('href');
-	const ctx = await browser.newContext();
-	const p = await ctx.newPage();
+	const p = await browser.newPage(signedInAs(OTHER_EMAIL));
 	try {
-		await login(p, OTHER_EMAIL);
 		expect((await p.goto(itemHref!))!.status()).toBe(404);
 		await p.goto('/imports');
 		await expect(p.locator('main').getByText('TIENDA FICTICIA_CS')).toHaveCount(0);
 	} finally {
-		await ctx.close();
+		await p.close();
 	}
 });

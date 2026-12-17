@@ -33,15 +33,15 @@
 		<AuthTabs current="signup" />
 
 		{#if !data.signupOpen}
-			<p class="closed">{es.auth.signup.closed}</p>
+			<p class="text-center text-muted-foreground">{es.auth.signup.closed}</p>
 		{:else}
 			{#if data.googleEnabled}
 				<GoogleButton />
 			{/if}
 
-			<AuthForm action="?/signup" submitLabel={es.auth.signup.submit} error={form?.formError}>
+			<AuthForm action="?/signup" submitLabel={es.auth.signup.submit} error={form?.errors?.form}>
 				<Group outlineErrors>
-					<li class:bad={!!form?.errors?.name}>
+					<li data-invalid={!!form?.errors?.name || undefined}>
 						<TextField
 							id="name"
 							name="name"
@@ -49,11 +49,11 @@
 							autocomplete="name"
 							maxlength={USER_NAME_MAX_LENGTH}
 							required
-							value={form?.name ?? ''}
+							value={form?.values?.name ?? ''}
 							error={form?.errors?.name}
 						/>
 					</li>
-					<li class:bad={!!form?.errors?.email}>
+					<li data-invalid={!!form?.errors?.email || undefined}>
 						<TextField
 							id="email"
 							name="email"
@@ -62,11 +62,11 @@
 							autocapitalize="none"
 							required
 							autocomplete="email"
-							value={form?.email ?? ''}
+							value={form?.values?.email ?? ''}
 							error={form?.errors?.email}
 						/>
 					</li>
-					<li class:bad={!!form?.errors?.password}>
+					<li data-invalid={!!form?.errors?.password || undefined}>
 						<TextField
 							id="password"
 							name="password"
@@ -84,11 +84,3 @@
 		{/if}
 	</AuthPage>
 {/if}
-
-<style>
-	.closed {
-		margin: 0;
-		color: var(--text-muted);
-		text-align: center;
-	}
-</style>

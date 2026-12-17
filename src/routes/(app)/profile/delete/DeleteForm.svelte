@@ -21,18 +21,19 @@
 
 	let password = $state('');
 	// The drawer's post reports the failure here.
-	let posted = $state<{ formError?: string; reauth?: boolean } | undefined>();
-	const message = $derived(posted?.formError);
+	let posted = $state<{ errors?: { form?: string }; reauth?: boolean } | undefined>();
+	const message = $derived(posted?.errors?.form);
 	const hasPassword = $derived(reauthMode === 'password');
 	const needsGoogle = $derived(needsGoogleReauth(reauthMode, !!posted?.reauth));
 </script>
 
 {#snippet intro()}
-	<div class="intro">
+	<div class="flex flex-col items-center gap-2 text-center">
 		<Glyph icon="trash" tone="expense" size="hero" />
-		<p class="title" aria-hidden="true">{es.profile.delete.title}</p>
-		<p class="body">{es.profile.delete.body}</p>
-		{#if !hasPassword}<p class="body">{es.profile.delete.account(email)}</p>{/if}
+		<p class="font-size-sm text-muted-foreground">{es.profile.delete.body}</p>
+		{#if !hasPassword}<p class="font-size-sm text-muted-foreground">
+				{es.profile.delete.account(email)}
+			</p>{/if}
 	</div>
 {/snippet}
 
@@ -46,18 +47,17 @@
 		action="/profile/delete?/delete"
 		inPlace
 		onsubmit={() => (posted = undefined)}
-		onfailure={(data: { formError?: string; reauth?: boolean }) => (posted = data)}
+		onfailure={(data: { errors?: { form?: string }; reauth?: boolean }) => (posted = data)}
 		errorToast={es.profile.delete.failed}
 		submitLabel={es.profile.delete.action}
 		canSave={!hasPassword || !!password}
-		cancel={false}
 		danger
 	>
 		{@render intro()}
 
 		{#if hasPassword}
 			<Group outlineErrors>
-				<li class:bad={!!message}>
+				<li data-invalid={!!message || undefined}>
 					<Field
 						id="delete-password"
 						name="password"
@@ -74,23 +74,3 @@
 		{/if}
 	</FormShell>
 {/if}
-
-<style>
-	.intro {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--space-2);
-		text-align: center;
-	}
-
-	.title {
-		font-size: var(--font-size-xl);
-		font-weight: 600;
-	}
-
-	.body {
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-	}
-</style>

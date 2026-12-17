@@ -1,10 +1,10 @@
-import { DAY_MS } from '#lib/dates.ts';
-import { APP_TZ } from '#lib/locale.ts';
-import { dayStart, localDay } from '../../month';
+import { APP_TZ, DAY_MS } from '#lib/shared/runtime.js';
+import { dayStart, localDay } from '#lib/dates.ts';
+
 import { runEach, START_DELAY_MS } from '../sync-kit';
-import { syncIntervalHours } from './env';
+import * as env from '$app/env/private';
 import { listUsableConnections, mpOauthEnabled } from './oauth';
-import { runMpSync } from './sync';
+import { acquireMpSync } from './sync';
 
 const HOUR_MS = 3_600_000;
 /** Buenos Aires hour of the daily release report: MP mails the account owner every time one is ready. */
@@ -43,10 +43,12 @@ function reportDue(syncedUntil: Date | null, now: Date): boolean {
 const runAll = (report: boolean) =>
 	runEach(
 		listUsableConnections,
-		(userId) =>
-			runMpSync(userId, {
-				report: (syncedUntil) => report && reportDue(syncedUntil, new Date())
-			}),
+		async (userId) =>
+			(
+				await acquireMpSync(userId, {
+					report: (syncedUntil) => report && reportDue(syncedUntil, new Date())
+				})
+			)?.run(),
 		'mp'
 	);
 
@@ -57,7 +59,7 @@ const runAll = (report: boolean) =>
  */
 export function startMpScheduler(): void {
 	if (!mpOauthEnabled()) return;
-	const hours = syncIntervalHours();
+	const hours = env.MP_SYNC_INTERVAL_HOURS;
 	if (hours === null) {
 		console.error('mp sync scheduler: invalid MP_SYNC_INTERVAL_HOURS');
 		return;

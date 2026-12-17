@@ -1,166 +1,142 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import {
-	deleteMovements,
-	fillMovement,
-	login,
-	OTHER_EMAIL,
+	cleanupAfterEach,
+	dayStart,
+	gotoHydrated,
 	idByName,
-	postDelete,
-	gotoHydrated
+	insert,
+	OTHER_EMAIL,
+	pickerOffers,
+	post,
+	save,
+	setArchived,
+	signedInAs,
+	todayInAppTz,
+	userId,
+	withDb
 } from './helpers';
 
-const LOCKED = es.categories.errors.kindLocked;
+// Runs as otro: movements on the demo user would race the Inicio/Reportes month totals.
+test.use(signedInAs(OTHER_EMAIL));
 
-/** Creates a category through the form (JS) and returns its detail path. */
-async function createCategory(page: Page, name: string, o: { kind?: string } = {}) {
-	await gotoHydrated(page, '/categories/new');
-	await page.locator('input[name="name"]').fill(name);
-	if (o.kind) await page.getByRole('radio', { name: o.kind }).check();
-	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-	// Saving closes the drawer: still on the list.
-	await expect(page.getByRole('dialog')).toBeHidden();
-	await expect(page).toHaveURL(/\/categories$/);
-	return `/categories/${await idByName('categories', OTHER_EMAIL, name)}`;
+const unique = cleanupAfterEach(OTHER_EMAIL);
+
+type Category = { name: string; href: string };
+
+/** Inserts otro's categories `unique(prefix)` (of `kind`, null = Ambos); their movements go with them. */
+async function categories(prefixes: string[], kind: 'income' | 'outcome' | null = null) {
+	const user_id = await userId(OTHER_EMAIL);
+	const names = prefixes.map((p) => unique(p, 'movements', 'categories'));
+	const rows = names.map((name) => ({ user_id, name, kind, color: 'blue', icon: 'tag' }));
+	const ids = await insert('categories', rows);
+	return names.map((name, i): Category => ({ name, href: `/categories/${ids[i]}` }));
 }
 
-test('rows show the month total and Ambas stacks ARS over USD', async ({ page, baseURL }) => {
-	// Second user: movements on the demo user would race the Inicio/Reportes month totals.
-	await login(page, OTHER_EMAIL);
-	const stamp = Date.now();
-	const name = `Cat totales ${stamp}`;
-	const empty = `Cat vacía ${stamp}`;
-	const description = `Totales ${stamp}`;
-	const hrefs = [await createCategory(page, name), await createCategory(page, empty)];
-	try {
-		await fillMovement(page, {
-			type: 'Gasto',
-			amount: '1000',
-			description,
-			account: 'Otra cuenta pesos',
-			category: name
+/** Inserts otro's outcomes of today in `category`: [account name, amount in minor units]. */
+async function outcomes(category: Category, ...spent: [string, number][]) {
+	const user_id = await userId(OTHER_EMAIL);
+	const rows = [];
+	for (const [account, amount] of spent)
+		rows.push({
+			user_id,
+			type: 'outcome',
+			amount,
+			description: `Gasto ${category.name}`,
+			account_id: await idByName('financial_accounts', OTHER_EMAIL, account),
+			category_id: category.href.split('/').pop()!,
+			occurred_at: dayStart(todayInAppTz())
 		});
-		await page.getByRole('button', { name: 'Guardar' }).click();
-		await expect(page.getByText('Movimiento guardado.')).toBeVisible();
-		await fillMovement(page, {
-			type: 'Gasto',
-			amount: '10',
-			description,
-			account: 'Otra cuenta',
-			category: name
-		});
-		await page.getByRole('button', { name: 'Guardar' }).click();
-		await expect(page.getByText('Movimiento guardado.')).toBeVisible();
+	await insert('movements', rows);
+}
 
-		const row = (n: string) => page.locator('[role="listitem"]').filter({ hasText: n });
+test('rows show the month total and Ambas stacks ARS over USD', async ({ page }) => {
+	const [spent, empty] = await categories(['Cat totales', 'Cat vacía']);
+	await outcomes(spent, ['Otra cuenta pesos', 1_000_00], ['Otra cuenta', 10_00]);
 
-		await page.goto('/categories');
-		await expect(row(name)).toContainText('$1.000');
-		await expect(row(name)).not.toContainText('US$');
-		await expect(row(empty)).toContainText('$0');
+	const row = (c: Category) => page.locator('[role="listitem"]').filter({ hasText: c.name });
 
-		await page.goto('/categories?currency=USD');
-		await expect(row(name)).toContainText('US$10,00');
-		await expect(row(empty)).toContainText('US$0,00');
+	await page.goto('/categories');
+	await expect(row(spent)).toContainText('$1.000');
+	await expect(row(spent)).not.toContainText('US$');
+	await expect(row(empty)).toContainText('$0');
 
-		await page.goto('/categories?currency=both');
-		await expect(row(name)).toContainText(/\$1\.000[\s\S]*US\$10,00/);
-		await expect(page.getByRole('button', { name: /^Filtros/ })).toContainText('1');
-	} finally {
-		await deleteMovements(page, baseURL!, description);
-		for (const href of hrefs) await postDelete(page, baseURL!, href);
-	}
+	await page.goto('/categories?currency=USD');
+	await expect(row(spent)).toContainText('US$10,00');
+	await expect(row(empty)).toContainText('US$0,00');
+
+	await page.goto('/categories?currency=both');
+	await expect(row(spent)).toContainText(/\$1\.000[\s\S]*US\$10,00/);
+	await expect(page.getByRole('button', { name: /^Filtros/ })).toContainText('1');
 });
 
-test('a category with movements can only widen to Ambos, also server-side; the change persists and Deshacer restores it', async ({
-	page,
-	baseURL
+test('creating a category without an icon is rejected', async ({ page }) => {
+	const name = unique('Sin icono', 'categories');
+	const res = await post(page, '/categories/new', { name, color: 'green', kind: '' }, true);
+	const body = await res.json();
+	expect(body.type).toBe('failure');
+	expect(body.data).toContain(es.common.fields.pickIcon);
+
+	const rows = await withDb((sql) => sql`select id from categories where name = ${name}`);
+	expect(rows).toHaveLength(0);
+});
+
+test('a category with movements can only widen to Ambos, also server-side; Guardar keeps the change', async ({
+	page
 }) => {
-	await login(page, OTHER_EMAIL);
-	const stamp = Date.now();
-	const name = `Cat tipo ${stamp}`;
-	const description = `Tipo ${stamp}`;
-	const href = await createCategory(page, name, { kind: 'Gastos' });
-	try {
-		await fillMovement(page, {
-			type: 'Gasto',
-			amount: '100',
-			description,
-			account: 'Otra cuenta pesos',
-			category: name
-		});
-		await page.getByRole('button', { name: 'Guardar' }).click();
-		// Saving redirects back to /movements/new, so wait for the toast, not the URL.
-		await expect(page.getByText('Movimiento guardado.')).toBeVisible();
+	const [category] = await categories(['Cat tipo'], 'outcome');
+	await outcomes(category, ['Otra cuenta pesos', 100_00]);
+	const { name, href } = category;
 
-		await gotoHydrated(page, href);
-		await page.getByRole('button', { name: new RegExp('^' + es.ui.type) }).click();
-		// The kind picker stacks over the category drawer: the last dialog is the topmost.
-		const dialog = page.getByRole('dialog').last();
-		await expect(dialog.getByRole('button', { name: /^Ingresos/ })).toBeDisabled();
-		await expect(dialog.getByRole('button', { name: /^Gastos/ })).toBeEnabled();
-		await expect(dialog.getByRole('button', { name: /^Ambos/ })).toBeEnabled();
-		await expect(page.getByText(LOCKED)).toHaveCount(0);
-		await page.keyboard.press('Escape');
-		await expect(page.getByRole('dialog')).toHaveCount(1);
+	await gotoHydrated(page, href);
+	const dialog = page.getByRole('dialog');
+	const kind = (label: string) => dialog.getByRole('radio', { name: label, exact: true });
+	await expect(kind('Ingresos')).toBeDisabled();
+	await expect(kind('Gastos')).toBeEnabled();
+	await expect(kind('Ambos')).toBeEnabled();
 
-		const rejected = await page.request.post(`${href}?/update`, {
-			form: { kind: 'income' },
-			headers: { origin: baseURL!, 'x-sveltekit-action': 'true' }
-		});
-		const body = await rejected.json();
-		expect(body.type).toBe('failure');
-		expect(body.data).toContain(LOCKED);
+	const form = { name, icon: 'tag', color: 'green', kind: 'income' };
+	const body = await (await post(page, `${href}?/update`, form, true)).json();
+	expect(body.type).toBe('failure');
+	expect(body.data).toContain(es.categories.errors.kindLocked);
 
-		await page.getByRole('button', { name: new RegExp('^' + es.ui.type) }).click();
-		await dialog.getByRole('button', { name: /^Ambos/ }).click();
-		await expect(page.getByText('Cambio guardado.')).toBeVisible();
-		await gotoHydrated(page, href);
-		await expect(page.getByRole('button', { name: new RegExp('^' + es.ui.type) })).toContainText(
-			'Ambos'
-		);
-		await page.getByRole('button', { name: new RegExp('^' + es.ui.type) }).click();
-		await dialog.getByRole('button', { name: /^Gastos/ }).click();
-		await expect(page.getByText('Cambio guardado.')).toBeVisible();
-		await page.getByRole('button', { name: 'Deshacer' }).first().click();
-		await expect(page.getByRole('button', { name: new RegExp('^' + es.ui.type) })).toContainText(
-			'Ambos'
-		);
-	} finally {
-		await deleteMovements(page, baseURL!, description);
-		await postDelete(page, baseURL!, href);
-	}
+	await kind('Ambos').click();
+	await save(dialog).click();
+	await expect(dialog).toBeHidden();
+	await gotoHydrated(page, href);
+	await expect(kind('Ambos')).toBeChecked();
+});
+
+test('an income category is rejected for an expense and nothing is saved', async ({ page }) => {
+	const [category] = await categories(['Cat ingreso'], 'income');
+	const description = unique('Tipo cruzado');
+	const form = {
+		type: 'outcome',
+		occurredAt: '2024-02-27',
+		description,
+		amount: '1',
+		accountId: await idByName('financial_accounts', OTHER_EMAIL, 'Otra cuenta pesos'),
+		categoryId: category.href.split('/').pop()!
+	};
+	const body = await (await post(page, '/movements/new', form, true)).json();
+	expect(body.type).toBe('failure');
+	expect(body.status).toBe(400);
+	expect(body.data).toContain(es.movements.errors.kindMismatch.income);
+
+	await page.goto(`/movements?q=${encodeURIComponent(description)}`);
+	await expect(page.getByText(description)).toHaveCount(0);
 });
 
 test('archiving a category hides it from the new-movement picker and Desarchivar brings it back', async ({
-	page,
-	baseURL
+	page
 }) => {
-	await login(page, OTHER_EMAIL);
-	const name = `Cat archivo ${Date.now()}`;
-	const href = await createCategory(page, name);
-	try {
-		/** How many times the new-movement category picker offers the category. */
-		const offered = async () => {
-			await gotoHydrated(page, '/movements/new');
-			await page.getByRole('button', { name: /^Categoría/ }).click();
-			const dialog = page.getByRole('dialog').last();
-			await expect(dialog).toBeVisible();
-			return dialog.getByText(name, { exact: true }).count();
-		};
-		expect(await offered()).toBe(1);
+	const [{ name, href }] = await categories(['Cat archivo']);
+	expect(await pickerOffers(page, 'Categoría', name)).toBe(1);
 
-		await gotoHydrated(page, href);
-		await page.getByRole('button', { name: 'Archivar' }).click();
-		await page.getByRole('alertdialog').getByRole('button', { name: 'Archivar' }).click();
-		await expect(page.getByRole('button', { name: 'Desarchivar' })).toBeVisible();
-		expect(await offered()).toBe(0);
+	await setArchived(page, href, true);
+	await expect(page.getByRole('button', { name: es.lifecycle.unarchive })).toBeVisible();
+	expect(await pickerOffers(page, 'Categoría', name)).toBe(0);
 
-		await gotoHydrated(page, href);
-		await page.getByRole('button', { name: 'Desarchivar' }).click();
-		await expect(page.getByRole('button', { name: 'Archivar', exact: true })).toBeVisible();
-		expect(await offered()).toBe(1);
-	} finally {
-		await postDelete(page, baseURL!, href);
-	}
+	await setArchived(page, href, false);
+	expect(await pickerOffers(page, 'Categoría', name)).toBe(1);
 });

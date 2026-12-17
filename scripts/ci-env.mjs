@@ -12,9 +12,7 @@ const e2e = [
 	'BETTER_AUTH_URL=http://localhost:5173',
 	'ORIGIN=http://localhost:5173',
 	// CI-only demo password for the throwaway database.
-	`SEED_PASSWORD=${DEFAULT_SEED_PASSWORD}`,
-	// Google Chrome preinstalled on the ubuntu runner image; no browser download.
-	'CHROMIUM_PATH=/usr/bin/google-chrome'
+	`SEED_PASSWORD=${DEFAULT_SEED_PASSWORD}`
 ];
 const lines = { checks, e2e }[process.argv[2]];
 if (!lines) {

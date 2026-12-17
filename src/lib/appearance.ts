@@ -1,54 +1,15 @@
-export const ACCOUNT_ICONS = [
-	{ key: 'bank', label: 'Banco' },
-	{ key: 'wallet', label: 'Billetera' },
-	{ key: 'cash', label: 'Efectivo' },
-	{ key: 'card', label: 'Tarjeta' },
-	{ key: 'piggy-bank', label: 'Alcancía' },
-	{ key: 'dollar', label: 'Dólar' },
-	{ key: 'coins', label: 'Monedas' },
-	{ key: 'safe', label: 'Caja fuerte' },
-	{ key: 'briefcase', label: 'Maletín' },
-	{ key: 'phone', label: 'Celular' }
-] as const;
+import { es } from './copy/es';
 
-// Category glyphs: everyday spending and income. 'home' shares its glyph with the nav icon.
-export const CATEGORY_ICONS = [
-	{ key: 'tag', label: 'Etiqueta' },
-	{ key: 'cart', label: 'Supermercado' },
-	{ key: 'food', label: 'Comida' },
-	{ key: 'transport', label: 'Transporte' },
-	{ key: 'car', label: 'Auto' },
-	{ key: 'home', label: 'Hogar' },
-	{ key: 'health', label: 'Salud' },
-	{ key: 'education', label: 'Educación' },
-	{ key: 'entertainment', label: 'Entretenimiento' },
-	{ key: 'gift', label: 'Regalos' },
-	{ key: 'travel', label: 'Viajes' },
-	{ key: 'services', label: 'Servicios' },
-	{ key: 'clothing', label: 'Ropa' },
-	{ key: 'pets', label: 'Mascotas' },
-	{ key: 'salary', label: 'Sueldo' }
-] as const;
+/** Each key of a label catalogue with its label, in catalogue order. */
+const entries = <K extends string>(labels: Record<K, string>) =>
+	(Object.entries(labels) as [K, string][]).map(([key, label]) => ({ key, label }));
 
-// Generic names on purpose: Categories reuses these swatches.
-export const SWATCHES = [
-	{ key: 'green', label: 'Verde' },
-	{ key: 'teal', label: 'Turquesa' },
-	{ key: 'sky', label: 'Celeste' },
-	{ key: 'blue', label: 'Azul' },
-	{ key: 'indigo', label: 'Índigo' },
-	{ key: 'violet', label: 'Violeta' },
-	{ key: 'plum', label: 'Ciruela' },
-	{ key: 'pink', label: 'Rosa' },
-	{ key: 'red', label: 'Rojo' },
-	{ key: 'orange', label: 'Naranja' },
-	{ key: 'amber', label: 'Ámbar' },
-	{ key: 'ochre', label: 'Ocre' },
-	{ key: 'olive', label: 'Oliva' },
-	{ key: 'brown', label: 'Marrón' },
-	{ key: 'slate', label: 'Pizarra' },
-	{ key: 'gray', label: 'Gris' }
-] as const;
+// Account and category glyphs and the swatches both reuse (es.appearance labels them).
+export const ACCOUNT_ICONS = entries(es.appearance.accountIcons);
+
+export const CATEGORY_ICONS = entries(es.appearance.categoryIcons);
+
+export const SWATCHES = entries(es.appearance.swatches);
 
 export type AccountIconKey = (typeof ACCOUNT_ICONS)[number]['key'];
 export type CategoryIconKey = (typeof CATEGORY_ICONS)[number]['key'];
@@ -83,12 +44,8 @@ export function categoryLook(c: Stored, fallback: 'categories' | null = 'categor
 	return { icon: toCategoryIconKey(c.icon) ?? fallback, color: toSwatchKey(c.color) };
 }
 
-/** CSS colour for a category/account swatch; no colour falls back to the primary tone app-wide. */
-export const swatchVar = (c: string | null | undefined) =>
-	c ? `var(--swatch-${c})` : 'var(--primary)';
-
-/** What a component's `data-tone` can name: a money tone, a state tone or a swatch. */
+/** What a `tone-*` class can name: a money tone, a state tone or a swatch. */
 export type Tone = 'income' | 'expense' | 'neutral' | 'muted' | 'warning' | 'primary' | SwatchKey;
 
-/** A stored swatch as a tone; no (or unknown) colour falls back to primary, like `swatchVar`. */
+/** A stored swatch as a tone; no (or unknown) colour falls back to primary (`tone-<key>` in markup). */
 export const toneOf = (c: string | null | undefined): Tone => toSwatchKey(c ?? null) ?? 'primary';

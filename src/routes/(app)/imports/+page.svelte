@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formError } from '#lib/form.ts';
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
@@ -6,13 +7,12 @@
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { afterNavigate, refreshAll } from '$app/navigation';
-	import { ALREADY_REVIEWED, cardNetworkName, UNMATCHED_FAILED } from '#lib/imports.ts';
+	import { cardNetworkName } from '#lib/imports.ts';
 	import { stripFlags } from '#lib/nav-stack.svelte.ts';
 	import { IMPORT_FLAGS } from '#lib/toast-flags.ts';
 	import EmptyState from '#lib/components/base/EmptyState.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import CircleButton from '#lib/components/base/CircleButton.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import { es } from '#lib/copy/es.ts';
@@ -24,12 +24,6 @@
 	let { data }: { data: PageData } = $props();
 
 	const t = es.imports.inbox;
-
-	const DONE_MESSAGES = {
-		approved: t.approved,
-		rejected: t.rejected,
-		stale: ALREADY_REVIEWED
-	};
 
 	const bulkMessage = $derived.by(() => {
 		if (!data.bulk) return null;
@@ -44,10 +38,7 @@
 	const stripDone = () => stripFlags(IMPORT_FLAGS);
 	afterNavigate(({ shallow, type }) => {
 		if (shallow && type === 'goto') return;
-		if (data.done) {
-			(data.done === 'stale' ? toast.info : toast.success)(DONE_MESSAGES[data.done]);
-			stripDone();
-		} else if (data.bulk && bulkMessage) {
+		if (data.bulk && bulkMessage) {
 			(data.bulk.skipped === 0 && data.bulk.approved > 0 ? toast.success : toast.info)(bulkMessage);
 			stripDone();
 		} else if (data.upload && uploadMessage) {
@@ -56,19 +47,16 @@
 		}
 	});
 
+	// A run seen on this page ends in "Listo"; on a fresh load the last sync time stands alone.
+	let watched = $state(false);
 	// Poll while the lease is held (also a scheduled run found on load): the progress and the list
 	// fill in on their own, payments first and the report items when the report lands (1-3 min).
 	// refreshAll keeps the review drawer's shallow-route state (invalidateAll would reset it and close it).
 	$effect(() => {
 		if (!data.running) return;
+		watched = true;
 		const id = setInterval(() => refreshAll(), 2000);
 		return () => clearInterval(id);
-	});
-
-	// A run seen on this page ends in "Listo"; on a fresh load the last sync time stands alone.
-	let watched = $state(false);
-	$effect(() => {
-		if (data.running) watched = true;
 	});
 
 	// After a statement upload: "3 movimientos nuevos, 2 aprobados automáticamente."
@@ -107,14 +95,14 @@
 			label: t.discard,
 			icon: 'close',
 			done: t.rejected,
-			failed: UNMATCHED_FAILED.discard
+			failed: t.unmatchedFailed.discard
 		},
 		{
 			action: 'keepUnmatched',
 			label: t.keep,
 			icon: 'check',
 			done: t.kept,
-			failed: UNMATCHED_FAILED.keep
+			failed: t.unmatchedFailed.keep
 		}
 	] as const;
 </script>
@@ -124,8 +112,10 @@
 </svelte:head>
 
 {#snippet sync()}
-	<span class="sync">
-		{#if linked && data.lastRun}<span class="ago">{data.lastRun}</span>{/if}
+	<span class="flex items-center gap-2">
+		{#if linked && data.lastRun}<span class="ago font-size-xs text-muted-foreground">
+				{data.lastRun}
+			</span>{/if}
 		{#if linked && !data.needsReconnect}
 			<form method="POST" action="?/sync" use:enhance>
 				<CircleButton type="submit" icon="refresh" label={t.sync} disabled={data.running} />
@@ -134,37 +124,43 @@
 	</span>
 {/snippet}
 
-<Header title={t.title} back={{ href: resolve(''), label: t.back }} action={sync} />
+<Header title={t.title} back={resolve('')} action={sync} />
 
-<div class="page">
-	{#if data.done && !ready.current}<p role="status">{DONE_MESSAGES[data.done]}</p>{/if}
-	{#if bulkMessage && !data.done && !ready.current}<p role="status">{bulkMessage}</p>{/if}
-	{#if uploadMessage && !data.done && !data.bulk && !ready.current}<p role="status">
+<div class="flex flex-col gap-6">
+	{#if bulkMessage && !ready.current}<p role="status">{bulkMessage}</p>{/if}
+	{#if uploadMessage && !data.bulk && !ready.current}<p role="status">
 			{uploadMessage}
 		</p>{/if}
 
 	{#if data.mpLinked && data.running}
-		<p class="status" role="status">{t.syncing}</p>
+		<p class="px-4 font-size-sm text-muted-foreground" role="status">{t.syncing}</p>
 	{:else if linked}
-		<div class="messages">
+		<div class="flex flex-col gap-1 px-4">
 			{#if status}
-				<p class="status" class:error={data.needsReconnect || !!data.lastError} role="status">
+				<!-- One quiet line: muted, red when something failed. -->
+				<p
+					class={[
+						'font-size-sm',
+						data.needsReconnect || data.lastError ? 'text-destructive' : 'text-muted-foreground'
+					]}
+					role="status"
+				>
 					{status}{#if data.needsReconnect}<a
-							class="reconnect"
+							class="ms-1 font-medium text-link"
 							href={resolve('profile/mercado-pago')}
 						>
 							{t.reconnect}
 						</a>{/if}
 				</p>
 			{/if}
-			{#if gmailStatus}<p class="status error" role="status">{gmailStatus}</p>{/if}
+			{#if gmailStatus}<p class="font-size-sm text-destructive" role="status">{gmailStatus}</p>{/if}
 		</div>
 	{/if}
 
 	{#if data.unknownCards.length > 0}
 		<Group aria-label={t.cardsLabel}>
 			{#each data.unknownCards as c (c.network + c.last4)}
-				{#snippet pick()}<span class="pick">{t.pickCard}</span>{/snippet}
+				{#snippet pick()}<span class="text-muted-foreground">{t.pickCard}</span>{/snippet}
 				<Row
 					href={resolve(`profile/gmail/cards/${c.slug}`)}
 					glyph={{ icon: 'card', tone: 'warning' }}
@@ -184,7 +180,8 @@
 						<Amount cents={item.amount} currency={item.currency} tone="expense" />
 					{/snippet}
 					{#snippet choices()}
-						<span class="choices">
+						<!-- An alert without a statement line: Descartar and Dejar side by side. -->
+						<span class="flex gap-2">
 							{#each unmatchedActions as a (a.action)}
 								<form
 									method="POST"
@@ -194,9 +191,7 @@
 											if (result.type === 'success') {
 												toast.success(a.done);
 											} else if (result.type === 'failure') {
-												toast.error(
-													(result.data as { message?: string } | undefined)?.message ?? a.failed
-												);
+												toast.error(formError(result.data) ?? a.failed);
 											} else {
 												toast.error(a.failed);
 											}
@@ -223,7 +218,7 @@
 	{#if data.groups.length === 0}
 		<EmptyState icon="movements" text={t.empty} />
 	{:else}
-		<div class="groups">
+		<div class="flex flex-col gap-6">
 			{#each data.groups as g (g.day)}
 				<section aria-labelledby="day-{g.day}">
 					<SectionLabel id="day-{g.day}" text={g.heading} />
@@ -237,11 +232,48 @@
 		</div>
 	{/if}
 
-	{#if data.autoCount > 0}
-		<a class="auto" href={resolve('imports/auto')}>
-			<span class="label">{t.autoLink(data.autoCount)}</span>
-			<Icon name="chevron-right" size="sm" />
-		</a>
+	{#if data.auto.length > 0}
+		<!-- What already counted, one tap away from undoing it. -->
+		<section aria-labelledby="auto-title">
+			<SectionLabel id="auto-title" text={es.imports.auto.title} />
+			<Group>
+				{#each data.auto as item (item.id)}
+					{#snippet value()}
+						<Amount
+							cents={item.amount}
+							currency={item.currency}
+							tone={item.isCredit ? 'income' : 'expense'}
+						/>
+					{/snippet}
+					{#snippet undo()}
+						<form
+							method="POST"
+							action="?/undoApprove"
+							use:enhance={() =>
+								async ({ result, update }) => {
+									if (result.type === 'success') toast.success(es.imports.auto.undone);
+									else
+										toast.error(
+											(result.type === 'failure' && formError(result.data)) ||
+												es.imports.errors.undoFailed
+										);
+									await update();
+								}}
+						>
+							<input type="hidden" name="id" value={item.id} />
+							<CircleButton type="submit" icon="undo" label={es.imports.auto.undo(item.title)} />
+						</form>
+					{/snippet}
+					<Row
+						glyph={item.look ? { category: item.look } : { icon: 'transfer', tone: 'transfer' }}
+						title={item.title}
+						subtitle={item.target ? es.imports.auto.meta(item.target, item.date) : item.date}
+						trailing={value}
+						action={undo}
+					/>
+				{/each}
+			</Group>
+		</section>
 	{/if}
 
 	{#if data.suggested > 0}
@@ -258,89 +290,3 @@
 		</ConfirmDialog>
 	{/if}
 </div>
-
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	.messages {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-		padding-inline: var(--space-4);
-	}
-
-	/* One quiet line: muted, red when something failed. */
-	.status {
-		margin: 0;
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-	}
-
-	.sync {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-	}
-
-	.ago {
-		color: var(--text-muted);
-		font-size: var(--font-size-xs);
-	}
-
-	.page > .status {
-		padding-inline: var(--space-4);
-	}
-
-	.status.error {
-		color: var(--negative);
-	}
-
-	.reconnect {
-		margin-inline-start: var(--space-1);
-		color: var(--link);
-		font-weight: 500;
-	}
-
-	.pick {
-		color: var(--text-muted);
-	}
-
-	/* A quiet line, not a card: what already counted, one tap away from undoing it. */
-	.auto {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: var(--tap-target);
-		padding-inline: var(--space-4);
-		color: var(--text-muted);
-		font-size: var(--font-size-sm);
-		font-weight: 500;
-		text-decoration: none;
-	}
-
-	.auto .label {
-		flex: 1;
-	}
-
-	.auto:focus-visible {
-		outline: 2px solid var(--ring);
-		outline-offset: 2px;
-		border-radius: var(--radius-card);
-	}
-
-	/* An alert without a statement line: Descartar and Dejar side by side. */
-	.choices {
-		display: flex;
-		gap: var(--space-2);
-	}
-
-	.groups {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-</style>

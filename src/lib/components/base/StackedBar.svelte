@@ -20,30 +20,10 @@
 	});
 </script>
 
-<div class="bar" aria-hidden="true">
-	<svg viewBox="0 0 100 1" preserveAspectRatio="none">
+<div class="h-meter w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+	<svg class="block size-full" viewBox="0 0 100 1" preserveAspectRatio="none">
 		{#each rects as r, i (i)}
-			<rect class="stack-seg" data-tone={r.tone} x={r.x} y="0" width={r.width} height="1" />
+			<rect class="fill-(--tone) tone-{r.tone}" x={r.x} y="0" width={r.width} height="1" />
 		{/each}
 	</svg>
 </div>
-
-<style>
-	.bar {
-		width: 100%;
-		height: var(--size-meter);
-		border-radius: var(--radius-pill);
-		background: var(--muted);
-		overflow: hidden;
-	}
-
-	svg {
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-
-	.stack-seg {
-		fill: var(--tone);
-	}
-</style>

@@ -4,24 +4,15 @@
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { followRedirect } from '#lib/nav-stack.svelte.ts';
+	import { followRedirect, markReplace, upOnClick } from '#lib/nav-stack.svelte.ts';
 	import { resolve } from '$app/paths';
-	import Card from '#lib/components/base/Card.svelte';
 	import Button from '#lib/components/base/Button.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { es } from '#lib/copy/es.ts';
-	import FormActions from '#lib/components/FormActions.svelte';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import Toggle from '#lib/components/base/Toggle.svelte';
-	import { openShallow } from '#lib/open-shallow.ts';
 	import { PLAN_CURRENCY } from '#lib/plan.ts';
-	import {
-		setupStepHref,
-		WIZARD_STEPS,
-		WIZARD_TITLES,
-		withWizard,
-		wizardStep
-	} from '#lib/plan-wizard.ts';
+	import { setupStepHref, WIZARD_STEPS, wizardStep } from '#lib/plan-wizard.ts';
 	import LimitList from '../LimitList.svelte';
 	import RecurringRow from '../RecurringRow.svelte';
 	import SavingsOptions from '../SavingsOptions.svelte';
@@ -31,36 +22,62 @@
 
 	// Steps share this component, so the switch starts on until step 5 is the first one loaded.
 	let repeat = $state(untrack(() => data.repeats ?? true));
-	const newRule = (type: 'income' | 'outcome') =>
-		withWizard(`/plan/recurring/new?type=${type}`, data.step);
+
+	const QUESTION = 'font-display font-size-page font-medium tracking-title';
+	const KV = 'flex min-h-12 items-center justify-between gap-3';
+	const DT = 'font-medium text-muted-foreground';
+	const DD = 'm-0 font-medium tabular-nums';
+	// The last figure, what is left for spending, reads in full contrast.
+	const SUM = 'm-0 font-semibold text-foreground tabular-nums';
 </script>
 
 <svelte:head>
 	<title>{es.ui.docTitle(es.plan.setup.title)}</title>
 </svelte:head>
 
+<!-- Cancelar (step 1) or Atrás, and Siguiente/Guardar: steps replace each other in the history. -->
 {#snippet bar(submitLabel: string, nextHref?: string)}
-	<FormActions
-		cancelHref={data.step === 1 ? '/plan' : setupStepHref(data.step - 1)}
-		cancelLabel={data.step === 1 ? es.ui.cancel : es.plan.setup.prev}
-		{submitLabel}
-		submitHref={nextHref}
-	/>
+	{@const backHref = resolve((data.step === 1 ? '/plan' : setupStepHref(data.step - 1)) as '')}
+	<!-- Pinned to the bottom of the viewport: Cancelar/Atrás 1 : Siguiente 2. -->
+	<div
+		class="sticky bottom-0 z-2 -mx-gutter mt-auto flex gap-3 bg-background px-gutter pt-3 pb-safe-bottom-sm shadow-bar-top"
+	>
+		<Button href={backHref} onclick={upOnClick(backHref)} variant="outline" class="min-w-0 flex-1">
+			{data.step === 1 ? es.ui.cancel : es.plan.setup.prev}
+		</Button>
+		{#if nextHref}
+			<Button
+				href={resolve(nextHref as '')}
+				data-sveltekit-replacestate
+				onclick={markReplace}
+				class="min-w-0 flex-2"
+			>
+				{submitLabel}
+			</Button>
+		{:else}
+			<Button type="submit" class="min-w-0 flex-2">{submitLabel}</Button>
+		{/if}
+	</div>
 {/snippet}
 
 {#snippet question()}
-	<h1 class="question">{WIZARD_TITLES[data.step - 1]}</h1>
+	<h1 class={QUESTION}>{es.plan.setup.questions[data.step - 1]}</h1>
 {/snippet}
 
-<div class="wizard root">
-	<ol class="steps" aria-label={es.plan.setup.steps}>
-		{#each WIZARD_TITLES as label, i (label)}
+<!-- No header on this screen: the progress bar starts the page. The footer sits at the bottom of the
+     screen, like the canvas (no tab bar here, so the root takes back the layout's bottom padding);
+     step forms grow so their footer can drop too. -->
+<div class="-mb-page-end flex min-h-dvh flex-col gap-4 pt-safe-top pb-wizard-end">
+	<ol
+		class="m-0 grid list-none auto-cols-fr grid-flow-col gap-1 p-0"
+		aria-label={es.plan.setup.steps}
+	>
+		{#each es.plan.setup.questions as label, i (label)}
 			<li
-				class:done={i + 1 < data.step}
-				class:current={i + 1 === data.step}
+				class={['h-1 rounded-xs', i + 1 <= data.step ? 'bg-primary' : 'bg-muted']}
 				aria-current={i + 1 === data.step ? 'step' : undefined}
 			>
-				<span class="visually-hidden">{i + 1}. {label}</span>
+				<span class="sr-only">{i + 1}. {label}</span>
 			</li>
 		{/each}
 	</ol>
@@ -68,7 +85,7 @@
 
 	{#if data.step === 1 || data.step === 2}
 		{@const income = data.step === 1}
-		{@const ruleHref = newRule(income ? 'income' : 'outcome')}
+		{@const ruleHref = `/plan/recurring/new?type=${income ? 'income' : 'outcome'}`}
 		{@render question()}
 		<section class="group">
 			<SectionLabel
@@ -76,19 +93,20 @@
 				text={income ? es.plan.recurring.incomeTitle : es.plan.recurring.outcomeTitle}
 				action={{
 					href: resolve(ruleHref as ''),
-					label: income ? es.plan.recurring.newIncome : es.plan.recurring.newOutcome,
-					onclick: (e) => openShallow(e, resolve(ruleHref as ''), 'newRule')
+					label: income ? es.plan.recurring.newIncome : es.plan.recurring.newOutcome
 				}}
 			/>
 			<Group>
 				{#each data.active as r (r.id)}
-					<RecurringRow row={r} wizard={data.step} />
+					<RecurringRow row={r} />
 				{:else}
-					<p class="empty">{income ? es.plan.recurring.noIncomes : es.plan.recurring.noOutcomes}</p>
+					<p class="px-4 py-3 text-muted-foreground">
+						{income ? es.plan.recurring.noIncomes : es.plan.recurring.noOutcomes}
+					</p>
 				{/each}
 			</Group>
 			{#if data.active.length}
-				<p class="total">
+				<p class="flex justify-between px-1 pt-3 font-semibold tabular-nums">
 					<span>{es.plan.setup.total}</span>
 					<Amount
 						cents={income ? data.total : -data.total}
@@ -102,22 +120,21 @@
 			<SectionLabel as="h3" text={es.plan.recurring.inactiveTitle} />
 			<Group>
 				{#each data.inactive as r (r.id)}
-					<RecurringRow row={r} wizard={data.step} />
+					<RecurringRow row={r} />
 				{/each}
 			</Group>
 		{/if}
 		{#if data.suggestions.length}
 			<SectionLabel as="h3" text={es.plan.setup.suggestionsTitle} />
-			<p class="muted small">{es.plan.setup.suggestionsHint}</p>
+			<p class="font-size-sm text-muted-foreground">{es.plan.setup.suggestionsHint}</p>
 			<Group>
 				{#each data.suggestions as s (s.id)}
-					{@const href = `${withWizard('/plan/recurring/new?type=outcome', wizardStep('bills'))}&suggestion=${s.id}`}
+					{@const href = `/plan/recurring/new?type=outcome&suggestion=${s.id}`}
 					{#snippet value()}
 						<Amount cents={-s.amount} currency={s.currency} tone="expense" />
 					{/snippet}
 					<Row
 						href={resolve(href as '')}
-						onclick={(e) => openShallow(e, resolve(href as ''), 'newRule')}
 						glyph={{ category: null }}
 						title={s.description}
 						trailing={value}
@@ -133,24 +150,26 @@
 			method="POST"
 			action="?/savings"
 			use:enhance={() => (input) => followRedirect(input, { reset: false })}
-			class="wizard"
+			class="flex flex-1 flex-col gap-4"
 			novalidate
 		>
-			<Card pad="sm">
-				<SavingsOptions
-					currency={PLAN_CURRENCY}
-					income={data.income}
-					initial={data.savings}
-					error={form?.formError}
-				/>
-			</Card>
+			<SavingsOptions
+				currency={PLAN_CURRENCY}
+				income={data.income}
+				initial={data.savings}
+				error={form?.errors?.form}
+			/>
 			{@render bar(es.plan.setup.next)}
 		</form>
 	{:else if data.step === 4}
 		{@render question()}
-		{@const limitHref = withWizard('/plan/limits/new', wizardStep('limits'))}
 		{#if data.canSuggest}
-			<form method="POST" action="?/suggested" use:enhance class="suggest">
+			<form
+				method="POST"
+				action="?/suggested"
+				use:enhance={() => followRedirect}
+				class="flex flex-1"
+			>
 				<Button type="submit" variant="outline" class="w-full">{es.plan.setup.useSuggested}</Button>
 			</form>
 		{/if}
@@ -159,56 +178,54 @@
 				as="h3"
 				text={es.plan.limits.title}
 				action={{
-					href: resolve(limitHref as ''),
-					label: es.plan.limits.new,
-					onclick: (e) => openShallow(e, resolve(limitHref as ''), 'newLimit')
+					href: resolve('plan/limits/new'),
+					label: es.plan.limits.new
 				}}
 			/>
-			<LimitList limits={data.limits} wizard={wizardStep('limits')} />
+			<LimitList limits={data.limits} />
 		</section>
 		{@render bar(es.plan.setup.next, setupStepHref(wizardStep('summary')))}
 	{:else}
 		{@const s = data.summary!}
-		<h1 class="question">
-			{es.plan.setup.summaryTitle(WIZARD_TITLES[data.step - 1], data.monthName ?? '')}
+		<h1 class={QUESTION}>
+			{es.plan.setup.summaryTitle(es.plan.setup.questions[data.step - 1], data.monthName ?? '')}
 		</h1>
-		<Card>
-			<dl class="figures">
-				<div class="kv">
-					<dt>{es.plan.income}</dt>
-					<dd>
-						<Amount cents={s.income} currency={PLAN_CURRENCY} tone="income" />
-					</dd>
+		<dl class="m-0 rounded-card border border-card-edge bg-card px-5 font-size-sm shadow-card">
+			<div class={KV}>
+				<dt class={DT}>{es.plan.income}</dt>
+				<dd class={DD}>
+					<Amount cents={s.income} currency={PLAN_CURRENCY} tone="income" />
+				</dd>
+			</div>
+			<div class={KV}>
+				<dt class={DT}>{es.plan.bills}</dt>
+				<dd class={DD}>
+					<Amount cents={-s.bills} currency={PLAN_CURRENCY} tone="expense" />
+				</dd>
+			</div>
+			<div class={KV}>
+				<dt class={DT}>{es.plan.savings.title}</dt>
+				<dd class={DD}><Amount cents={s.savings} currency={PLAN_CURRENCY} /></dd>
+			</div>
+			{#each s.limits as l (l.categoryId)}
+				<div class={KV}>
+					<dt class={DT}>{es.plan.setup.limitOf(l.name)}</dt>
+					<dd class={DD}><Amount cents={l.amount} currency={l.currency} tone="expense" /></dd>
 				</div>
-				<div class="kv">
-					<dt>{es.plan.bills}</dt>
-					<dd>
-						<Amount cents={-s.bills} currency={PLAN_CURRENCY} tone="expense" />
-					</dd>
+			{:else}
+				<div class={KV}>
+					<dt class={DT}>{es.plan.limits.title}</dt>
+					<dd class={DD}>{es.plan.setup.noLimits}</dd>
 				</div>
-				<div class="kv">
-					<dt>{es.plan.savings.title}</dt>
-					<dd><Amount cents={s.savings} currency={PLAN_CURRENCY} /></dd>
-				</div>
-				{#each s.limits as l (l.categoryId)}
-					<div class="kv">
-						<dt>{es.plan.setup.limitOf(l.name)}</dt>
-						<dd><Amount cents={l.amount} currency={l.currency} tone="expense" /></dd>
-					</div>
-				{:else}
-					<div class="kv">
-						<dt>{es.plan.limits.title}</dt>
-						<dd>{es.plan.setup.noLimits}</dd>
-					</div>
-				{/each}
-				<div class="kv sum">
-					<dt>{es.plan.setup.forSpending}</dt>
-					<dd><Amount cents={s.forSpending} currency={PLAN_CURRENCY} /></dd>
-				</div>
-			</dl>
-		</Card>
+			{/each}
+			<div class={KV}>
+				<dt class={SUM}>{es.plan.setup.forSpending}</dt>
+				<dd class={SUM}><Amount cents={s.forSpending} currency={PLAN_CURRENCY} /></dd>
+			</div>
+		</dl>
 		{#if s.forSpending < 0}
-			<p class="warn">
+			<!-- A warning, not an error: muted box, alert icon in the text colour. -->
+			<p class="flex items-center gap-2 rounded-lg bg-muted px-4 py-3 font-size-sm font-medium">
 				<Icon name="alert" size="sm" />{es.plan.setup.overBudget}
 			</p>
 		{/if}
@@ -216,7 +233,7 @@
 			method="POST"
 			action="?/finish"
 			use:enhance={() => (input) => followRedirect(input)}
-			class="wizard"
+			class="flex flex-1 flex-col gap-4"
 		>
 			<Group>
 				<Row title={es.plan.setup.repeat} labelFor="repeat">
@@ -225,143 +242,10 @@
 					{/snippet}
 				</Row>
 			</Group>
-			<p id="repeat-note" class="muted small">
+			<p id="repeat-note" class="font-size-sm text-muted-foreground">
 				{repeat ? es.plan.setup.repeatOn : es.plan.setup.repeatOff(data.monthName ?? '')}
 			</p>
 			{@render bar(es.ui.save)}
 		</form>
 	{/if}
 </div>
-
-<style>
-	.wizard {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-
-	/* No header on this screen: the progress bar starts the page. */
-	.root {
-		padding-top: calc(var(--space-4) + env(safe-area-inset-top));
-	}
-
-	/* The footer sits at the bottom of the screen, 30px up, like the canvas (no tab bar here, so the
-	   root takes back .content's bottom padding, see (app)/+layout.svelte). Step forms grow so
-	   their footer can drop too. */
-	.root {
-		box-sizing: border-box;
-		min-height: 100dvh;
-		margin-bottom: calc(-1 * (var(--space-8) + 4.5rem + env(safe-area-inset-bottom)));
-		padding-bottom: calc(18px + env(safe-area-inset-bottom));
-	}
-
-	.root > form {
-		flex: 1;
-	}
-
-	.wizard :global(.bar) {
-		margin-top: auto;
-	}
-
-	/* Cancelar/Atrás 1 : Siguiente 2. */
-	.wizard :global(.bar > :last-child) {
-		flex-grow: 2;
-	}
-
-	.question {
-		font-family: var(--font-display);
-		font-size: var(--font-size-xl);
-		font-weight: 500;
-		letter-spacing: -0.015em;
-		line-height: 1.2;
-	}
-
-	.steps {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		/* One equal column per step. */
-		grid-auto-flow: column;
-		grid-auto-columns: 1fr;
-		gap: 4px;
-	}
-
-	.steps li {
-		height: 4px;
-		border-radius: 2px;
-		background: var(--muted);
-	}
-
-	.steps .done,
-	.steps .current {
-		background: var(--primary);
-	}
-
-	/* A warning, not an error: muted box, alert icon in the text colour. */
-	.warn {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		padding: var(--space-3) var(--space-4);
-		border-radius: var(--radius);
-		background: var(--muted);
-		font-size: var(--font-size-sm);
-		font-weight: 500;
-	}
-
-	.muted {
-		color: var(--text-muted);
-	}
-
-	.small {
-		font-size: var(--font-size-sm);
-	}
-
-	.suggest {
-		display: flex;
-	}
-
-	.empty {
-		padding: var(--space-3) var(--space-4);
-		color: var(--text-muted);
-	}
-
-	.total {
-		display: flex;
-		justify-content: space-between;
-		padding: var(--space-3) var(--space-1) 0;
-		font-weight: 600;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.figures {
-		padding: 0 1.25rem;
-		font-size: var(--font-size-sm);
-	}
-
-	.kv {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-		min-height: 3rem;
-	}
-
-	.figures dt {
-		font-weight: 500;
-		color: var(--text-muted);
-	}
-
-	.figures dd {
-		margin: 0;
-		font-weight: 500;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.figures .sum dt,
-	.figures .sum dd {
-		color: var(--text);
-		font-weight: 600;
-	}
-</style>

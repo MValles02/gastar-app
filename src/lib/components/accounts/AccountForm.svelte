@@ -13,6 +13,7 @@
 </script>
 
 <script lang="ts">
+	import FieldError from '#lib/components/base/FieldError.svelte';
 	import { createdId } from '#lib/toast-flags.ts';
 	import { CURRENCIES, CURRENCY_SYMBOL, DEFAULT_CURRENCY, toCurrency } from '#lib/money.ts';
 	import { untrack } from 'svelte';
@@ -31,18 +32,21 @@
 	type Errors = Partial<Record<keyof Values, string>>;
 
 	/**
-	 * The new-account form, in a drawer: Crear cuenta waits for a name, posts to /accounts/new and
+	 * The account form, in a drawer: create (posts to /accounts/new, Crear cuenta) or, with `edit`,
+	 * the stored account's (posts to `action`, Guardar; its currency is locked). Waits for a name and
 	 * reports the result instead of navigating.
 	 */
 	let {
 		initial,
-		onsaved,
-		onclose
+		action = resolve('accounts/new'),
+		edit = false,
+		onsaved
 	}: {
 		initial: Values;
+		action?: string;
+		edit?: boolean;
 		/** The save succeeded; `id` is the new account's. */
 		onsaved?: (id: string, account: CreatedAccount) => void;
-		onclose?: () => void;
 	} = $props();
 
 	const currencyOptions = CURRENCIES.map((value) => ({
@@ -61,28 +65,27 @@
 </script>
 
 <FormShell
-	action={resolve('accounts/new')}
+	{action}
 	onfailure={(data: { errors?: Errors }) => (shown = data.errors ?? {})}
 	onsaved={onsaved &&
 		((location) => {
 			const id = createdId(location);
 			onsaved(id, { id, name: name.trim(), currency: toCurrency(currency), icon, color });
 		})}
-	{onclose}
-	cancel={false}
-	submitLabel={es.accounts.create}
+	submitLabel={edit ? es.ui.save : es.accounts.create}
 	canSave={!!name.trim()}
 >
-	<div class="field">
-		<span id="currency-label" class="visually-hidden">{es.ui.currency}</span>
+	<div class="flex flex-col gap-1">
+		<span id="currency-label" class="sr-only">{es.ui.currency}</span>
 		<Segmented
 			name="currency"
 			options={currencyOptions}
 			bind:value={currency}
 			labelledby="currency-label"
+			disabled={edit}
 		/>
 	</div>
-	{#if shown.currency}<p class="error" role="alert">{shown.currency}</p>{/if}
+	<FieldError message={shown.currency} />
 
 	<Group outlineErrors>
 		<GlyphNameHead
@@ -93,7 +96,7 @@
 			invalid={!!shown.name}
 			describedby={shown.name ? 'name-error' : undefined}
 		/>
-		<li class:bad={shown.initialBalance}>
+		<li data-invalid={!!shown.initialBalance || undefined}>
 			<Field
 				icon="coins"
 				id="initialBalance"
@@ -109,20 +112,7 @@
 			/>
 		</li>
 	</Group>
-	{#if shown.name}<p class="error" id="name-error" role="alert">{shown.name}</p>{/if}
-	{#if shown.icon}<p class="error" role="alert">{shown.icon}</p>{/if}
-	{#if shown.color}<p class="error" role="alert">{shown.color}</p>{/if}
+	<FieldError message={shown.name} id="name-error" />
+	<FieldError message={shown.icon} />
+	<FieldError message={shown.color} />
 </FormShell>
-
-<style>
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-	}
-
-	.error {
-		color: var(--negative);
-		font-size: var(--font-size-sm);
-	}
-</style>

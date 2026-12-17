@@ -1,8 +1,8 @@
+import { dayStart } from '#lib/dates.ts';
 import { CURRENCIES, type Currency } from '#lib/money.ts';
 import { db } from '../../db';
 import { cardStatements } from '../../db/schema';
 import { userOwned } from '../../access';
-import { dayStart } from '../../month';
 import { isActiveAccountIn } from '../connections';
 import { type ImportRow, ingestImportItems } from '../ingest';
 import { statementLineKey, statementTaxesKey } from '../keys';

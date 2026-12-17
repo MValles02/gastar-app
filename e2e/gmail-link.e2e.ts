@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import { FAKE_GMAIL } from './fakes.js';
-import { GALICIA_EMAIL, login, OTHER_EMAIL, post, gotoHydrated } from './helpers';
+import { GALICIA_EMAIL, OTHER_EMAIL, post, gotoHydrated, signedInAs } from './helpers';
 
 // Google is the fake in e2e/fake-gmail.js. User A is the seeded Galicia user (no other spec links Gmail),
 // so the spec adds no sign-up or email verification to the suite's rate-limit budget.
@@ -25,19 +25,17 @@ const { linkAction } = es.profile;
 // Revokes before the first test: a rerun's leftover link revokes at the fake when beforeAll unlinks it.
 let revokesBefore = 0;
 
-test.beforeAll(async ({ browser, baseURL }) => {
+test.beforeAll(async ({ browser }) => {
 	await fake('/__fake/reset');
 	await fake(`/__fake/account?email=${encodeURIComponent(gmailA)}`);
-	const context = await browser.newContext({ baseURL });
-	page = await context.newPage();
-	await login(page, GALICIA_EMAIL);
+	page = await browser.newPage(signedInAs(GALICIA_EMAIL));
 	// A rerun on a reused DB starts unlinked (the unlink action is a no-op without a row).
-	await post(page, baseURL!, `${GMAIL_PATH}?/disconnect`, {});
+	await post(page, `${GMAIL_PATH}?/disconnect`);
 	revokesBefore = await revokeCalls();
 });
 
 test.afterAll(async () => {
-	await page.context().close();
+	await page.close();
 });
 
 /** Starts the link from /profile/gmail; the fake approves at once and the callback lands back here. */
@@ -68,10 +66,10 @@ test('linking shows Conectado and the address; unlinking revokes at Google', asy
 	await expect(gmailRow(page)).toContainText(status.unlinked);
 });
 
-test('a revoked grant asks to reconnect, and reconnecting links again', async ({ baseURL }) => {
+test('a revoked grant asks to reconnect, and reconnecting links again', async () => {
 	await link(linkAction.connect);
 	await fake('/__fake/revoke');
-	const res = await post(page, baseURL!, '/dev/gmail-refresh', {});
+	const res = await post(page, '/dev/gmail-refresh');
 	expect(await res.text()).toBe('reconnect');
 
 	await page.goto('/profile/vinculaciones');
@@ -97,23 +95,20 @@ test('a consent without permission to read mail is rejected and nothing is linke
 });
 
 test("another user sees their own state and cannot touch the first user's link", async ({
-	browser,
-	baseURL
+	browser
 }) => {
 	await link(linkAction.connect);
 
-	const ctx = await browser.newContext({ baseURL });
+	const other = await browser.newPage(signedInAs(OTHER_EMAIL));
 	try {
-		const other = await ctx.newPage();
-		await login(other, OTHER_EMAIL);
 		await other.goto('/profile/vinculaciones');
 		await expect(gmailRow(other)).toContainText(status.unlinked);
 		await other.goto(GMAIL_PATH);
 		await expect(other.getByText(gmailA)).toHaveCount(0);
-		expect(await (await post(other, baseURL!, '/dev/gmail-refresh', {})).text()).toBe('reconnect');
-		await post(other, baseURL!, `${GMAIL_PATH}?/disconnect`, {});
+		expect(await (await post(other, '/dev/gmail-refresh')).text()).toBe('reconnect');
+		await post(other, `${GMAIL_PATH}?/disconnect`);
 	} finally {
-		await ctx.close();
+		await other.close();
 	}
 
 	// The other user's refresh and unlink found no row of their own, so the first user's link is untouched.

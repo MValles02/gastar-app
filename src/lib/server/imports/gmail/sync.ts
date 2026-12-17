@@ -1,12 +1,12 @@
+import { dayStart } from '#lib/dates.ts';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { es } from '#lib/copy/es.ts';
 import { canAccessOwn, userOwned } from '../../access';
 import { db } from '../../db';
-import { dayStart } from '../../month';
 import { cardAlerts, gmailConnections } from '../../db/schema';
 import { batches } from '../ingest';
 import { getImportFromDay } from '../settings';
-import { errorDetail, freshToken, leaseFree } from '../sync-kit';
+import { errorDetail, freshToken, leaseFree, takeLease } from '../sync-kit';
 import { convertWaitingAlerts } from '../card-alerts';
 import { gmailDataBaseUrl } from './env';
 import { getAccessToken, refreshConnection } from './oauth';
@@ -30,32 +30,6 @@ export const gmailErrorLabel = (code: string) =>
 class SyncError extends Error {
 	constructor(readonly code: GmailSyncError) {
 		super(code);
-	}
-}
-
-/** Takes the user's lease and returns the cursor (null until the first run); null when off or held. */
-async function acquire(
-	userId: string
-): Promise<{ cursor: Date | null; coveredFrom: Date | null } | null> {
-	try {
-		const [lease] = await db
-			.update(gmailConnections)
-			.set({ syncRunningSince: sql`now()` })
-			.where(
-				and(
-					canAccessOwn(userId, gmailConnections),
-					eq(gmailConnections.needsReconnect, false),
-					leaseFree(gmailConnections.syncRunningSince)
-				)
-			)
-			.returning({
-				cursor: gmailConnections.syncCursor,
-				coveredFrom: gmailConnections.coveredFrom
-			});
-		return lease ? { cursor: lease.cursor, coveredFrom: lease.coveredFrom } : null;
-	} catch (e) {
-		console.error('gmail sync failed: db', errorDetail(e));
-		return null;
 	}
 }
 
@@ -201,31 +175,35 @@ async function execute(
 	}
 }
 
-async function releaseLease(userId: string) {
-	try {
-		await db
-			.update(gmailConnections)
-			.set({ syncRunningSince: null })
-			.where(canAccessOwn(userId, gmailConnections));
-	} catch (e) {
-		// A failed write leaves the lease set; it expires after LEASE_MINUTES.
-		console.error('gmail sync failed: db', errorDetail(e));
-	}
-}
-
 /**
  * The one entry to a Gmail sync: takes the user's lease (null when Gmail is not linked, needs a reconnect, or
  * another sync holds it). `run` syncs once (it backfills from the "Importar desde" day when that is not
- * covered yet) and then releases the lease; it never throws. A caller that does not run must `release`.
+ * covered yet) and then releases the lease.
  */
-export async function acquireGmailSync(userId: string) {
-	const lease = await acquire(userId);
-	if (!lease) return null;
-	return {
-		run: async () => {
-			await execute(userId, lease.cursor, lease.coveredFrom);
-			await releaseLease(userId);
-		},
-		release: () => releaseLease(userId)
-	};
-}
+export const acquireGmailSync = (userId: string) =>
+	takeLease(
+		'gmail',
+		async () =>
+			(
+				await db
+					.update(gmailConnections)
+					.set({ syncRunningSince: sql`now()` })
+					.where(
+						and(
+							canAccessOwn(userId, gmailConnections),
+							eq(gmailConnections.needsReconnect, false),
+							leaseFree(gmailConnections.syncRunningSince)
+						)
+					)
+					.returning({
+						cursor: gmailConnections.syncCursor,
+						coveredFrom: gmailConnections.coveredFrom
+					})
+			)[0],
+		(lease) => execute(userId, lease.cursor, lease.coveredFrom),
+		() =>
+			db
+				.update(gmailConnections)
+				.set({ syncRunningSince: null })
+				.where(canAccessOwn(userId, gmailConnections))
+	);

@@ -11,11 +11,10 @@ import type { Currency } from '../money.ts';
 export const plural = (n: number, one: string, other: string): string => (n === 1 ? one : other);
 
 /** "3 cuentas". */
-export const countOf = (n: number, one: string, other: string): string =>
-	`${n} ${plural(n, one, other)}`;
+const countOf = (n: number, one: string, other: string): string => `${n} ${plural(n, one, other)}`;
 
 /** Amounts arrive formatted (formatMoney); the catalogue never formats. */
-export type FormattedAmount = string;
+type FormattedAmount = string;
 
 const common = {
 	tooManyAttempts: (when: 'minuto' | 'rato') =>
@@ -31,8 +30,17 @@ const common = {
 		pickColor: 'Elegí un color.',
 		pickIcon: 'Elegí un ícono.',
 		pickCurrency: 'Elegí una moneda.',
-		pickAccount: 'Elegí la cuenta.'
+		invalidCurrency: 'Moneda inválida.',
+		pickAccount: 'Elegí la cuenta.',
+		pickType: 'Elegí un tipo.',
+		pickActiveAccount: 'Elegí una cuenta activa.',
+		pickActiveCategory: 'Elegí una categoría activa.',
+		pickValidCategory: 'Elegí una categoría válida.'
 	},
+	/** Spanish plural name used in running copy ("en pesos", "en dólares"). */
+	currencyName: { ARS: 'pesos', USD: 'dólares' },
+	/** Capitalised name used as a label (pickers, tabs, group headings, detail rows). */
+	currencyLabel: { ARS: 'Pesos', USD: 'Dólares' },
 	amount: {
 		arsWhole: 'Los montos en pesos van sin decimales.',
 		example: '(ej.: 1.234 en pesos o 1.234,56 en dólares)'
@@ -46,7 +54,6 @@ const linkLifetime = (seconds: number): string => {
 };
 
 const auth = {
-	linkLifetime,
 	titles: {
 		login: 'Ingresar · Gastar',
 		signup: 'Crear cuenta · Gastar',
@@ -126,31 +133,24 @@ const movements = {
 	pager: { newer: 'Más recientes', older: 'Más antiguos' },
 	count: ['movimiento', 'movimientos'] as const,
 	delete: {
-		action: 'Eliminar',
-		title: '¿Eliminar este movimiento?',
-		body: 'Esta acción no se puede deshacer.',
-		failed: 'No se pudo eliminar el movimiento.'
+		title: '¿Eliminar este movimiento?'
 	},
 	toasts: {
 		saved: 'Guardado.',
-		/** The no-JavaScript status line after saving a new movement. */
-		savedStatus: 'Movimiento guardado.',
-		saveFailed: 'No se pudo guardar el movimiento.',
-		accountFailed: 'No se guardó el cambio de cuenta.'
+		/** A new movement saved from the + drawer. */
+		created: 'Movimiento guardado.',
+		saveFailed: 'No se pudo guardar el movimiento.'
 	},
 	description: 'Descripción',
 	date: 'Fecha',
 	repeat: 'Repetir todos los meses',
-	pagoFijo: { outcome: 'Pago fijo', income: 'Ingreso fijo' },
 	none: 'Ninguno',
 	from: 'Desde',
 	to: 'Hacia',
 	detailTitle: 'Movimiento',
 	choose: 'Elegir',
-	noOptions: 'Todavía no hay opciones.',
 	needOtherAccount: 'Necesitás otra cuenta para transferir.',
 	rate: 'Cotización',
-	enterRate: 'Ingresar',
 	ratePrefix: 'US$1 = $',
 	atDestination: 'En destino',
 	errors: {
@@ -193,23 +193,18 @@ const accounts = {
 	empty: 'Todavía no tenés cuentas. Creá la primera para empezar a registrar tus movimientos.',
 	noMatch: 'No hay cuentas que coincidan con los filtros.',
 	noAccounts: 'Necesitás al menos una cuenta para registrar movimientos.',
-	archive: 'Archivar',
 	archiveTitle: '¿Archivar esta cuenta?',
-	archiveBody: 'Deja de aparecer al registrar movimientos. Podés desarchivarla cuando quieras.',
-	unarchive: 'Desarchivar',
-	delete: 'Eliminar',
 	deleteTitle: '¿Eliminar esta cuenta?',
-	deleteBody: 'Esta acción no se puede deshacer.',
 	archivedNote: 'No aparece al registrar movimientos.',
 	errors: {
 		notFound: 'Cuenta no encontrada.',
-		deleteReferenced: 'Esta cuenta tiene movimientos. Podés archivarla.'
+		deleteReferenced: 'Esta cuenta tiene movimientos. Podés archivarla.',
+		initialBalance: `Ingresá un monto válido ${common.amount.example}.`
 	}
 } as const;
 
 const categories = {
 	title: 'Categorías',
-	picker: 'Categoría',
 	new: 'Nueva categoría',
 	/** Field label and accessible name of the list's search ("Buscar" is the visible default). */
 	search: 'Buscar categoría',
@@ -217,7 +212,6 @@ const categories = {
 	bothCurrencies: 'Ambas',
 	noun: ['categoría', 'categorías'] as const,
 	create: 'Crear categoría',
-	createFailed: 'No se pudo crear la categoría.',
 	empty: 'Todavía no tenés categorías. Creá la primera para clasificar tus movimientos.',
 	noMatch: 'No hay categorías que coincidan con la búsqueda.',
 	/** The detail's hero. */
@@ -226,12 +220,7 @@ const categories = {
 	groups: { outcome: 'Gastos', income: 'Ingresos', both: 'Ambos' },
 	kind: {
 		title: 'Se usa para',
-		both: 'Ambos',
-		hint: {
-			outcome: 'Solo aparece al registrar gastos.',
-			income: 'Solo aparece al registrar ingresos.',
-			both: 'Aparece al registrar gastos e ingresos.'
-		}
+		both: 'Ambos'
 	},
 	errors: {
 		notFound: 'Categoría no encontrada.',
@@ -247,8 +236,12 @@ const plan = {
 	noAccounts: 'No tenés cuentas.',
 	createAccount: 'Crear cuenta',
 	available: 'Disponible',
-	income: 'Ingresos',
+	/** Planned income: the active fixed incomes, not what came in (Reportes' Ingresos). */
+	income: 'Ingresos fijos',
+	/** All active fixed payments of the month (the wizard's summary). */
 	bills: 'Pagos fijos',
+	/** The /plan tile: fixed payments not paid yet this month (Inicio's tile shows paid of total). */
+	pendingBills: 'Por pagar',
 	spent: 'Gastado',
 	/** The dollar tile: the last purchase rate. */
 	dollar: 'Dólar',
@@ -262,13 +255,19 @@ const plan = {
 	delete: {
 		action: 'Eliminar plan',
 		title: '¿Eliminar este plan?',
-		confirm: 'Eliminar',
 		body: 'Se borran el plan y sus límites. Tus ingresos y pagos fijos se mantienen.'
 	},
 	errors: {
+		notFound: 'Plan no encontrado.',
 		limitNotFound: 'Límite no encontrado.',
-		recurringNotFound: 'Movimiento fijo no encontrado.'
+		recurringNotFound: 'Movimiento fijo no encontrado.',
+		limit: 'Ingresá un límite válido.',
+		savingsPercent: 'Ingresá un porcentaje entre 0 y 100.',
+		savingsAmount: 'Ingresá un monto de ahorro válido.',
+		savingsAmountWhole: `Revisá “Monto a ahorrar”: ${common.amount.arsWhole}`
 	},
+	/** The /plan status pill. */
+	status: { ok: 'Vas bien', over: 'Te pasaste' },
 	savings: {
 		title: 'Ahorro',
 		drawerTitle: (monthName: string) => `Ahorro de ${monthName}`,
@@ -284,6 +283,14 @@ const plan = {
 	/** The plan wizard (/plan/setup). */
 	setup: {
 		title: 'Crear plan',
+		/** Each step's question, in step order (the last one titles the summary). */
+		questions: [
+			'¿Cuánto cobrás por mes?',
+			'¿Qué pagos fijos tenés?',
+			'¿Cuánto querés ahorrar?',
+			'¿Dónde querés cuidar el gasto?',
+			'Tu plan'
+		],
 		steps: 'Pasos',
 		progress: (step: number, total: number) => `Plan · paso ${step} de ${total}`,
 		prev: 'Atrás',
@@ -304,24 +311,18 @@ const plan = {
 	},
 	limits: {
 		title: 'Límites',
-		/** The detail's amount row. */
-		limit: 'Límite',
 		new: 'Nuevo límite',
 		meterLabel: (name: string) => `Límite de ${name}`,
 		meterValue: (spent: string, limit: string) => `${spent} de ${limit}`,
 		empty: 'Sin límites.',
 		/** The detail's "de {limit}" line; the amount arrives formatted. */
 		of: (limit: FormattedAmount) => `de ${limit}`,
-		amountLabel: 'Monto del límite',
 		/** The Usar promedio row's label; its amount is the trailing value. */
 		average: 'Usar promedio',
-		pickCategory: 'Elegí la categoría',
 		pick: 'Elegir',
 		allUsed: 'Todas tus categorías de gasto ya tienen un límite.',
 		delete: {
-			title: '¿Eliminar este límite?',
-			body: 'Esta acción no se puede deshacer.',
-			failed: 'No se pudo eliminar el límite.'
+			title: '¿Eliminar este límite?'
 		}
 	},
 	recurring: {
@@ -340,25 +341,22 @@ const plan = {
 			outcome: (day: number) => `Pagado · día ${day}`,
 			pending: (day: number) => `Pendiente · día ${day}`
 		},
-		fixedIncome: 'Ingreso fijo',
-		fixedOutcome: 'Pago fijo',
 		/** The form's type switch. */
 		typeOutcome: 'Pago',
 		typeIncome: 'Ingreso',
-		pickAccount: 'Elegí la cuenta',
-		pickCategory: 'Elegí la categoría',
 		noAccounts: 'Todavía no tenés cuentas.',
-		noCategories: 'Todavía no tenés categorías.',
-		noOptions: 'Todavía no hay opciones.',
 		previous: (amount: FormattedAmount) => `Antes ${amount}`,
 		lastInstallment: 'Última cuota',
-		deactivated: 'Desactivado'
+		/** Why a rule is inactive. */
+		deactivated: 'Desactivado',
+		accountArchived: 'Cuenta archivada',
+		categoryArchived: 'Categoría archivada',
+		ended: 'Terminado'
 	}
 } as const;
 
 const notifications = {
 	title: 'Avisos',
-	back: 'Volver al inicio',
 	empty: 'Todo en orden',
 	/** Amount arrives formatted. */
 	limit: (amount: FormattedAmount) => `Límite ${amount}`,
@@ -368,10 +366,19 @@ const notifications = {
 } as const;
 
 const imports = {
+	/** The title of an imported movement by kind (Mercado Pago). */
+	kindTitles: {
+		received: 'Transferencia recibida',
+		payment: 'Pago',
+		refund: 'Devolución',
+		yield: 'Rendimientos',
+		payout: 'Transferencia o retiro',
+		merchantPayout: 'Pago en comercio',
+		accountFund: 'Ingreso de dinero'
+	},
 	/** Pendientes (/imports). */
 	inbox: {
 		title: 'Pendientes',
-		back: 'Volver al inicio',
 		sync: 'Sincronizar',
 		reconnect: 'Reconectar',
 		syncing: 'Sincronizando…',
@@ -400,11 +407,12 @@ const imports = {
 		unmatched: 'No está en el resumen',
 		discard: 'Descartar',
 		keep: 'Dejar',
+		/** "Descartar" or "Dejar" of an alert missing from its statement failed. */
+		unmatchedFailed: { discard: 'No se pudo descartar.', keep: 'No se pudo guardar.' },
+		alreadyReviewed: 'Ese movimiento ya fue revisado.',
 		review: 'Revisar',
 		approve: 'Aprobar',
 		cuotas: (n: number, amount: FormattedAmount) => `${n} cuotas de ${amount}`,
-		/** The quiet link to /imports/auto ("aprobados solos"). */
-		autoLink: (n: number) => countOf(n, 'aprobado solo', 'aprobados solos'),
 		approveSuggested: (n: number) => `Aprobar ${countOf(n, 'sugerido', 'sugeridos')}`,
 		approveSuggestedTitle: (n: number) =>
 			`¿Aprobar ${countOf(n, 'movimiento sugerido', 'movimientos sugeridos')}?`,
@@ -419,11 +427,9 @@ const imports = {
 			day: (n: number) => `Hace ${n} d`
 		}
 	},
-	/** Aprobados solos (/imports/auto). */
+	/** Pendientes' "Aprobados solos" section. */
 	auto: {
 		title: 'Aprobados solos',
-		back: 'Volver a Pendientes',
-		empty: 'Nada aprobado automáticamente en los últimos 30 días.',
 		undone: 'Aprobación deshecha. Quedó para revisar.',
 		undo: (title: string) => `Deshacer ${title}`,
 		/** "Categoría · fecha". */
@@ -447,12 +453,7 @@ const imports = {
 		pickOrigin: 'Elegí la cuenta de origen',
 		pickDestination: 'Elegí la cuenta de destino',
 		needAccount: 'Necesitás otra cuenta en pesos.',
-		category: 'Categoría',
-		pickCategory: 'Elegí la categoría',
-		fixedIncome: 'Ingreso fijo',
-		fixedOutcome: 'Pago fijo',
 		none: 'Ninguno',
-		noOptions: 'Todavía no hay opciones.',
 		remember: (label: string) => `Recordar para ${label}`,
 		approve: 'Aprobar',
 		approveFailed: 'No se pudo aprobar.',
@@ -503,7 +504,6 @@ const imports = {
 
 const profile = {
 	title: 'Perfil',
-	back: 'Volver al inicio',
 	sections: { data: 'Datos', account: 'Cuenta', appearance: 'Apariencia' },
 	theme: { light: 'Claro', dark: 'Oscuro', system: 'Sistema' },
 	logout: 'Cerrar sesión',
@@ -543,10 +543,7 @@ const profile = {
 	sources: { mp: 'Mercado Pago', gmail: 'Gmail', galicia: 'Banco Galicia' },
 	links: {
 		title: 'Vinculaciones',
-		back: 'Volver a Perfil',
-		backToLinks: 'Volver a Vinculaciones',
 		importFrom: 'Importar desde',
-		saveDate: 'Guardar fecha',
 		running: 'Hay una sincronización en curso. Podés cambiar la fecha cuando termine.',
 		status: {
 			linked: 'Conectado',
@@ -568,7 +565,6 @@ const profile = {
 		disconnect: 'Desvincular',
 		disconnectTitle: (name: string) => `¿Desvincular ${name}?`
 	},
-	accountSaved: 'Cuenta guardada.',
 	pick: 'Elegir',
 	optional: 'Opcional',
 	needArs: 'Necesitás una cuenta en pesos.',
@@ -578,9 +574,12 @@ const profile = {
 		disconnectNote:
 			'Dejamos de leer tus mails. Lo que ya importaste queda como está. También podés revocar el acceso desde tu cuenta de Google.',
 		cardKind: { credit: 'Crédito', debit: 'Débito' },
+		cardKindErrors: {
+			creditOnly: 'Esta tarjeta solo puede ser de crédito.',
+			pick: 'Elegí crédito o débito.'
+		},
 		card: {
 			docTitle: (network: string, last4: string) => `Tarjeta ${network} ••${last4}`,
-			back: 'Volver a Gmail',
 			type: 'Tipo de tarjeta',
 			arsTitle: 'Cuenta de las compras en pesos',
 			usdTitle: 'Cuenta de las compras en dólares'
@@ -629,18 +628,18 @@ const lifecycle = {
 	movements: 'Movimientos',
 	archive: 'Archivar',
 	unarchive: 'Desarchivar',
-	delete: 'Eliminar',
+	archiveBody: 'Deja de aparecer al registrar movimientos. Podés desarchivarla cuando quieras.',
 	error: 'No se pudo guardar el cambio.',
 	deleteError: 'No se pudo eliminar.',
 	category: {
 		archiveTitle: '¿Archivar esta categoría?',
-		archiveBody: 'Deja de aparecer al registrar movimientos. Podés desarchivarla cuando quieras.',
-		deleteTitle: '¿Eliminar esta categoría?',
-		deleteBody: 'Esta acción no se puede deshacer.'
+		deleteTitle: '¿Eliminar esta categoría?'
 	},
 	/** A recurring rule: `noun` is "ingreso" or "pago". */
 	rule: {
 		noun: { income: 'ingreso', outcome: 'pago' },
+		pickType: 'Elegí si es un ingreso o un pago.',
+		pickDay: (max: number) => `Elegí un día entre 1 y ${max}.`,
 		archive: 'Desactivar',
 		unarchive: 'Activar',
 		archiveTitle: (noun: string) => `¿Desactivar este ${noun} fijo?`,
@@ -663,6 +662,7 @@ const ui = {
 	filters: 'Filtros',
 	filter: 'Filtrar',
 	applyFilters: 'Aplicar filtros',
+	apply: 'Aplicar',
 	clear: 'Limpiar',
 	/** The filter sheet's primary button: "Ver 3 movimientos" (count null: no count yet). */
 	showResults: (count: number | null, noun: readonly [string, string]) =>
@@ -672,7 +672,6 @@ const ui = {
 	nextMonth: 'Mes siguiente',
 	alerts: 'Avisos',
 	alertsCount: (n: number) => `Avisos: ${n}`,
-	badgeOverflow: (max: number) => `${max}+`,
 	profile: 'Perfil',
 	mainNav: 'Navegación principal',
 	tabs: { home: 'Inicio', movements: 'Movimientos', plan: 'Plan', reports: 'Reportes' },
@@ -693,6 +692,14 @@ const ui = {
 	showArchived: 'Mostrar archivadas',
 	account: 'Cuenta',
 	category: 'Categoría',
+	/** Picker sheets shared by the forms. */
+	pickCategory: 'Elegí la categoría',
+	noCategories: 'Todavía no tenés categorías.',
+	noOptions: 'Todavía no hay opciones.',
+	fixed: { outcome: 'Pago fijo', income: 'Ingreso fijo' },
+	saved: 'Guardado.',
+	delete: 'Eliminar',
+	cannotUndo: 'Esta acción no se puede deshacer.',
 	accountsPlural: 'cuentas',
 	categoriesPlural: 'categorías',
 	movementNoun: ['movimiento', 'movimientos'] as const,
@@ -702,6 +709,10 @@ const ui = {
 	undoFailed: 'No se pudo deshacer.',
 	/** The navigation progress bar's accessible name. */
 	loading: 'Cargando',
+	/** Pull-to-refresh's status line and its failure. */
+	refreshing: 'Actualizando…',
+	refreshed: 'Actualizado',
+	refreshFailed: 'No se pudo actualizar.',
 	/** The toast region's accessible name. */
 	toasts: 'Notificaciones',
 	year: 'Año',
@@ -710,7 +721,6 @@ const ui = {
 	error: {
 		notFound: 'No encontrado',
 		failed: 'Algo salió mal',
-		back: 'Volver al inicio',
 		notFoundText: 'No encontramos lo que buscabas.',
 		failedText: 'Ocurrió un error. Probá de nuevo.',
 		home: 'Volver a Inicio'
@@ -767,6 +777,56 @@ const emails = {
 export const es = {
 	common,
 	ui,
+	/** Icon and swatch names (src/lib/appearance.ts); category glyphs are everyday spending and income, swatch names generic. */
+	appearance: {
+		accountIcons: {
+			bank: 'Banco',
+			wallet: 'Billetera',
+			cash: 'Efectivo',
+			card: 'Tarjeta',
+			'piggy-bank': 'Alcancía',
+			dollar: 'Dólar',
+			coins: 'Monedas',
+			safe: 'Caja fuerte',
+			briefcase: 'Maletín',
+			phone: 'Celular'
+		},
+		categoryIcons: {
+			tag: 'Etiqueta',
+			cart: 'Supermercado',
+			food: 'Comida',
+			transport: 'Transporte',
+			car: 'Auto',
+			home: 'Hogar',
+			health: 'Salud',
+			education: 'Educación',
+			entertainment: 'Entretenimiento',
+			gift: 'Regalos',
+			travel: 'Viajes',
+			services: 'Servicios',
+			clothing: 'Ropa',
+			pets: 'Mascotas',
+			salary: 'Sueldo'
+		},
+		swatches: {
+			green: 'Verde',
+			teal: 'Turquesa',
+			sky: 'Celeste',
+			blue: 'Azul',
+			indigo: 'Índigo',
+			violet: 'Violeta',
+			plum: 'Ciruela',
+			pink: 'Rosa',
+			red: 'Rojo',
+			orange: 'Naranja',
+			amber: 'Ámbar',
+			ochre: 'Ocre',
+			olive: 'Oliva',
+			brown: 'Marrón',
+			slate: 'Pizarra',
+			gray: 'Gris'
+		}
+	},
 	auth,
 	home: {
 		docTitle: 'Gastar',
@@ -776,7 +836,8 @@ export const es = {
 		noPlan: 'Sin plan este mes',
 		balance: 'Saldo total',
 		result: 'Resultado',
-		bills: 'Pagos fijos',
+		/** Paid of total, unlike Plan's tile (what is still unpaid). */
+		bills: 'Pagos fijos pagados',
 		/** Both amounts arrive formatted: "$1.500 de $12.500". */
 		billsValue: (paid: FormattedAmount, total: FormattedAmount) => `${paid} de ${total}`,
 		spending: (monthName: string) => `Gastos de ${monthName}`,

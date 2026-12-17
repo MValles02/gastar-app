@@ -7,9 +7,10 @@ import type { AnimationConfig } from 'svelte/animate';
 import { quintOut } from 'svelte/easing';
 import { fade as svelteFade, fly } from 'svelte/transition';
 import { DUR_BASE, DUR_FAST, DUR_REDUCED } from '#lib/constants.ts';
-import { reducedMotion } from '#lib/swipe.ts';
 /** `--ease-out`: cubic-bezier(0.23, 1, 0.32, 1) is the quintic ease-out. */
-export const easeOut = quintOut;
+const easeOut = quintOut;
+
+export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Something that shows up in place (an error, a block that swaps in): fade plus a 4px rise. */
 export function appear(node: Element, { delay = 0 } = {}) {

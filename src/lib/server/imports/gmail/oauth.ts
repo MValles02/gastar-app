@@ -1,35 +1,45 @@
-import { and, eq } from 'drizzle-orm';
 import * as env from '$app/env/private';
 import { es } from '#lib/copy/es.ts';
 import { canAccessOwn, userOwned } from '../../access';
 import { db } from '../../db';
-import { account, gmailConnections } from '../../db/schema';
-import { GOOGLE_PROVIDER_ID } from '../../reauth';
-import { callbackUrl, type OAuthLink, pkce } from '../oauth-link';
-import { requestToken as postToken, TOKEN_TIMEOUT_MS, tokenStore } from '../oauth-tokens';
-import { GMAIL_ENV, gmailApiBaseUrl, gmailAuthBaseUrl } from './env';
+import { gmailConnections } from '../../db/schema';
+import { GOOGLE_PROVIDER_ID, hasProvider, idTokenClaims } from '../../reauth';
+import { featureOn, type OAuthLink, pkce } from '../oauth-link';
+import { requestToken, TOKEN_TIMEOUT_MS, tokenStore } from '../oauth-tokens';
+import { GMAIL_VARS, gmailApiBaseUrl, gmailAuthBaseUrl } from './env';
 
 const SCOPE_READONLY = 'https://www.googleapis.com/auth/gmail.readonly';
-
-// Gmail has its own Google Cloud client and key: never the sign-in GOOGLE_* client or Better Auth.
 const LINK_PATH = '/profile/gmail';
 
-/** The feature is on only when the client id, client secret and token key are all set. */
-export function gmailOauthEnabled(): boolean {
-	return GMAIL_ENV.vars.every((name) => !!env[name]);
-}
+// Gmail has its own Google Cloud client and key: never the sign-in GOOGLE_* client or Better Auth.
+export const gmailOauthEnabled = featureOn(GMAIL_VARS);
 
-const redirectUri = (origin: string) => callbackUrl(LINK_PATH, origin);
-
-/** True when the user also signs in with Google (Better Auth `account` row), so the email is a safe hint. */
-async function usesGoogleSignIn(userId: string): Promise<boolean> {
-	const [row] = await db
-		.select({ id: account.id })
-		.from(account)
-		.where(and(canAccessOwn(userId, account), eq(account.providerId, GOOGLE_PROVIDER_ID)))
-		.limit(1);
-	return !!row;
-}
+// Google does not rotate refresh tokens: the stored one stays unless an answer carries a new one.
+const store = tokenStore({
+	table: gmailConnections,
+	key: () => env.GMAIL_TOKEN_KEY,
+	request: (body) =>
+		requestToken(
+			{
+				url: gmailApiBaseUrl() + '/token',
+				contentType: 'application/x-www-form-urlencoded',
+				body: new URLSearchParams({
+					...body,
+					client_id: env.GMAIL_CLIENT_ID ?? '',
+					client_secret: env.GMAIL_CLIENT_SECRET ?? ''
+				})
+			},
+			// 400 invalid_grant: revoked, expired or reused. Any other failure is transient.
+			async (res) => res.status === 400 && (await res.json())?.error === 'invalid_grant',
+			(j) => ({
+				scope: typeof j.scope === 'string' ? j.scope : '',
+				idToken: typeof j.id_token === 'string' ? j.id_token : null
+			})
+		),
+	refreshRotates: false,
+	path: LINK_PATH
+});
+export const { getAccessToken, refreshConnection } = store;
 
 /** New PKCE verifier and CSRF state, plus the authorization URL for them. */
 async function startAuthorization(origin: string, user: { id: string; email: string }) {
@@ -37,7 +47,7 @@ async function startAuthorization(origin: string, user: { id: string; email: str
 	const params = new URLSearchParams({
 		client_id: env.GMAIL_CLIENT_ID ?? '',
 		response_type: 'code',
-		redirect_uri: redirectUri(origin),
+		redirect_uri: store.redirectUri(origin),
 		scope: `openid email ${SCOPE_READONLY}`,
 		access_type: 'offline',
 		// Every link must return a refresh token.
@@ -46,37 +56,10 @@ async function startAuthorization(origin: string, user: { id: string; email: str
 		code_challenge: challenge,
 		code_challenge_method: 'S256'
 	});
-	if (await usesGoogleSignIn(user.id)) params.set('login_hint', user.email);
+	// A user who also signs in with Google gets their email as a safe hint.
+	if (await hasProvider(user.id, GOOGLE_PROVIDER_ID)) params.set('login_hint', user.email);
 	return { state, verifier, url: `${gmailAuthBaseUrl()}/o/oauth2/v2/auth?${params}` };
 }
-
-const requestToken = (body: Record<string, string>) =>
-	postToken(
-		{
-			url: gmailApiBaseUrl() + '/token',
-			contentType: 'application/x-www-form-urlencoded',
-			body: new URLSearchParams({
-				...body,
-				client_id: env.GMAIL_CLIENT_ID ?? '',
-				client_secret: env.GMAIL_CLIENT_SECRET ?? ''
-			})
-		},
-		// 400 invalid_grant: revoked, expired or reused. Any other failure is transient.
-		async (res) => res.status === 400 && (await res.json())?.error === 'invalid_grant',
-		(j) => ({
-			scope: typeof j.scope === 'string' ? j.scope : '',
-			idToken: typeof j.id_token === 'string' ? j.id_token : null
-		})
-	);
-
-// Google does not rotate refresh tokens: the stored one stays unless an answer carries a new one.
-const store = tokenStore({
-	table: gmailConnections,
-	key: () => env.GMAIL_TOKEN_KEY,
-	request: requestToken,
-	refreshRotates: false
-});
-export const { getAccessToken, refreshConnection } = store;
 
 /** Best-effort: tells Google to drop a grant. Never throws. */
 async function revokeToken(token: string): Promise<void> {
@@ -94,15 +77,11 @@ async function revokeToken(token: string): Promise<void> {
 
 /** Google account id (`sub`) and email from the id_token payload, or null when malformed. */
 function readIdToken(idToken: string): { sub: string; email: string } | null {
-	try {
-		// No signature check: the token comes straight from Google's token endpoint over TLS.
-		const p = JSON.parse(Buffer.from(idToken.split('.')[1] ?? '', 'base64url').toString('utf8'));
-		return typeof p.sub === 'string' && p.sub && typeof p.email === 'string' && p.email
-			? { sub: p.sub, email: p.email }
-			: null;
-	} catch {
-		return null;
-	}
+	// No signature check: the token comes straight from Google's token endpoint over TLS.
+	const p = idTokenClaims(idToken);
+	return typeof p?.sub === 'string' && p.sub && typeof p.email === 'string' && p.email
+		? { sub: p.sub, email: p.email }
+		: null;
 }
 
 /**
@@ -115,12 +94,7 @@ async function exchangeCode(
 	verifier: string,
 	origin: string
 ): Promise<'ok' | 'scope' | 'exchange'> {
-	const r = await requestToken({
-		grant_type: 'authorization_code',
-		code,
-		redirect_uri: redirectUri(origin),
-		code_verifier: verifier
-	});
+	const r = await store.exchange(code, verifier, origin);
 	if (!r.ok) return 'exchange';
 	const { grant } = r;
 	const id = grant.idToken ? readIdToken(grant.idToken) : null;
@@ -192,7 +166,6 @@ export const GMAIL_LINK: OAuthLink<'scope'> = {
 	cookie: 'gmail_oauth',
 	enabled: gmailOauthEnabled,
 	flashes: es.profile.gmail.flashes,
-	limitStart: true,
 	start: startAuthorization,
 	exchange: exchangeCode,
 	unlink: unlinkGmail

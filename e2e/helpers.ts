@@ -1,39 +1,33 @@
 // Shared constants and steps for the E2E specs.
-import {
-	expect,
-	type APIRequestContext,
-	type Browser,
-	type Locator,
-	type Page
-} from '@playwright/test';
+import { expect, request, test, type Locator, type Page } from '@playwright/test';
+import { hashPassword } from 'better-auth/crypto';
 import postgres from 'postgres';
 import { es } from '../src/lib/copy/es';
-import {
-	DEFAULT_SEED_EMAIL,
-	DEFAULT_SEED_PASSWORD,
-	OTHER_EMAIL
-} from '../scripts/lib/seed-identities.js';
-import { appDay, FAKE_GMAIL } from './fakes.js';
-import { waitForLink } from './outbox';
+import { insertPasswordUser } from '../scripts/lib/users.js';
+import { appDay, appOffset, authFile, BASE_URL, FAKE_GMAIL, SEED_PASSWORD } from './fakes.js';
 
-// Same defaults as scripts/seed.js (local demo users, not secrets), shared via scripts/lib/seed-identities.js.
-// Other seeded users, same password:
-// - OTHER_EMAIL: ARS "Otra cuenta pesos", category "Ajena", USD rule "Regla ajena".
+// Seeded users besides the demo user (SEED_EMAIL), same password (scripts/seed.js):
+// - OTHER_EMAIL: USD "Otra cuenta", ARS "Otra cuenta pesos", category "Ajena", USD rule "Regla ajena".
 // - IMPORT_EMAIL: owner of the Mercado Pago import account.
 // - GALICIA_EMAIL: ARS "Caja pesos" and USD "Caja dólares", for the Banco Galicia statements.
 // - ALERTS_EMAIL: ARS "Pesos Visa A", USD "Dolares Visa A", expense category "Compras Visa" (gmail-alerts.e2e.ts only).
 // - ALERTS_B_EMAIL: ARS "Pesos Visa B" (gmail-alerts.e2e.ts only).
 // - CARD_EMAIL: ARS "Pesos Tarjeta", USD "Dolares Tarjeta", expense category "Compras Tarjeta" (card-matching.e2e.ts only).
-export { OTHER_EMAIL };
 export {
+	OTHER_EMAIL,
 	IMPORT_EMAIL,
 	GALICIA_EMAIL,
 	ALERTS_EMAIL,
 	ALERTS_B_EMAIL,
 	CARD_EMAIL
 } from '../scripts/lib/seed-identities.js';
-export const SEED_EMAIL = process.env.SEED_EMAIL || DEFAULT_SEED_EMAIL;
-const SEED_PASSWORD = process.env.SEED_PASSWORD || DEFAULT_SEED_PASSWORD;
+export { BASE_URL, SEED_EMAIL, SEED_PASSWORD } from './fakes.js';
+
+/** `test.use` / `browser.newContext` options: start signed in as a seeded user (by email) or a `newUser` (by key). */
+export const signedInAs = (user: string) => ({ storageState: authFile(user) });
+
+/** `test.use` options: start signed out. */
+export const SIGNED_OUT = { storageState: { cookies: [], origins: [] } };
 
 export const PHONE = { width: 390, height: 844 };
 
@@ -70,36 +64,40 @@ export async function submitLogin(page: Page, email: string, password = SEED_PAS
 }
 
 /**
- * Signs up a fresh user, follows the verification link (which signs them in) and waits for Inicio.
- * The e2e build allows 50 sign-ups/hour/IP (production: 10). One full run makes 12 (signup 3,
- * plan-recurring-suggestions 2, google-sign-in 2, plan-pages 1, profile 1, plan-budget 1,
- * recurring-link 1, reportes 1).
- * New specs must still reuse one user per file (sign up in `beforeAll`).
+ * Signs `email` in by posting the login form (no UI; Better Auth's own sign-in endpoint is rate limited
+ * per path in e2e) and saves the session for `signedInAs(key)`.
  */
-export async function signUpVerified(
-	page: Page,
-	request: APIRequestContext,
-	o: { email: string; password: string; name: string }
-) {
-	await gotoHydrated(page, '/signup');
-	await page.getByLabel(es.auth.fields.name).fill(o.name);
-	await page.getByLabel('Email').fill(o.email);
-	await page.getByLabel('Contraseña', { exact: true }).fill(o.password);
-	await page.getByRole('button', { name: es.auth.signup.submit }).click();
-	await expect(page.getByRole('heading', { name: es.auth.checkEmail.title })).toBeVisible();
-	await page.goto((await waitForLink(request, o.email, /Confirmá/)).link);
-	await expect(page).toHaveURL(/\/$/);
+export async function saveSession(email: string, key = email) {
+	// Its own empty state: in a worker, request contexts inherit the project storageState (this very file).
+	const api = await request.newContext({
+		baseURL: BASE_URL,
+		storageState: SIGNED_OUT.storageState
+	});
+	const res = await api.post('/login?/login', {
+		form: { email, password: SEED_PASSWORD },
+		headers: { origin: BASE_URL, accept: 'text/html' },
+		maxRedirects: 0
+	});
+	expect(res.headers().location, await res.text()).toBe('/');
+	await api.storageState({ path: authFile(key) });
+	await api.dispose();
 }
 
-/** Logs a seeded user in and waits for Inicio. */
-export async function login(page: Page, email = SEED_EMAIL) {
-	await submitLogin(page, email);
-	await expect(page).toHaveURL(/\/$/);
+/**
+ * A fresh verified user (seed password) inserted straight into the DB, for a spec whose figures no other spec
+ * may touch (sign-up itself is tested in auth.e2e.ts). Signed in and saved for `test.use(signedInAs(key))`.
+ */
+export async function newUser(key: string, name = key) {
+	const email = `e2e+${key}-${Date.now()}@gastar.local`;
+	const passwordHash = await hashPassword(SEED_PASSWORD);
+	const id: string = await withDb((sql) => insertPasswordUser(sql, { name, email, passwordHash }));
+	await saveSession(email, key);
+	return { id, email };
 }
 
 /** Sets the currency cookie Inicio, Plan and Reportes read. */
-export const setCurrencyCookie = (page: Page, baseURL: string, value: string) =>
-	page.context().addCookies([{ name: 'currency', value, url: baseURL }]);
+export const setCurrencyCookie = (page: Page, value: string) =>
+	page.context().addCookies([{ name: 'currency', value, url: BASE_URL }]);
 
 /** Opens the Filtros drawer of a list page and returns its dialog. */
 export async function openFilters(page: Page) {
@@ -116,23 +114,18 @@ export async function pick(page: Page, legend: string, name: string) {
 	await page.getByRole('dialog').last().getByText(name, { exact: true }).click();
 }
 
-/** Sets the calendar's Select-based month and year (options render in a portal outside the dialog). */
-async function pickMonthYear(page: Page, dialog: Locator, ymd: string) {
+/** Sets the calendar's native month and year selects (option values are the numbers). */
+async function pickMonthYear(dialog: Locator, ymd: string) {
 	const [y, m] = ymd.split('-').map(Number);
-	await dialog.getByLabel('Año', { exact: true }).click();
-	await page.getByRole('option', { name: String(y), exact: true }).click();
-	const month = new Intl.DateTimeFormat('es-AR', { month: 'long', timeZone: 'UTC' }).format(
-		new Date(Date.UTC(y, m - 1, 1))
-	);
-	await dialog.getByLabel('Mes', { exact: true }).click();
-	await page.getByRole('option', { name: month, exact: true }).click();
+	await dialog.getByLabel('Año', { exact: true }).selectOption(String(y));
+	await dialog.getByLabel('Mes', { exact: true }).selectOption(String(m));
 }
 
 /** Picks `ymd` (YYYY-MM-DD) in the calendar dialog opened by the button whose name matches `label`. */
 export async function pickDate(page: Page, label: string, ymd: string) {
 	await page.getByRole('button', { name: new RegExp(label) }).click();
 	const dialog = page.getByRole('dialog');
-	await pickMonthYear(page, dialog, ymd);
+	await pickMonthYear(dialog, ymd);
 	await dialog.locator(`[data-bits-day][data-value="${ymd}"]`).click();
 }
 
@@ -152,12 +145,15 @@ export async function pickMovementDate(page: Page, ymd: string) {
 	await dialog.locator(`[data-bits-day][data-value="${ymd}"]`).click();
 }
 
-/** Types `rate` into the Cotización row (tap the row, type, Enter) of the new-movement form. */
+/** Types `rate` into the Cotización field of the new-movement form. */
 export async function fillRate(page: Page, rate: string) {
-	const input = page.getByRole('textbox', { name: 'Cotización' });
-	if (!(await input.isVisible())) await page.getByRole('button', { name: /^Cotización/ }).click();
-	await input.fill(rate);
-	await input.press('Enter');
+	await page.getByRole('textbox', { name: 'Cotización' }).fill(rate);
+}
+
+/** Saves a settings page with Guardar and waits for its toast. */
+export async function saveInPlace(page: Page) {
+	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+	await expect(page.getByText(es.ui.saved)).toBeVisible();
 }
 
 /** Opens the new-movement form and fills it (JS pickers); the caller submits. */
@@ -222,11 +218,22 @@ export async function fillSavings(
 	await page.locator('input[name="savingsValue"]').fill(o.value ?? '');
 }
 
-/** Posts the `delete` form action of `href` the way a no-JS form would. */
-export const postDelete = (page: Page, baseURL: string, href: string) =>
-	page.request.post(`${href}?/delete`, {
-		form: {},
-		headers: { origin: baseURL, accept: 'text/html' }
+/**
+ * Posts a form to `path` (a page or `<page>?/<action>`) the way a no-JS form would, or with `enhanced` the way
+ * an enhanced form does (the action's JSON result, never an HTML page); never throws on a 4xx.
+ */
+export const post = (
+	page: Page,
+	path: string,
+	form: Record<string, string> = {},
+	enhanced = false
+) =>
+	page.request.post(path, {
+		form,
+		headers: {
+			origin: BASE_URL,
+			...(enhanced ? { 'x-sveltekit-action': 'true' } : { accept: 'text/html' })
+		}
 	});
 
 /** Detail URLs of the movements a /movements search for `query` lists. */
@@ -240,20 +247,6 @@ export async function findMovements(page: Page, query: string, currency?: 'ARS' 
 	return hrefs.filter((h) => MOVEMENT_DETAIL_RE.test(h));
 }
 
-/** Deletes every movement a /movements search for `query` lists. */
-export async function deleteMovements(page: Page, baseURL: string, query: string) {
-	for (const href of await findMovements(page, query)) await postDelete(page, baseURL, href);
-}
-
-/** Deletes every rule on /plan (in the cookie currency) whose row contains `description`. */
-export async function deleteRules(page: Page, baseURL: string, description: string) {
-	await page.goto('/plan');
-	const hrefs = await rule(page, description)
-		.getByRole('link')
-		.evaluateAll((els) => els.map((el) => (el as HTMLAnchorElement).href));
-	for (const href of hrefs) await postDelete(page, baseURL, href);
-}
-
 /** The last path segment (an entity id) of a link. */
 export const linkId = (link: Locator) =>
 	link.evaluate((a: HTMLAnchorElement) => a.pathname.split('/').pop()!);
@@ -262,11 +255,46 @@ export const linkId = (link: Locator) =>
 export const pathOf = (link: Locator) =>
 	link.evaluate((a: HTMLAnchorElement) => a.pathname + a.search);
 
-/** `${prefix} ${Date.now()}`, recorded in `created` so the spec's afterEach can delete it. */
-export function unique(created: string[], prefix: string) {
-	const d = `${prefix} ${Date.now()}`;
-	created.push(d);
-	return d;
+/**
+ * Call once per spec file: returns `unique(prefix, ...tables)`, a `${prefix} ${Date.now()}` name whose
+ * `email` rows of `tables` (default movements) are deleted after each test (any row containing the name).
+ */
+export function cleanupAfterEach(email: string) {
+	const made: [Table, string][] = [];
+	test.afterEach(async () => {
+		// COLUMNS order: movements first, accounts and categories with movements cannot go.
+		const order = Object.keys(COLUMNS);
+		made.sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
+		for (const [table, name] of made.splice(0)) await deleteRows(table, email, name);
+	});
+	return (prefix: string, ...tables: Table[]) => {
+		const name = `${prefix} ${Date.now()}`;
+		for (const table of tables.length ? tables : ['movements' as const]) made.push([table, name]);
+		return name;
+	};
+}
+
+/** How many times the new-movement `legend` picker offers `name` (archived accounts and categories are left out). */
+export async function pickerOffers(page: Page, legend: 'Cuenta' | 'Categoría', name: string) {
+	await gotoHydrated(page, '/movements/new');
+	await page.getByRole('button', { name: new RegExp(`^${legend}`) }).click();
+	const dialog = page.getByRole('dialog').last();
+	await expect(dialog).toBeVisible();
+	return dialog.getByText(name, { exact: true }).count();
+}
+
+/** Archives (confirming) or unarchives the account or category whose detail is `url`. */
+export async function setArchived(page: Page, url: string, archived: boolean) {
+	await gotoHydrated(page, url);
+	if (archived) {
+		await page.getByRole('button', { name: es.lifecycle.archive }).click();
+		await page.getByRole('alertdialog').getByRole('button', { name: es.lifecycle.archive }).click();
+	} else {
+		await page.getByRole('button', { name: es.lifecycle.unarchive }).click();
+		await expect(
+			page.getByRole('button', { name: es.lifecycle.archive, exact: true })
+		).toBeVisible();
+	}
 }
 
 /** The "Movimiento guardado." toast. */
@@ -279,7 +307,8 @@ export const save = (scope: Page | Locator) =>
 	scope.getByRole('button', { name: 'Guardar', exact: true });
 
 /** A fixed-payment row on /plan. */
-export const rule = (page: Page, text: string) => page.locator('.rule', { hasText: text });
+export const rule = (page: Page, text: string) =>
+	page.getByRole('listitem').filter({ hasText: text });
 
 /** The Límites section of /plan. */
 export const limitsRegion = (page: Page) =>
@@ -296,84 +325,14 @@ export async function fillSavingsDrawer(
 	await page.locator('input[name="savingsValue"]').fill(o.value);
 }
 
-/** Presses Deshacer on the "Cambio guardado." toast and waits for it to go. */
-export async function undo(page: Page) {
-	await page.getByRole('button', { name: 'Deshacer' }).first().click();
-	await expect(page.getByText('Cambio guardado.')).toHaveCount(0);
-}
-
-/** Posts a form the way a no-JS browser would; never throws on a 4xx. */
-export const post = (page: Page, baseURL: string, path: string, form: Record<string, string>) =>
-	page.request.post(path, { form, headers: { origin: baseURL, accept: 'text/html' } });
-
-/** The path a URL points at, read from the `drawer` param when a direct load of a drawer URL redirected to its parent. */
-export function drawerPath(url: string) {
-	const u = new URL(url, 'http://localhost');
-	return u.searchParams.get('drawer') ?? u.pathname + u.search;
-}
-
-/** Posts a create form and returns the new entity's id (the last path segment of the redirect). */
-export async function createVia(
-	page: Page,
-	baseURL: string,
-	path: string,
-	form: Record<string, string>
-) {
-	const res = await post(page, baseURL, path, form);
-	expect(res.ok()).toBe(true);
-	return drawerPath(res.url()).split('?')[0].split('/').pop()!;
-}
-
-/** Creates an account through its form action and returns its id. */
-export const createAccount = (
-	page: Page,
-	baseURL: string,
-	name: string,
-	currency: 'ARS' | 'USD',
-	initialBalance = '0'
-) =>
-	createVia(page, baseURL, '/accounts/new', {
-		name,
-		currency,
-		initialBalance,
-		icon: 'bank',
-		color: 'green'
-	});
-
-/** The id of the movement a /movements/new POST saved (it redirects with `?saved=<id>`). */
-export const savedId = (res: { url(): string }) =>
-	new URL(drawerPath(res.url()), 'http://localhost').searchParams.get('saved')!;
-
 /** The `day` of the month `back` months ago, as YYYY-MM-DD (1 = this month, 2 = last month). */
 export function monthDay(back: number, day = 15) {
 	const [y, m] = todayInAppTz().split('-').map(Number);
 	return new Date(Date.UTC(y, m - back, day)).toISOString().slice(0, 10);
 }
 
-/** The seeded `otro` user's category "Ajena" and rule "Regla ajena" ids, read from a second context. */
-export async function foreignIds(browser: Browser, baseURL: string) {
-	const context = await browser.newContext({ baseURL });
-	try {
-		const page = await context.newPage();
-		await login(page, OTHER_EMAIL);
-		await page.goto('/categories');
-		const category = await linkId(page.getByRole('link', { name: /Ajena/ }));
-		await page.goto('/plan');
-		const rule = await linkId(page.getByRole('link', { name: /Regla ajena/ }).first());
-		return { category, rule };
-	} finally {
-		await context.close();
-	}
-}
-
-/** Deletes every category of the signed-in user whose link matches `name`. */
-export async function deleteCategories(page: Page, baseURL: string, name: string) {
-	await page.goto('/categories');
-	const paths = await page
-		.getByRole('link', { name: new RegExp(name) })
-		.evaluateAll((els) => els.map((el) => (el as HTMLAnchorElement).pathname));
-	for (const path of paths) await postDelete(page, baseURL, path);
-}
+/** The start of a YYYY-MM-DD day in the app time zone, as the app stores a movement's `occurred_at`. */
+export const dayStart = (ymd: string) => new Date(`${ymd}T00:00:00${appOffset()}`);
 
 /** Waits for a background sync (MP, Gmail) to settle: `toPass`/`expect.poll` options; locator assertions take `.timeout`. */
 export const SYNC_WAIT = { timeout: 40_000, intervals: [300, 500, 1000] };
@@ -393,22 +352,49 @@ export async function withDb<T>(fn: (sql: postgres.Sql) => Promise<T>) {
 	}
 }
 
-/** The id of `email`'s account or category named `name` (names are unique per user in the seed). */
-export const idByName = (table: 'financial_accounts' | 'categories', email: string, name: string) =>
+/** The `"user".id` of `email`. */
+export const userId = (email: string) =>
+	withDb(async (sql) => (await sql`select id from "user" where email = ${email}`)[0].id as string);
+
+type Row = Record<string, string | number | boolean | Date | null>;
+
+/**
+ * Inserts fixture rows (DB columns, money in minor units, every row with the same keys) straight into the DB,
+ * for data a spec reads but does not test the creation of; returns their ids in order.
+ */
+export const insert = (table: string, rows: Row[]) =>
+	withDb(async (sql) =>
+		(await sql`insert into ${sql(table)} ${sql(rows)} returning *`).map((r) => r.id as string)
+	);
+
+/** Owner and label columns of the user tables specs look rows up in or clean up. */
+const COLUMNS = {
+	movements: ['user_id', 'description'],
+	recurring_movements: ['user_id', 'description'],
+	categories: ['user_id', 'name'],
+	financial_accounts: ['owner_id', 'name']
+} as const;
+type Table = keyof typeof COLUMNS;
+
+/** The id of (one of) `email`'s rows of `table` named (described) `name`. */
+export const idByName = (table: Table, email: string, name: string) =>
 	withDb(async (sql) => {
-		const owner = table === 'categories' ? sql`user_id` : sql`owner_id`;
+		const [owner, label] = COLUMNS[table].map((c) => sql(c));
 		const [row] = await sql`select id from ${sql(table)}
-			where ${owner} = ${userIdOf(sql, email)} and name = ${name}`;
+			where ${owner} = ${userIdOf(sql, email)} and ${label} = ${name} order by id limit 1`;
 		return row.id as string;
 	});
 
-/** Posts a form to an action the way an enhanced form does (JSON answer, never an HTML page). */
-export const postAction = (
-	page: Page,
-	baseURL: string,
-	path: string,
-	form: Record<string, string>
-) => page.request.post(path, { form, headers: { origin: baseURL, 'x-sveltekit-action': 'true' } });
+/**
+ * Cleanup: deletes `email`'s rows of `table` whose name (or description) contains `text`, any case. Delete
+ * movements first: accounts and categories with movements cannot go; their rules and limits go with them.
+ */
+export const deleteRows = (table: Table, email: string, text: string) =>
+	withDb((sql) => {
+		const [owner, label] = COLUMNS[table].map((c) => sql(c));
+		return sql`delete from ${sql(table)} where ${owner} = ${userIdOf(sql, email)}
+			and ${label} ilike ${`%${text}%`}`;
+	});
 
 /** Uploads a Banco Galicia statement from /profile/galicia. */
 export async function upload(page: Page, pdf: Buffer) {
@@ -458,15 +444,15 @@ export async function fakeAlert(mailbox: string, o: FakeAlert) {
 }
 
 /** Runs the sync through the "Sincronizar" action of /imports (the Gmail part runs before it answers). */
-export async function gmailSync(page: Page, baseURL: string) {
-	expect((await post(page, baseURL, '/imports?/sync', {})).ok()).toBe(true);
+export async function gmailSync(page: Page) {
+	expect((await post(page, '/imports?/sync')).ok()).toBe(true);
 }
 
 /** Links Gmail as `mailbox`: starts the link without following the redirect, so the consent can be asked for that login_hint. */
-export async function linkGmail(page: Page, baseURL: string, mailbox: string) {
+export async function linkGmail(page: Page, mailbox: string) {
 	const start = await page.request.post('/profile/gmail?/connect', {
 		form: {},
-		headers: { origin: baseURL, accept: 'text/html' },
+		headers: { origin: BASE_URL, accept: 'text/html' },
 		maxRedirects: 0
 	});
 	const authorize = new URL(start.headers()['location']);

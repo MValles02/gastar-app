@@ -1,12 +1,13 @@
-import { es } from '#lib/copy/es.ts';
 import { formFail } from '#lib/form.ts';
+import { redirect } from '@sveltejs/kit';
+import { es } from '#lib/copy/es.ts';
 import { auth } from '#lib/server/auth.ts';
 import { userNameError } from '#lib/fields.ts';
 import { PREFERENCE_COOKIE_OPTIONS, THEME_COOKIE } from '#lib/server/cookies.ts';
 import { str } from '#lib/server/forms.ts';
 import { profileCounts } from '#lib/server/profile-queries.ts';
 import { requireUser } from '#lib/server/guards.ts';
-import { hasPassword } from '#lib/server/reauth.ts';
+import { CREDENTIAL_PROVIDER_ID, hasProvider } from '#lib/server/reauth.ts';
 import { isTheme, type Theme } from '#lib/theme.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -18,19 +19,19 @@ export const load: PageServerLoad = async ({ locals, cookies }) => {
 		user: { name: user.name, email: user.email },
 		theme: parseTheme(cookies.get(THEME_COOKIE)),
 		counts: await profileCounts(user.id),
-		hasPassword: await hasPassword(user.id)
+		hasPassword: await hasProvider(user.id, CREDENTIAL_PROVIDER_ID)
 	};
 };
 
 export const actions: Actions = {
-	/** Saves the name as typed in the row (`undo` posts the previous one back through the same action). */
+	/** Guardar of the name's drawer; back to Perfil. */
 	name: async ({ request }) => {
 		const name = str(await request.formData(), 'name').trim();
 		const error = userNameError(name);
 		if (error) return formFail(400, { errors: { name: error } });
 
 		await auth.api.updateUser({ body: { name }, headers: request.headers });
-		return { name };
+		redirect(303, '/profile');
 	},
 
 	theme: async ({ request, cookies }) => {
@@ -38,7 +39,7 @@ export const actions: Actions = {
 		const value = data.get('theme');
 
 		if (!isTheme(value)) {
-			return formFail(400, { formError: es.profile.errors.invalidTheme });
+			return formFail(400, { errors: { form: es.profile.errors.invalidTheme } });
 		}
 
 		cookies.set(THEME_COOKIE, value, PREFERENCE_COOKIE_OPTIONS);
