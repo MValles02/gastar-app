@@ -11,7 +11,7 @@ This file is identical in every app repo (gastar-app, parfam-mdq, gastar-app-lan
 
 ## Auto-merge
 
-`.github/workflows/auto-merge.yml` squash-merges every non-draft PR opened from a branch of this repo, Dependabot's included, once all its other checks are green. It uses `GITHUB_TOKEN`, whose merges start no push workflow, so it then dispatches `deploy.yml` on the base branch (unless the PR changed only `*.md` files). The `develop` -> `main` promotion is excluded and stays a manual merge commit, and a PR that changes `.github/workflows/` is merged by hand, because `GITHUB_TOKEN` cannot merge workflow changes.
+`.github/workflows/auto-merge.yml` squash-merges every non-draft PR opened from a branch of this repo, Dependabot's included, once all its other checks are green. It uses `GITHUB_TOKEN`, whose merges start no push workflow, so it then dispatches `deploy.yml` on the base branch (unless the PR changed only `*.md` files); that run skips CI, like a push. A red check is not merged and does not fail the job, since the check alerts on its own. The `develop` -> `main` promotion is excluded and stays a manual merge commit, and a PR that changes `.github/workflows/` is merged by hand, because `GITHUB_TOKEN` cannot merge workflow changes.
 
 ## CI gate
 
@@ -51,7 +51,11 @@ CI appends the `ci:env` output to `$GITHUB_ENV` after `DATABASE_URL`, so a later
 1. A push to `main` or `develop` (markdown-only commits excluded) builds the image in GitHub Actions and publishes it to `ghcr.io/<owner>/<repo>` with tags `latest` (main), `develop` (develop) and `sha-<short>`. CI is not repeated on push: it already ran on the PR.
 2. The `deploy` job (GitHub environment `production` for `main`, `development` for `develop`) calls the Dokploy webhook with the Cloudflare Access service token.
 3. It polls `HEALTH_URL` (`DEV_HEALTH_URL` for develop) until the JSON reports `.status == "ok"` and `.sha` equals the pushed commit, then smoke-tests the home page.
-4. A manual run (`workflow_dispatch`) must be started from `main` or `develop` and the typed branch name must match; it runs `ci.yml` first and publishes only after it is green.
+4. The dispatch from `auto-merge.yml` (actor `github-actions[bot]`, kept on a re-run) builds directly, like a push. Any other manual run (`workflow_dispatch`) must be started from `main` or `develop` and the typed branch name must match; it runs `ci.yml` first and publishes only after it is green.
+
+## Alerts
+
+`.github/workflows/alert.yml` emails the owner through the Resend API when a `CI`, `Deploy` or `Auto-merge` run fails or times out, on any branch. Cancelled runs (superseded by a newer push) and fork runs are not reported. It runs from the copy on the default branch.
 
 ## Environments and variables
 
@@ -59,6 +63,8 @@ CI appends the `ci:env` output to `$GITHUB_ENV` after `DATABASE_URL`, so a later
 | --- | --- | --- |
 | Environment secret | `DOKPLOY_WEBHOOK_URL`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | per environment (`production`, `development`), never at repository level |
 | Repository variable | `HEALTH_URL`, `DEV_HEALTH_URL` | health endpoint returning `{"status":"ok","sha":"<commit>"}` |
+| Repository secret | `RESEND_API_KEY`, `ALERT_TO` | Resend sending key and the alert recipient, for `alert.yml` |
+| Repository variable | `ALERT_FROM` | alert sender, on a domain verified in Resend |
 | Repository variable | `BUILD_ARGS`, `DEV_BUILD_ARGS` | optional multi-line `KEY=VALUE` image build args (production / development); `GIT_SHA` is always passed |
 
 ## Migrations

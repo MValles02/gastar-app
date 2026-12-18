@@ -5,9 +5,11 @@
 # repository level.
 #
 # Checks run on the pull request (and are required by the branch ruleset), so
-# they are not repeated on push. A manual run (workflow_dispatch) has no PR
-# behind it, so it must name the branch it deploys and it runs the full CI
-# workflow (checks + e2e) first; publish and deploy only follow a green run.
+# they are not repeated on push, nor on the dispatch that auto-merge.yml sends
+# after its GITHUB_TOKEN merge (actor github-actions[bot], kept on a re-run).
+# Any other manual run (workflow_dispatch) has no PR behind it, so it must name
+# the branch it deploys and it runs the full CI workflow (checks + e2e) first;
+# publish and deploy only follow a green run.
 #
 # The VPS has four shared vCPUs, so CI builds the image and the server only
 # pulls the completed artifact.
@@ -43,6 +45,7 @@ jobs:
       github.event_name == 'workflow_dispatch'
       && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
       && inputs.confirm == github.ref_name
+      && github.actor != 'github-actions[bot]'
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml
@@ -50,13 +53,13 @@ jobs:
   publish:
     name: Build and publish to GHCR
     needs: checks
-    # A push deploys directly (the checks job is skipped); a manual run deploys
-    # only after its checks succeeded, which also enforces the branch and
-    # confirmation conditions above.
+    # A push or an auto-merge dispatch deploys directly (the checks job is
+    # skipped); a manual run deploys only after its checks succeeded, which also
+    # enforces the branch and confirmation conditions above.
     if: >-
       !cancelled()
       && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
-      && (github.event_name == 'push' || needs.checks.result == 'success')
+      && (github.event_name == 'push' || github.actor == 'github-actions[bot]' || needs.checks.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
