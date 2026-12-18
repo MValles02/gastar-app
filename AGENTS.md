@@ -49,6 +49,7 @@ pnpm test:e2e      # playwright test (chromium, then mobile-safari on WebKit; re
 pnpm db:generate   # drizzle-kit generate
 pnpm db:deploy     # node scripts/migrate.js (loads .env if present)
 pnpm db:seed       # node scripts/seed.js, local demo data (loads .env; requires SEED_PASSWORD)
+                   # SEED_MID_MONTH=1 spreads current-month rows over days 1..today (never future-dated) so early-month screens look populated
 pnpm test:e2e:setup # pnpm db:seed (CI runs it after db:deploy, before test:e2e)
 pnpm ci:env        # node scripts/ci-env.mjs (used by CI)
 pnpm db:sync-dev-user # node scripts/sync-dev-user.js, copies one prod user's data to dev (dev app only; docs/deployment.md)
