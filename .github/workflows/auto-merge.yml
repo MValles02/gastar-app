@@ -58,7 +58,6 @@ jobs:
           [ "$state" != red ] || { echo "::notice::A check failed: not merging."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
           [ "$state" = green ]
 
-      # A GITHUB_TOKEN cannot merge changes to .github/workflows/: such PRs are merged by hand.
       - name: Merge (squash)
         if: steps.checks.outputs.skip != 'true'
         run: gh pr merge "$PR" --squash --match-head-commit "$SHA"

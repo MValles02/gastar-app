@@ -11,7 +11,7 @@ This file is identical in every app repo (gastar-app, parfam-mdq, gastar-app-lan
 
 ## Auto-merge
 
-`.github/workflows/auto-merge.yml` squash-merges every non-draft PR opened from a branch of this repo, Dependabot's included, once all its other checks are green. It uses `GITHUB_TOKEN`, whose merges start no push workflow, so it then dispatches `deploy.yml` on the base branch (unless the PR changed only `*.md` files); that run skips CI, like a push. A red check is not merged and does not fail the job, since the check alerts on its own. The `develop` -> `main` promotion is excluded and stays a manual merge commit, and a PR that changes `.github/workflows/` is merged by hand, because `GITHUB_TOKEN` cannot merge workflow changes.
+`.github/workflows/auto-merge.yml` squash-merges every non-draft PR opened from a branch of this repo, Dependabot's included, once all its other checks are green. It uses `GITHUB_TOKEN`, whose merges start no push workflow, so it then dispatches `deploy.yml` on the base branch (unless the PR changed only `*.md` files); that run skips CI, like a push. A red check is not merged and does not fail the job, since the check alerts on its own. The `develop` -> `main` promotion is excluded and stays a manual merge commit; PRs that change `.github/workflows/` are merged like any other.
 
 ## CI gate
 
