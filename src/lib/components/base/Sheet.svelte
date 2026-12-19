@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { getContext, setContext, untrack, type Snippet } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { Drawer as DrawerPrimitive } from 'vaul-svelte';
-	import { DRAWER_CLOSE_MS, SHEET_KEYBOARD_MS } from '#lib/constants.ts';
+	import { DESKTOP_QUERY, DRAWER_CLOSE_MS, SHEET_KEYBOARD_MS } from '#lib/constants.ts';
 	import { drawers } from '#lib/drawer-open.svelte.ts';
 	import { es } from '#lib/copy/es.ts';
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
@@ -46,6 +47,10 @@
 		footer?: Snippet;
 		children: Snippet;
 	} = $props();
+
+	// Desktop: a side panel from the right, beside the screen; phones and tablets keep the bottom sheet.
+	const desktop = new MediaQuery(DESKTOP_QUERY);
+	const direction: 'right' | 'bottom' = $derived(desktop.current ? 'right' : 'bottom');
 
 	let drawerEl = $state<HTMLElement | null>(null);
 	let wasOpen = false;
@@ -108,7 +113,7 @@
 {#snippet content()}
 	<!-- A tap on a toast (Deshacer) is not an outside tap: it must not close the sheet. -->
 	<Drawer.Content
-		class="mx-auto w-full max-w-sheet {variant === 'tall'
+		class="mx-auto w-full max-w-sheet lg:data-[vaul-drawer-direction=right]:max-w-sheet {variant === 'tall'
 			? 'data-[vaul-drawer-direction=bottom]:h-sheet-tall data-[vaul-drawer-direction=bottom]:max-h-none'
 			: 'data-[vaul-drawer-direction=bottom]:max-h-sheet-auto'}"
 		bind:ref={drawerEl}
@@ -149,10 +154,11 @@
 	</Drawer.Content>
 {/snippet}
 
-<!-- Closes through the X button, the scrim, a swipe down or Escape (all fire onclose). The content hugs its height (capped in Drawer.Content). -->
+<!-- Closes through the X button, the scrim, a swipe (down, or right on desktop) or Escape (all fire onclose). The content hugs its height (capped in Drawer.Content). -->
 {#if nested}
 	<DrawerPrimitive.NestedRoot
 		bind:open
+		{direction}
 		repositionInputs={false}
 		shouldScaleBackground={false}
 		onOpenChange={(o) => !o && onclose?.()}
@@ -162,6 +168,7 @@
 {:else}
 	<Drawer.Root
 		bind:open
+		{direction}
 		repositionInputs={false}
 		shouldScaleBackground={false}
 		onClose={() => onclose?.()}
