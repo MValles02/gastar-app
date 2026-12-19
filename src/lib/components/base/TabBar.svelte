@@ -16,6 +16,7 @@
 	<div
 		class="flex h-tabbar min-w-0 flex-1 rounded-full bg-card/62 p-1 shadow-glass backdrop-blur-glass backdrop-saturate-180 no-glass:bg-card no-glass:backdrop-filter-none"
 	>
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- MAIN_NAV hrefs are resolved in #lib/nav.ts -->
 		{#each MAIN_NAV as item (item.href)}
 			<a
 				href={item.href}
@@ -33,6 +34,7 @@
 				<Icon name={item.icon} size="lg" />
 			</a>
 		{/each}
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	</div>
 
 	<a

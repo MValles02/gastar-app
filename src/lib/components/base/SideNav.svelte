@@ -21,6 +21,7 @@
 	<ul class="flex list-none flex-col gap-0.5 p-0">
 		{#each items as item (item.href)}
 			<li>
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in #lib/nav.ts -->
 				<a href={item.href} class={LINK} aria-current={isActive(item.path) ? 'page' : undefined}>
 					<Icon name={item.icon} size="md" />{item.label}
 				</a>
