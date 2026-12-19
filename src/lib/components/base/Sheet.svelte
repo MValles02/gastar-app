@@ -51,6 +51,11 @@
 	// Desktop: a side panel from the right, beside the screen; phones and tablets keep the bottom sheet.
 	const desktop = new MediaQuery(DESKTOP_QUERY);
 	const direction: 'right' | 'bottom' = $derived(desktop.current ? 'right' : 'bottom');
+	const WIDTH = 'mx-auto w-full max-w-sheet lg:data-[vaul-drawer-direction=right]:max-w-sheet';
+	const HEIGHT = {
+		tall: 'data-[vaul-drawer-direction=bottom]:h-sheet-tall data-[vaul-drawer-direction=bottom]:max-h-none',
+		auto: 'data-[vaul-drawer-direction=bottom]:max-h-sheet-auto'
+	} as const;
 
 	let drawerEl = $state<HTMLElement | null>(null);
 	let wasOpen = false;
@@ -113,9 +118,7 @@
 {#snippet content()}
 	<!-- A tap on a toast (Deshacer) is not an outside tap: it must not close the sheet. -->
 	<Drawer.Content
-		class="mx-auto w-full max-w-sheet lg:data-[vaul-drawer-direction=right]:max-w-sheet {variant === 'tall'
-			? 'data-[vaul-drawer-direction=bottom]:h-sheet-tall data-[vaul-drawer-direction=bottom]:max-h-none'
-			: 'data-[vaul-drawer-direction=bottom]:max-h-sheet-auto'}"
+		class="{WIDTH} {HEIGHT[variant]}"
 		bind:ref={drawerEl}
 		onOpenAutoFocus={(e) => {
 			if (!initialFocus) return;
