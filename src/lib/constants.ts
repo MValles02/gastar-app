@@ -23,6 +23,9 @@ export const VERIFY_EMAIL_TOKEN_TTL_S = 86400;
 /** Seconds before the verification email can be sent again. */
 export const RESEND_COOLDOWN_SECONDS = 60;
 
+/** Mirrors Tailwind's `lg`: from here the side menu replaces the tab bar and sheets open from the right. */
+export const DESKTOP_QUERY = '(width >= 64rem)';
+
 /** Mirror `--dur-fast`, `--dur-base` and `--dur-slow` in app.css; DUR_REDUCED is the reduced-motion fade, JS only. */
 export const DUR_FAST = 120;
 export const DUR_BASE = 200;
