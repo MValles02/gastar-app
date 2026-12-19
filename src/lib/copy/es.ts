@@ -689,6 +689,8 @@ const ui = {
 	alertsCount: (n: number) => `Avisos: ${n}`,
 	profile: 'Perfil',
 	mainNav: 'Navegación principal',
+	/** The side menu's second group (desktop): screens phones reach from inside another one. */
+	moreNav: 'Más',
 	tabs: { home: 'Inicio', movements: 'Movimientos', plan: 'Plan', reports: 'Reportes' },
 	newMovement: 'Nuevo movimiento',
 	showPassword: 'Mostrar contraseña',

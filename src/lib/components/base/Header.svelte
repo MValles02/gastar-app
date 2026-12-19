@@ -69,7 +69,7 @@
 			alert={alertCount > 0 ? page.data.alertTone : null}
 		/>
 		<a
-			class="inline-flex size-control flex-none items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground no-underline"
+			class="inline-flex size-control flex-none items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground no-underline lg:hidden"
 			href={resolve('profile')}
 			aria-label={es.ui.profile}
 		>

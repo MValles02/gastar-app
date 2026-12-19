@@ -39,6 +39,7 @@ Where a rule lives in code, the file is named so it can be checked. When this pa
 ## Layout and navigation
 
 - A floating bottom bar with **Inicio**, **Movimientos**, **Plan**, **Reportes** and a round **+** that opens a new movement.
+- On desktop (1024px wide and up) a side menu replaces the bottom bar: **Nuevo movimiento**, the same four screens, then **Pendientes**, **Cuentas**, **Categorías**, **Vinculaciones** and the user's initials to [Perfil](#perfil) (the top bar then shows only the bell). Content widens to two or three columns: Inicio puts Disponible beside its tiles and Gastos beside Últimos movimientos; Plan and Reportes keep their totals across the top with the lists or the chart and categories side by side. Phones and tablets keep the single column.
 - Every app screen has a top bar. Tab screens show their title, a bell to [Avisos](#avisos) (with a dot when there are alerts) and the user's initials, which open [Perfil](#perfil); other screens have a back button to their parent.
 - New and detail screens (a movement, an account, a limit…) open as **drawers** over the current screen. Loading a drawer URL directly opens the parent with the drawer on top. Drawers need JavaScript.
 - Back and the system back gesture return to the previous screen; screens change without custom page animations. In the installed iOS app, pulling a tab screen down from the top refreshes its data (Android and browsers have their own pull-to-refresh).
