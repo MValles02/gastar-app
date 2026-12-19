@@ -21,6 +21,8 @@
 	let { data }: { data: PageData } = $props();
 
 	const hasMovements = $derived(data.bars?.some((b) => b.income !== 0 || b.outcome !== 0) ?? false);
+	// Desktop (lg): the totals across the top, the chart beside the categories below.
+	const desktopGrid = $derived(hasMovements && 'lg:grid lg:grid-cols-2 lg:items-start');
 
 	const money = (c: number) => formatMoney(c, data.currency);
 	// Spending is negated so Amount shows it as an outcome (red); zero stays neutral.
@@ -33,8 +35,8 @@
 
 <Header title={es.reports.title} />
 
-<div class="relative flex flex-col gap-6">
-	<div class="flex items-center justify-between gap-2">
+<div class={['relative flex flex-col gap-6', desktopGrid]}>
+	<div class="flex items-center justify-between gap-2 lg:col-span-full">
 		<CurrencyTabs value={data.currency} />
 		{#if data.hasCurrency}
 			<MonthNav
@@ -58,8 +60,10 @@
 		{#if !hasMovements}
 			<EmptyState icon="chart" text={es.reports.noMovements(CURRENCY_NAME[data.currency])} />
 		{:else}
-			<!-- Resultado spans the grid; Ingresos and Gastos sit side by side beneath it. -->
-			<div class="grid grid-cols-2 gap-3 [&>:first-child]:col-span-full">
+			<!-- Resultado spans the grid; Ingresos and Gastos sit side by side beneath it (all three in a row on desktop). -->
+			<div
+				class="grid grid-cols-2 gap-3 lg:col-span-full lg:grid-cols-3 [&>:first-child]:col-span-full lg:[&>:first-child]:col-span-1"
+			>
 				<Tile ariaLabel={es.reports.result} eyebrow={es.reports.result}>
 					<Amount
 						size="hero"

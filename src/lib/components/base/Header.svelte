@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import CircleButton from '#lib/components/base/CircleButton.svelte';
+	import Initials from '#lib/components/base/Initials.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import { backOrUp } from '#lib/nav-stack.svelte.ts';
 	import { isModifiedClick } from '#lib/open-shallow.ts';
@@ -69,11 +70,11 @@
 			alert={alertCount > 0 ? page.data.alertTone : null}
 		/>
 		<a
-			class="inline-flex size-control flex-none items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground no-underline"
+			class="flex-none no-underline lg:hidden"
 			href={resolve('profile')}
 			aria-label={es.ui.profile}
 		>
-			{header.initials}
+			<Initials initials={header.initials} />
 		</a>
 	{/if}
 </header>

@@ -24,6 +24,9 @@
 
 	let { data }: { data: PageData } = $props();
 
+	// Desktop (lg): the summary across the top, the lists in two columns below.
+	const desktopGrid = $derived(data.hasAccount && 'lg:grid lg:grid-cols-2 lg:items-start');
+
 	// Without JavaScript there is no toast: the server-rendered status stands in until hydration.
 	const mounted = hydrated();
 	// An alert's `?limit=<categoryId>` opens that limit's drawer over the plan, then drops the flag
@@ -50,7 +53,7 @@
 
 <Header title={es.plan.title} />
 
-<div class="relative flex flex-col gap-6">
+<div class={['relative flex flex-col gap-6', desktopGrid]}>
 	{#if !mounted.current && data.planSaved}<p role="status">{es.plan.saved}</p>{/if}
 
 	{#if !data.hasAccount}
@@ -64,7 +67,7 @@
 	{:else}
 		{#if data.plan.summary}
 			{@const s = data.plan.summary}
-			<section class="flex flex-col gap-2" aria-labelledby="summary-heading">
+			<section class="flex flex-col gap-2 lg:col-span-full" aria-labelledby="summary-heading">
 				<SectionLabel as="h2" id="summary-heading" text={es.plan.available}>
 					{#snippet aside()}
 						{#if data.plan.statusLabel}
@@ -75,7 +78,7 @@
 				<Amount size="hero" as="p" cents={s.available} currency={PLAN_CURRENCY} tone="neutral" />
 			</section>
 
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-2 gap-3 lg:col-span-full lg:grid-cols-5">
 				<Tile eyebrow={es.plan.income}>
 					<Amount size="tile" as="p" cents={s.income} currency={PLAN_CURRENCY} tone="income" />
 				</Tile>
@@ -99,7 +102,7 @@
 				<Tile eyebrow={es.plan.spent}>
 					<Amount size="tile" as="p" cents={-s.spent} currency={PLAN_CURRENCY} tone="expense" />
 				</Tile>
-				<div class="col-span-full grid">
+				<div class="col-span-full grid lg:col-span-1">
 					<Tile eyebrow={es.plan.dollar}>
 						{#if data.plan.rate === null}
 							<p class="text-muted-foreground">{es.plan.recurring.noRate}</p>
@@ -110,7 +113,7 @@
 				</div>
 			</div>
 			{#if data.plan.missingRate}
-				<p role="note" class="text-muted-foreground">{es.plan.missingRate}</p>
+				<p role="note" class="text-muted-foreground lg:col-span-full">{es.plan.missingRate}</p>
 			{/if}
 
 			<section aria-labelledby="limits-heading">
@@ -125,7 +128,7 @@
 				<LimitList limits={s.limits} />
 			</section>
 		{:else}
-			<div class="flex flex-col items-center">
+			<div class="flex flex-col items-center lg:col-span-full">
 				{#if data.plan.endedMonthName}
 					<p class="text-muted-foreground">{es.plan.noPlan.ended(data.plan.endedMonthName)}</p>
 				{/if}

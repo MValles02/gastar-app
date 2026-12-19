@@ -166,6 +166,9 @@
 	/* The plan wizard's footer, 18px off the home indicator. */
 	--spacing-wizard-end: calc(1.125rem + env(safe-area-inset-bottom));
 	--container-content: 560px;
+	/* Desktop (lg and up): the content column beside the side menu, and the menu's width. */
+	--container-desktop: 72.5rem;
+	--spacing-sidebar: 15rem;
 	--container-auth: 25rem;
 	--container-sheet: 35rem;
 	--blur-glass: 20px;
@@ -437,6 +440,13 @@
 	--tabbar-clearance: calc(var(--tabbar-bottom) + var(--spacing-tabbar) + 0.75rem);
 
 	color-scheme: light dark;
+}
+
+/* Desktop (lg) has the side menu instead of the tab bar: nothing floats at the bottom. */
+:root {
+	@variant lg {
+		--tabbar-clearance: 0px;
+	}
 }
 
 :root[data-theme='light'] {

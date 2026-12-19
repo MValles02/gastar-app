@@ -18,6 +18,7 @@
 		indicator,
 		lead,
 		top,
+		class: className = '',
 		children
 	}: {
 		eyebrow?: string;
@@ -30,6 +31,8 @@
 		indicator?: 'arrow' | 'chevron';
 		lead?: Snippet;
 		top?: Snippet;
+		/** Layout only (grid placement). */
+		class?: string;
 		children?: Snippet;
 	} = $props();
 
@@ -71,7 +74,8 @@
 		'tile flex rounded-card border border-card-edge bg-card p-4 no-underline shadow-card *:data-[size=hero]:self-stretch *:data-[size=hero]:text-start',
 		row ? 'flex-row items-center gap-3' : 'flex-col gap-1',
 		align === 'center' && 'items-center text-center',
-		href && 'active:bg-muted'
+		href && 'active:bg-muted',
+		className
 	]}
 	aria-label={ariaLabel}
 	aria-labelledby={ariaLabel || !caption ? undefined : captionId}
