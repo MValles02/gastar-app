@@ -21,6 +21,9 @@
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
+
+	// Desktop (lg): Disponible beside the tiles, then the spending beside the recent movements.
+	const desktopGrid = $derived(data.hasCurrencyAccount && 'lg:grid lg:grid-cols-3 lg:items-start');
 </script>
 
 <svelte:head>
@@ -29,7 +32,7 @@
 
 <Header title={es.home.greeting(data.header.firstName)} eyebrow={data.header.date} />
 
-<div class="flex flex-col gap-6">
+<div class={['flex flex-col gap-6', desktopGrid]}>
 	{#if !data.hasAnyAccount}
 		<div class="flex min-h-empty-fill items-center justify-center">
 			<EmptyState icon="accounts" text={es.home.empty}>
@@ -43,7 +46,7 @@
 	{:else}
 		{#if data.pendingImports}
 			<a
-				class="inline-flex min-h-control items-center gap-2 self-start rounded-full border border-border bg-card px-4 font-size-sm font-medium text-foreground no-underline"
+				class="inline-flex min-h-control items-center gap-2 self-start rounded-full border border-border bg-card px-4 font-size-sm font-medium text-foreground no-underline lg:col-span-full lg:justify-self-start"
 				href={resolve('imports')}
 			>
 				<span class="size-2 rounded-full bg-link" aria-hidden="true"></span>
@@ -52,7 +55,7 @@
 			</a>
 		{/if}
 
-		<div class="flex items-center justify-between [&>:last-child]:ms-auto">
+		<div class="flex items-center justify-between lg:col-span-full [&>:last-child]:ms-auto">
 			{#if data.hasCurrencyAccount && data.plan?.summary}<SectionLabel
 					id="available-heading"
 					text={es.home.available}
@@ -65,7 +68,7 @@
 		{:else}
 			{#if data.plan?.summary}
 				<!-- Inicio's Disponible is bigger than other heroes. -->
-				<section class="hero-lg" aria-labelledby="available-heading">
+				<section class="hero-lg lg:col-span-2 lg:row-span-2" aria-labelledby="available-heading">
 					<Amount
 						size="hero"
 						as="p"
@@ -76,12 +79,17 @@
 					{#if data.plan.pace}<PaceChart {...data.plan.pace} />{/if}
 				</section>
 			{:else}
-				<Tile eyebrow={es.home.available} href={resolve('plan/setup')} indicator="chevron">
+				<Tile
+					eyebrow={es.home.available}
+					href={resolve('plan/setup')}
+					indicator="chevron"
+					class="lg:col-span-2 lg:row-span-2"
+				>
 					<p class="text-muted-foreground">{es.home.noPlan}</p>
 				</Tile>
 			{/if}
 
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-2 gap-3 lg:grid-cols-1">
 				<Tile eyebrow={es.home.balance} href={resolve('accounts')} indicator="arrow">
 					<Amount
 						size="value"
@@ -150,7 +158,7 @@
 			{/if}
 
 			{#if data.recent.length > 0}
-				<Group labelledby="recent-heading">
+				<Group labelledby="recent-heading" class="lg:col-span-2">
 					{#snippet head()}
 						<SectionLabel id="recent-heading" text={es.home.recent}>
 							{#snippet aside()}<ActionLink

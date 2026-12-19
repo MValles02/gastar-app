@@ -1,0 +1,38 @@
+# Emails the owner through the Resend API when a CI, Deploy or Auto-merge run of
+# this repository fails, on any branch. Cancelled runs (superseded by a newer
+# push) and runs from forks are not reported. Runs from the workflow file on the
+# default branch. Needs the secrets RESEND_API_KEY and ALERT_TO and the variable
+# ALERT_FROM (a sender on a domain verified in Resend).
+name: Alert
+
+on:
+  workflow_run:
+    workflows: [CI, Deploy, Auto-merge]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  email:
+    name: email
+    # No checkout: the job never runs code from the failed run.
+    if: >-
+      contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion)
+      && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send email
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ALERT_TO: ${{ secrets.ALERT_TO }}
+          ALERT_FROM: ${{ vars.ALERT_FROM }}
+          RUN: ${{ toJSON(github.event.workflow_run) }}
+        run: |
+          for v in RESEND_API_KEY ALERT_TO ALERT_FROM; do
+            [ -n "${!v}" ] || { echo "::error::$v is not configured."; exit 1; }
+          done
+          jq -n --argjson r "$RUN" '{from: env.ALERT_FROM, to: [env.ALERT_TO],
+            subject: "[\(env.GITHUB_REPOSITORY)] \($r.name) \($r.conclusion) on \($r.head_branch)",
+            text: "\($r.name) (\($r.event)) \($r.conclusion) on \($r.head_branch) at \($r.head_sha[0:7]): \($r.display_title)\n\($r.html_url)"}' |
+            curl -fsS -X POST https://api.resend.com/emails -H "Authorization: Bearer $RESEND_API_KEY" -H 'Content-Type: application/json' --data-binary @-

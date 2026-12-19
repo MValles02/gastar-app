@@ -42,6 +42,7 @@ jobs:
       # Every other check run on the head must finish green (skipped counts):
       # repos without an enforced ruleset rely on this gate alone.
       - name: Wait for the checks
+        id: checks
         run: |
           sleep 20
           for i in $(seq 160); do
@@ -52,16 +53,20 @@ jobs:
             sleep 10
           done
           echo "Checks: $state"
+          # A red check is not merged, and it already alerts on its own
+          # (alert.yml): this job fails only when auto-merge itself breaks.
+          [ "$state" != red ] || { echo "::notice::A check failed: not merging."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
           [ "$state" = green ]
 
-      # A GITHUB_TOKEN cannot merge changes to .github/workflows/: such PRs are merged by hand.
       - name: Merge (squash)
+        if: steps.checks.outputs.skip != 'true'
         run: gh pr merge "$PR" --squash --match-head-commit "$SHA"
 
       # A merge made with GITHUB_TOKEN starts no push workflow, so the deploy is
-      # dispatched instead (it re-runs CI on the base first). Skipped where there
-      # is no deploy and, like a push, for documentation-only changes.
+      # dispatched instead; like a push, it skips CI, which just passed on the
+      # PR. Skipped where there is no deploy and for documentation-only changes.
       - name: Deploy
+        if: steps.checks.outputs.skip != 'true'
         run: |
           gh api "repos/$GH_REPO/actions/workflows/deploy.yml" --silent 2>/dev/null || exit 0
           gh pr diff "$PR" --name-only | grep -qv '\.md$' || exit 0

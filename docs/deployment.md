@@ -9,7 +9,7 @@ Gastar-specific deployment details. The shared pipeline, CI gate and script cont
 | `development` | `develop` | `development`      | https://dev.gastar.app | `ghcr.io/mvalles02/gastar-app:develop` |
 | `production`  | `main`    | `production`       | https://web.gastar.app | `ghcr.io/mvalles02/gastar-app:latest`  |
 
-Every push to `develop` auto-deploys dev; every merge to `main` auto-deploys production (both skipped for doc-only changes). A PR merged by `auto-merge.yml` starts no push workflow, so it dispatches `deploy.yml` on the base branch instead, which re-runs CI before publishing ([WORKFLOW.md](WORKFLOW.md#auto-merge)). Environment branch policies limit `production` to `main` and `development` to `develop`. Dependabot PRs target `develop`.
+Every push to `develop` auto-deploys dev; every merge to `main` auto-deploys production (both skipped for doc-only changes). A PR merged by `auto-merge.yml` starts no push workflow, so it dispatches `deploy.yml` on the base branch instead, which builds and deploys without repeating CI ([WORKFLOW.md](WORKFLOW.md#auto-merge)). Environment branch policies limit `production` to `main` and `development` to `develop`. Dependabot PRs target `develop`.
 
 Each image is also tagged `sha-<short sha>` (the first 7 characters of the commit, `type=sha` in `.github/workflows/deploy.yml`).
 
@@ -25,6 +25,8 @@ Required GitHub variables:
 - `HEALTH_URL` (main) / `DEV_HEALTH_URL` (develop): the health check URL the `deploy` job polls after triggering the webhook, waiting for it to report the new commit SHA before smoke-testing the home page. `DEV_HEALTH_URL` is `https://dev.gastar.app/health`. The job fails if the one for its branch is not set.
 
 Optional GitHub variables: `BUILD_ARGS` (main) / `DEV_BUILD_ARGS` (develop), multi-line `KEY=VALUE` image build args; `GIT_SHA` is always passed.
+
+Repository-level secrets `RESEND_API_KEY` and `ALERT_TO` and the repository variable `ALERT_FROM` are only for `alert.yml`, which emails failed `CI`, `Deploy` and `Auto-merge` runs ([WORKFLOW.md](WORKFLOW.md#alerts)); until they exist the alert job fails instead of sending.
 
 `GITHUB_TOKEN` is provided automatically and used to push to GHCR.
 

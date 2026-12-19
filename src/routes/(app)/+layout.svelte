@@ -8,6 +8,7 @@
 	import { replaceGoto, stripFlags } from '#lib/nav-stack.svelte.ts';
 	import { openShallow } from '#lib/open-shallow.ts';
 	import TabBar from '#lib/components/base/TabBar.svelte';
+	import SideNav from '#lib/components/base/SideNav.svelte';
 	import FormScreen from '#lib/components/forms/FormScreen.svelte';
 	import { closeAfterSave } from '#lib/components/forms/form-enhance.ts';
 	import {
@@ -87,11 +88,11 @@
 
 <!-- Catches clicks on the links inside (Enter on a link is a click too). -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="flex min-h-dvh flex-col" onclick={openDrawerLink}>
+<div class="flex min-h-dvh flex-col lg:ps-sidebar" onclick={openDrawerLink}>
 	<!-- The bottom padding clears the tab bar, or the page end on screens without it. -->
 	<main
 		class={[
-			'mx-auto w-full max-w-content flex-1 px-gutter',
+			'mx-auto w-full max-w-content flex-1 px-gutter lg:max-w-desktop',
 			showBar ? 'pb-page-end-bar' : 'pb-page-end'
 		]}
 		use:pullRefresh
@@ -100,6 +101,7 @@
 	</main>
 
 	{#if showBar}<TabBar />{/if}
+	<SideNav />
 	<PullIndicator />
 	{#each DRAWER_KEYS as key (key)}
 		{@const Content = C[key]}
