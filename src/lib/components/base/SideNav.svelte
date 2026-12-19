@@ -5,16 +5,15 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
 	import Button from '#lib/components/base/Button.svelte';
+	import Initials from '#lib/components/base/Initials.svelte';
 	import { MAIN_NAV, MORE_NAV, NEW_MOVEMENT_HREF, isActive } from '#lib/nav.ts';
 
 	/** Desktop (lg and up) side menu in place of the tab bar: the main screens, then the ones phones reach from inside another. */
 	const header = $derived(page.data.header);
 	// Vinculaciones sits under /profile but has its own link above.
-	const profileActive = $derived(isActive('/profile') && !isActive('/profile/vinculaciones'));
+	const profileActive = $derived(isActive('/profile') && !MORE_NAV.some((n) => isActive(n.path)));
 	const LINK =
 		'flex min-h-control items-center gap-3 rounded-lg px-row-x text-muted-foreground no-underline hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-primary';
-	const AVATAR =
-		'inline-flex size-control flex-none items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground';
 </script>
 
 {#snippet links(items: typeof MAIN_NAV)}
@@ -49,7 +48,7 @@
 			class="{LINK} mt-auto"
 			aria-current={profileActive ? 'page' : undefined}
 		>
-			<span class={AVATAR} aria-hidden="true">{header.initials}</span>{es.ui.profile}
+			<Initials initials={header.initials} />{es.ui.profile}
 		</a>
 	{/if}
 </nav>

@@ -442,9 +442,9 @@
 	color-scheme: light dark;
 }
 
-/* Desktop (Tailwind's lg) has the side menu instead of the tab bar: nothing floats at the bottom. */
-@media (width >= 64rem) {
-	:root {
+/* Desktop (lg) has the side menu instead of the tab bar: nothing floats at the bottom. */
+:root {
+	@variant lg {
 		--tabbar-clearance: 0px;
 	}
 }
