@@ -36,7 +36,7 @@
 <Header title={es.reports.title} />
 
 <div class={['relative flex flex-col gap-6', desktopGrid]}>
-	<div class="flex items-center justify-between gap-2 lg:col-span-full">
+	<div class="flex flex-wrap items-center justify-between gap-2 lg:col-span-full">
 		<CurrencyTabs value={data.currency} />
 		{#if data.hasCurrency}
 			<MonthNav

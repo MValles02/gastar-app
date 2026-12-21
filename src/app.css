@@ -27,6 +27,9 @@
 /* Sticky bars only with room to spare: `em` is the browser's text size, so large text or zoom turns it off (WCAG 2.4.11, 1.4.10). */
 @custom-variant tall (@media (min-height: 40em));
 
+/* The smallest phones (320px), or large text on a wider one. */
+@custom-variant narrow (@media (max-width: 22em));
+
 /* Opaque glass: reduced transparency, or no backdrop-filter support. */
 @custom-variant no-glass {
 	@media (prefers-reduced-transparency: reduce) {
