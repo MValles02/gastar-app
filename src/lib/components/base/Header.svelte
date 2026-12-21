@@ -53,8 +53,10 @@
 	{/if}
 	<div class="min-w-0 flex-1">
 		{#if eyebrow}<p class="font-size-xs text-muted-foreground">{eyebrow}</p>{/if}
-		<!-- Long titles (a card, a source) wrap instead of truncating. -->
-		<h1 class="font-display text-page font-medium tracking-title text-balance wrap-anywhere">
+		<!-- Long titles (a card, a source) wrap instead of truncating; `narrow` keeps "Movimientos" whole. -->
+		<h1
+			class="font-display text-page font-medium tracking-title text-balance wrap-anywhere narrow:font-size-title"
+		>
 			{title}
 		</h1>
 	</div>

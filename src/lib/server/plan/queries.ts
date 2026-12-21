@@ -8,12 +8,18 @@ import {
 	planCategoryLimits,
 	spendingPlans
 } from '../db/schema';
-import { inRange, localDate, type Range } from '../db/sql';
+import { inRange, localDate, total, type Range } from '../db/sql';
 import { canAccessOwn, ownedMovements, userOwned } from '../access';
 import type { Currency } from '#lib/money.ts';
 import { PLAN_CURRENCY, type PlanSavings } from '#lib/plan.ts';
 
 /** The plan is the user's `PLAN_CURRENCY` row; legacy USD rows are never read. */
+const ownPlan = (userId: string) =>
+	and(canAccessOwn(userId, spendingPlans), eq(spendingPlans.currency, PLAN_CURRENCY));
+
+const ownPlanById = (userId: string, planId: string) =>
+	and(eq(spendingPlans.id, planId), canAccessOwn(userId, spendingPlans));
+
 export function getPlan(userId: string) {
 	return db
 		.select({
@@ -24,7 +30,7 @@ export function getPlan(userId: string) {
 			month: spendingPlans.month
 		})
 		.from(spendingPlans)
-		.where(and(canAccessOwn(userId, spendingPlans), eq(spendingPlans.currency, PLAN_CURRENCY)))
+		.where(ownPlan(userId))
 		.limit(1);
 }
 
@@ -76,6 +82,11 @@ function limitRows(userId: string, where: SQL | undefined) {
 		.orderBy(desc(planCategoryLimits.amount), categories.name);
 }
 
+const outcomesIn = (range: Range) => and(eq(movements.type, 'outcome'), inRange(range));
+
+const reimbursementsIn = (range: Range) =>
+	and(eq(movements.type, 'income'), isNull(movements.recurringId), inRange(range));
+
 /**
  * Outcomes (never transfers) in the range, archived accounts included, summed per account currency,
  * category and linked rule; `planSpent` decides which count.
@@ -85,9 +96,9 @@ export function monthOutcomes(userId: string, range: Range) {
 		currency: financialAccounts.currency,
 		categoryId: movements.categoryId,
 		recurringId: movements.recurringId,
-		amount: sql<number>`coalesce(sum(${movements.amount}), 0)`.mapWith(Number)
+		amount: total(movements.amount)
 	})
-		.where(and(eq(movements.type, 'outcome'), inRange(range)))
+		.where(outcomesIn(range))
 		.groupBy(financialAccounts.currency, movements.categoryId, movements.recurringId);
 }
 
@@ -98,9 +109,9 @@ export function monthOutcomesByDay(userId: string, range: Range) {
 		categoryId: movements.categoryId,
 		recurringId: movements.recurringId,
 		day: localDate,
-		amount: sql<number>`coalesce(sum(${movements.amount}), 0)`.mapWith(Number)
+		amount: total(movements.amount)
 	})
-		.where(and(eq(movements.type, 'outcome'), inRange(range)))
+		.where(outcomesIn(range))
 		.groupBy(financialAccounts.currency, movements.categoryId, movements.recurringId, localDate);
 }
 
@@ -112,9 +123,9 @@ export function monthReimbursements(userId: string, range: Range) {
 	return ownedMovements(userId, {
 		currency: financialAccounts.currency,
 		categoryId: movements.categoryId,
-		amount: sql<number>`coalesce(sum(${movements.amount}), 0)`.mapWith(Number)
+		amount: total(movements.amount)
 	})
-		.where(and(eq(movements.type, 'income'), isNull(movements.recurringId), inRange(range)))
+		.where(reimbursementsIn(range))
 		.groupBy(financialAccounts.currency, movements.categoryId);
 }
 
@@ -124,19 +135,16 @@ export function monthReimbursementsByDay(userId: string, range: Range) {
 		currency: financialAccounts.currency,
 		categoryId: movements.categoryId,
 		day: localDate,
-		amount: sql<number>`coalesce(sum(${movements.amount}), 0)`.mapWith(Number)
+		amount: total(movements.amount)
 	})
-		.where(and(eq(movements.type, 'income'), isNull(movements.recurringId), inRange(range)))
+		.where(reimbursementsIn(range))
 		.groupBy(financialAccounts.currency, movements.categoryId, localDate);
 }
 
 export class PlanRejected extends Error {}
 
 export function deletePlan(userId: string) {
-	return db
-		.delete(spendingPlans)
-		.where(and(canAccessOwn(userId, spendingPlans), eq(spendingPlans.currency, PLAN_CURRENCY)))
-		.returning({ id: spendingPlans.id });
+	return db.delete(spendingPlans).where(ownPlan(userId)).returning({ id: spendingPlans.id });
 }
 
 type PlanMonth = { month: string | null };
@@ -156,7 +164,7 @@ export function updatePlan(userId: string, patch: Partial<PlanSavings & PlanMont
 	return db
 		.update(spendingPlans)
 		.set({ ...patch, updatedAt: new Date() })
-		.where(and(canAccessOwn(userId, spendingPlans), eq(spendingPlans.currency, PLAN_CURRENCY)))
+		.where(ownPlan(userId))
 		.returning({ id: spendingPlans.id });
 }
 
@@ -169,7 +177,7 @@ export function upsertLimits(
 		const [plan] = await tx
 			.select({ id: spendingPlans.id })
 			.from(spendingPlans)
-			.where(and(eq(spendingPlans.id, planId), canAccessOwn(userId, spendingPlans)));
+			.where(ownPlanById(userId, planId));
 		if (!plan) throw new PlanRejected(es.plan.errors.notFound);
 		const ids = limits.map((l) => l.categoryId);
 		const owned = await tx
@@ -193,7 +201,7 @@ export function deleteLimit(userId: string, planId: string, categoryId: string) 
 	const plans = db
 		.select({ id: spendingPlans.id })
 		.from(spendingPlans)
-		.where(and(eq(spendingPlans.id, planId), canAccessOwn(userId, spendingPlans)));
+		.where(ownPlanById(userId, planId));
 	return db
 		.delete(planCategoryLimits)
 		.where(

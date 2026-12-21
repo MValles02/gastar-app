@@ -21,7 +21,7 @@
 			<a
 				href={item.href}
 				class={[
-					'flex min-h-control min-w-0 flex-auto items-center justify-center rounded-full text-muted-foreground aria-[current=page]:bg-muted aria-[current=page]:text-primary',
+					'flex min-h-control min-w-0 flex-auto items-center justify-center rounded-full text-muted-foreground aria-[current=page]:bg-muted aria-[current=page]:text-link',
 					PRESS
 				]}
 				data-tab-link

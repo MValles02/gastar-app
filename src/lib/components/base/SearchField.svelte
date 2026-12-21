@@ -31,7 +31,7 @@
 	<Icon name="search" size="sm" />
 	<input
 		type="search"
-		class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-input text-foreground outline-none placeholder:text-muted-foreground"
+		class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 font-size-input text-foreground outline-none placeholder:text-muted-foreground"
 		{name}
 		{value}
 		{placeholder}

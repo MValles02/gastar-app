@@ -13,7 +13,7 @@
 	// Vinculaciones sits under /profile but has its own link above.
 	const profileActive = $derived(isActive('/profile') && !MORE_NAV.some((n) => isActive(n.path)));
 	const LINK =
-		'flex min-h-control items-center gap-3 rounded-lg px-row-x text-muted-foreground no-underline hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-primary';
+		'flex min-h-control items-center gap-3 rounded-lg px-row-x text-muted-foreground no-underline hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-link';
 </script>
 
 {#snippet links(items: typeof MAIN_NAV)}

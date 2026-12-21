@@ -42,7 +42,7 @@
 		nameOpen = true;
 	}
 
-	const VAL = 'min-w-0 max-w-48 truncate font-normal text-muted-foreground';
+	const VAL = 'block max-w-24 truncate sm:max-w-48 font-normal text-muted-foreground';
 </script>
 
 <svelte:head>

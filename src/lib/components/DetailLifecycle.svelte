@@ -65,6 +65,7 @@
 
 	let failed = $state('');
 	let archiveOpen = $state(false);
+	let unarchiving = $state(false);
 	const error = $derived(failed || formError);
 
 	/** Drawer: an archive change's answer. Success reloads the list behind, then this drawer's data. */
@@ -117,13 +118,18 @@
 				<form
 					method="POST"
 					action={actions?.unarchive ?? `${path}?/unarchive`}
-					use:enhance={() =>
-						async ({ result, update }) =>
-							drawer ? changed(result.type) : update()}
+					use:enhance={() => {
+						unarchiving = true;
+						return async ({ result, update }) => {
+							await (drawer ? changed(result.type) : update());
+							unarchiving = false;
+						};
+					}}
 				>
 					<Row
 						item={false}
 						submit
+						disabled={unarchiving}
 						title={messages.unarchive ?? ''}
 						glyph={{ icon: unarchiveIcon, tone: 'neutral' }}
 					/>

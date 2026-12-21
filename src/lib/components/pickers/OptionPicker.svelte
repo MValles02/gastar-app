@@ -27,6 +27,7 @@
 	import Row from '#lib/components/base/Row.svelte';
 	import SearchField from '#lib/components/base/SearchField.svelte';
 	import { balanceTone } from '#lib/money.ts';
+	import { es } from '#lib/copy/es.ts';
 	import { archived } from '#lib/movement.ts';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import OptionList from './OptionList.svelte';
@@ -178,6 +179,7 @@
 					onpick={(item) => pick(() => (value = item.id))}
 					end={balance}
 					create={createRow}
+					empty={search ? { icon: 'search', text: es.ui.noResults } : undefined}
 					arrowKeys
 					bind:this={list}
 				/>
@@ -192,7 +194,7 @@
 		{#each visible as item (item.id)}
 			<!-- No-JS fallback: the same row as the trigger, option left, radio right. -->
 			<label
-				class="relative flex min-h-hero cursor-pointer flex-row items-center gap-3 border-border px-row-x font-size-base text-foreground not-first-of-type:border-t after:size-5 after:flex-none after:rounded-full after:border-2 after:border-input has-checked:after:border-primary has-checked:after:bg-primary has-checked:after:shadow-radio-checked has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-primary"
+				class="relative flex min-h-hero cursor-pointer flex-row items-center gap-3 border-border px-row-x font-size-base text-foreground not-first-of-type:border-t after:size-5 after:flex-none after:rounded-full after:border-2 after:border-input has-checked:after:border-primary has-checked:after:bg-primary has-checked:after:shadow-radio-checked has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ring"
 			>
 				<input class="sr-only" type="radio" {name} value={item.id} bind:group={value} />
 				<Glyph icon={item.icon} tone={toneOf(item.color)} />
