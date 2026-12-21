@@ -8,6 +8,10 @@ import { exists, inRange, isIncomeOrOutcome, sumOfType, type Range } from '../db
 import type { CategoryData } from './form';
 import { kindFits, type CategoryKind } from '#lib/movement.ts';
 
+const ownedCategory = (userId: string, id: string) =>
+	and(eq(categories.id, id), canAccessOwn(userId, categories));
+const returningId = { id: categories.id };
+
 /** Not archived. */
 export const activeCategory = isNull(categories.archivedAt);
 
@@ -52,11 +56,7 @@ export function hasAnyCategory(userId: string) {
 }
 
 export function getCategory(userId: string, id: string) {
-	return db
-		.select()
-		.from(categories)
-		.where(and(eq(categories.id, id), canAccessOwn(userId, categories)))
-		.limit(1);
+	return db.select().from(categories).where(ownedCategory(userId, id)).limit(1);
 }
 
 export function isCategoryReferenced(userId: string, id: string) {
@@ -65,7 +65,7 @@ export function isCategoryReferenced(userId: string, id: string) {
 			.select({ id: movements.id })
 			.from(movements)
 			.innerJoin(categories, eq(movements.categoryId, categories.id))
-			.where(and(eq(categories.id, id), canAccessOwn(userId, categories)))
+			.where(ownedCategory(userId, id))
 	);
 }
 
@@ -129,7 +129,7 @@ export function createCategory(userId: string, data: CategoryData) {
 	return db
 		.insert(categories)
 		.values({ ...data, ...userOwned(userId) })
-		.returning({ id: categories.id });
+		.returning(returningId);
 }
 
 /**
@@ -150,7 +150,7 @@ export function updateCategoryChecked(
 			await tx
 				.select({ id: categories.id })
 				.from(categories)
-				.where(and(eq(categories.id, id), canAccessOwn(userId, categories)))
+				.where(ownedCategory(userId, id))
 				.for('update');
 			// The category row is locked and owned, so its movements are filtered by category alone.
 			const types = (
@@ -161,25 +161,18 @@ export function updateCategoryChecked(
 			).map((r) => r.type);
 			if (!types.every((t) => kindFits(data.kind, t))) return 'kind-locked' as const;
 		}
-		return tx
-			.update(categories)
-			.set(data)
-			.where(and(eq(categories.id, id), canAccessOwn(userId, categories)))
-			.returning({ id: categories.id });
+		return tx.update(categories).set(data).where(ownedCategory(userId, id)).returning(returningId);
 	});
 }
 
 export function deleteCategory(userId: string, id: string) {
-	return db
-		.delete(categories)
-		.where(and(eq(categories.id, id), canAccessOwn(userId, categories)))
-		.returning({ id: categories.id });
+	return db.delete(categories).where(ownedCategory(userId, id)).returning(returningId);
 }
 
 export function setCategoryArchived(userId: string, id: string, at: Date | null) {
 	return db
 		.update(categories)
 		.set({ archivedAt: at })
-		.where(and(eq(categories.id, id), canAccessOwn(userId, categories)))
-		.returning({ id: categories.id });
+		.where(ownedCategory(userId, id))
+		.returning(returningId);
 }
