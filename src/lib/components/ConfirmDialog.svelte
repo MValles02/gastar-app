@@ -42,6 +42,8 @@
 	} = $props();
 
 	const mounted = hydrated();
+	// While the action runs its button is off, so a second tap can't post it again.
+	let submitting = $state(false);
 </script>
 
 {#if mounted.current}
@@ -64,16 +66,25 @@
 				id={formId}
 				method="POST"
 				{action}
-				use:enhance={() => async (input) => {
-					const { type } = input.result;
-					if (closeOnFailure || (type !== 'failure' && type !== 'error')) open = false;
-					if (ondone) await ondone(type, input.result);
-					else await followRedirect(input);
+				use:enhance={() => {
+					submitting = true;
+					return async (input) => {
+						const { type } = input.result;
+						if (closeOnFailure || (type !== 'failure' && type !== 'error')) open = false;
+						if (ondone) await ondone(type, input.result);
+						else await followRedirect(input);
+						submitting = false;
+					};
 				}}
 			>
 				<AlertDialog.Footer>
 					<AlertDialog.Cancel type="button">{es.ui.cancel}</AlertDialog.Cancel>
-					<AlertDialog.Action type="submit" variant={confirmVariant}>
+					<AlertDialog.Action
+						type="submit"
+						variant={confirmVariant}
+						disabled={submitting}
+						aria-busy={submitting ? 'true' : undefined}
+					>
 						{confirmLabel}
 					</AlertDialog.Action>
 				</AlertDialog.Footer>
