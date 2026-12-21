@@ -4,14 +4,8 @@ import type { Currency } from '#lib/money.ts';
 import { db, type Tx } from '../db';
 import { categories, financialAccounts, movements } from '../db/schema';
 import { dest, localDate, sumOfType } from '../db/sql';
-import {
-	canAccessOwn,
-	ownedDestination,
-	ownedMovementIds,
-	ownedMovements,
-	userOwned
-} from '../access';
-import { categoryFields } from '../categories/queries';
+import { ownedDestination, ownedMovementIds, ownedMovements, userOwned } from '../access';
+import { categoryFields, ownedCategoryOf } from '../categories/queries';
 import { linkRuleFor, lockRules, unlinkRevert } from '../recurring/link';
 import { escapeLike } from '../db/util';
 import { MOVEMENTS_PAGE_SIZE, RECENT_MOVEMENTS_LIMIT } from '#lib/server/constants.ts';
@@ -127,10 +121,7 @@ function movementRowQuery(userId: string, query: MovementFilterQuery) {
 		categoryColor: categories.color
 	})
 		.leftJoin(dest, ownedDestination(userId))
-		.leftJoin(
-			categories,
-			and(eq(movements.categoryId, categories.id), canAccessOwn(userId, categories))
-		)
+		.leftJoin(categories, ownedCategoryOf(userId))
 		.where(filterWhere(userId, query))
 		.orderBy(desc(movements.occurredAt), desc(movements.createdAt), desc(movements.id));
 }
@@ -183,10 +174,7 @@ export function getMovement(userId: string, id: string) {
 		...categoryFields
 	})
 		.leftJoin(dest, ownedDestination(userId))
-		.leftJoin(
-			categories,
-			and(eq(movements.categoryId, categories.id), canAccessOwn(userId, categories))
-		)
+		.leftJoin(categories, ownedCategoryOf(userId))
 		.where(eq(movements.id, id))
 		.limit(1);
 }
@@ -221,10 +209,6 @@ export function dayNet(userId: string, query: MovementFilterQuery, from: string,
 		outcome: sumOfType('outcome')
 	})
 		.leftJoin(dest, ownedDestination(userId))
-		.leftJoin(
-			categories,
-			and(eq(movements.categoryId, categories.id), canAccessOwn(userId, categories))
-		)
 		.where(
 			and(
 				filterWhere(userId, query),
@@ -248,10 +232,6 @@ export function summarizeMovements(userId: string, query: MovementFilterQuery) {
 		outcome: sumOfType('outcome')
 	})
 		.leftJoin(dest, ownedDestination(userId))
-		.leftJoin(
-			categories,
-			and(eq(movements.categoryId, categories.id), canAccessOwn(userId, categories))
-		)
 		.where(filterWhere(userId, query))
 		.groupBy(financialAccounts.currency);
 }

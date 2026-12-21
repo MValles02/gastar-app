@@ -28,6 +28,9 @@ import { type Kind, type SourceId } from '#lib/imports.ts';
 const itemSource = sql<SourceId>`${importItems.source}`;
 const itemKind = sql<Kind>`${importItems.kind}`;
 
+const ownItem = (userId: string, id: string) =>
+	and(eq(importItems.id, id), canAccessOwn(userId, importItems));
+
 const pending = (userId: string) =>
 	and(canAccessOwn(userId, importItems), eq(importItems.status, 'pending'));
 
@@ -89,7 +92,7 @@ export async function getImport(userId: string, id: string) {
 		.select(itemColumns)
 		.from(importItems)
 		.innerJoin(financialAccounts, eq(financialAccounts.id, importItems.accountId))
-		.where(and(eq(importItems.id, id), canAccessOwn(userId, importItems), canAccessAccount(userId)))
+		.where(and(ownItem(userId, id), canAccessAccount(userId)))
 		.limit(1);
 	return row;
 }
@@ -184,33 +187,17 @@ export function approveImport(
 		await tx
 			.update(importItems)
 			.set({ movementId: movement.id, ...(item.installments ? { recurringId: ruleId } : {}) })
-			.where(and(eq(importItems.id, item.id), canAccessOwn(userId, importItems)));
+			.where(ownItem(userId, item.id));
 
 		const key = remember ? rememberKey(item)?.key : undefined;
 		if (key) {
-			const { type, categoryId, counterAccountId, description } = rule;
-			const recurringId = item.installments ? null : rule.recurringId;
+			const learned = { ...rule, recurringId: item.installments ? null : rule.recurringId };
 			await tx
 				.insert(importRules)
-				.values({
-					...userOwned(userId),
-					...key,
-					type,
-					categoryId,
-					counterAccountId,
-					description,
-					recurringId
-				})
+				.values({ ...userOwned(userId), ...key, ...learned })
 				.onConflictDoUpdate({
 					target: [importRules.userId, importRules.matchKind, importRules.matchValue],
-					set: {
-						type,
-						categoryId,
-						counterAccountId,
-						description,
-						recurringId,
-						updatedAt: new Date()
-					}
+					set: { ...learned, updatedAt: new Date() }
 				});
 		}
 		return 'approved';
@@ -243,13 +230,7 @@ export function undoApproval(userId: string, id: string): Promise<'undone' | 'ch
 				recurringId: importItems.recurringId
 			})
 			.from(importItems)
-			.where(
-				and(
-					eq(importItems.id, id),
-					canAccessOwn(userId, importItems),
-					eq(importItems.status, 'approved')
-				)
-			)
+			.where(and(ownItem(userId, id), eq(importItems.status, 'approved')))
 			.for('update')
 			.limit(1);
 		if (!item?.movementId) return 'stale';
@@ -285,7 +266,7 @@ export function undoApproval(userId: string, id: string): Promise<'undone' | 'ch
 				autoApprovedAt: null,
 				autoApproveBlocked: sql`${importItems.autoApproveBlocked} or ${importItems.autoApprovedAt} is not null`
 			})
-			.where(and(eq(importItems.id, id), canAccessOwn(userId, importItems)));
+			.where(ownItem(userId, id));
 		return 'undone';
 	});
 }
