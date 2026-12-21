@@ -79,13 +79,13 @@ export async function writeIfNameFree<T>(write: () => Promise<T>): Promise<T | n
 	}
 }
 
-/** Join condition for `categories` on owned movements: income/outcome movements in the user's own categories. */
+/** Join condition for `categories` on owned movements: the movement's category, only when the user owns it. */
+export const ownedCategoryOf = (userId: string) =>
+	and(eq(movements.categoryId, categories.id), canAccessOwn(userId, categories));
+
+/** `ownedCategoryOf`, income/outcome movements only. */
 export function categorizedFlow(userId: string) {
-	return and(
-		eq(movements.categoryId, categories.id),
-		canAccessOwn(userId, categories),
-		isIncomeOrOutcome
-	);
+	return and(ownedCategoryOf(userId), isIncomeOrOutcome);
 }
 
 export function categoryMonthNet(userId: string, id: string, range: Range) {
