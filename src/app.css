@@ -259,9 +259,12 @@
 	transform: translateY(min(calc(100% - var(--h)), calc(100% - 2px)));
 }
 
-/* A hero amount shrinks only when it would overflow: Geist Mono advances ~0.59em per glyph (--chars, set by Amount). */
-@utility hero-fit {
-	font-size: min(var(--text-hero), calc(100cqi / (var(--chars) * 0.59)));
+/*
+ * A --text-* size that shrinks only when the text would overflow its @container: Geist Mono advances
+ * 0.6em per glyph, rounded up (--chars, set by the caller). --fit-min stops the shrinking (the text wraps then).
+ */
+@utility fit-* {
+	font-size: max(var(--fit-min, 0px), min(--value(--text-*), calc(100cqi / (var(--chars) * 0.61))));
 }
 
 @layer base {

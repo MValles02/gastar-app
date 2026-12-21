@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { toneOf } from '#lib/appearance.ts';
 	import { es } from '#lib/copy/es.ts';
+	import { cssVars } from '#lib/css-vars.ts';
 	import { balanceTone, formatMoney, signTone } from '#lib/money.ts';
 	import ActionLink from '#lib/components/ActionLink.svelte';
 	import CurrencyTabs from '#lib/components/CurrencyTabs.svelte';
@@ -112,6 +113,10 @@
 
 			{#if data.bills}
 				{@const b = data.bills}
+				{@const value = es.home.billsValue(
+					formatMoney(b.paid, data.currency),
+					formatMoney(b.total, data.currency)
+				)}
 				<Tile eyebrow={es.home.bills} href={resolve('plan')} indicator="chevron">
 					{#snippet lead()}
 						<Meter
@@ -120,11 +125,15 @@
 							percent={b.total > 0 ? (b.paid / b.total) * 100 : 0}
 						/>
 					{/snippet}
-					<p class="font-display font-size-value font-medium whitespace-nowrap">
-						{es.home.billsValue(
-							formatMoney(b.paid, data.currency),
-							formatMoney(b.total, data.currency)
-						)}
+					<!-- Shrinks to one line down to the secondary size, then wraps. -->
+					<p
+						class="@container font-display font-size-value font-medium"
+						{@attach cssVars({
+							'--chars': String(value.length),
+							'--fit-min': 'var(--text-sm)'
+						})}
+					>
+						<span class="fit-value">{value}</span>
 					</p>
 				</Tile>
 			{/if}
