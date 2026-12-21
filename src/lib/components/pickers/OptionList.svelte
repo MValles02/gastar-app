@@ -118,7 +118,7 @@
 										{metaText}
 									</span>{/if}
 								{@render end?.(item)}
-								{#if !more}<span class={['flex text-primary', picked ? 'visible' : 'invisible']}>
+								{#if !more}<span class={['flex text-link', picked ? 'visible' : 'invisible']}>
 										<Icon name="check" size="md" />
 									</span>{/if}
 							</span>

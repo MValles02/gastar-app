@@ -57,8 +57,8 @@
 	--color-primary: light-dark(oklch(0.5029 0.102 165.62), oklch(0.432 0.095 166.913));
 	--color-primary-foreground: oklch(0.979 0.021 166.113);
 	--color-ring: var(--color-primary);
-	/* Inline text links: primary in light; a lighter green in dark, where the primary fill is too dark for text. */
-	--color-link: light-dark(oklch(0.5029 0.102 165.62), oklch(0.8 0.11 166));
+	/* The primary as text, icons and thin marks (links, the active tab, a check): a touch darker than the fill in light, so it also reads on muted; a lighter green in dark, where the fill is too dark. */
+	--color-link: light-dark(oklch(0.49 0.102 165.62), oklch(0.8 0.11 166));
 	--color-positive: light-dark(oklch(0.4731 0.1066 145.54), oklch(0.809 0.1238 145.55));
 	--color-destructive: light-dark(oklch(0.5214 0.2052 29.32), oklch(0.704 0.191 22.216));
 	--color-destructive-foreground: light-dark(oklch(0.9818 0.009 34.3), oklch(0.2161 0.0061 56.04));
