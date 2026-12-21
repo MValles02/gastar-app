@@ -56,7 +56,8 @@
 	--color-input: light-dark(oklch(0.6942 0.0274 78.84), oklch(0.553 0.013 58.071));
 	--color-primary: light-dark(oklch(0.5029 0.102 165.62), oklch(0.432 0.095 166.913));
 	--color-primary-foreground: oklch(0.979 0.021 166.113);
-	--color-ring: var(--color-primary);
+	/* The focus ring: the link green, as the dark primary fill is too dark to see on the page. */
+	--color-ring: var(--color-link);
 	/* The primary as text, icons and thin marks (links, the active tab, a check): a touch darker than the fill in light, so it also reads on muted; a lighter green in dark, where the fill is too dark. */
 	--color-link: light-dark(oklch(0.49 0.102 165.62), oklch(0.8 0.11 166));
 	--color-positive: light-dark(oklch(0.4731 0.1066 145.54), oklch(0.809 0.1238 145.55));
@@ -410,8 +411,8 @@
 
 	input:not([type='radio'], [type='checkbox'], [data-slot]):focus-visible,
 	select:not([data-slot]):focus-visible {
-		border-color: var(--color-primary);
-		outline: 2px solid var(--color-primary);
+		border-color: var(--color-ring);
+		outline: 2px solid var(--color-ring);
 		outline-offset: 1px;
 	}
 
@@ -424,7 +425,7 @@
 	}
 
 	:focus-visible {
-		outline: 2px solid var(--color-primary);
+		outline: 2px solid var(--color-ring);
 		outline-offset: 2px;
 	}
 }
