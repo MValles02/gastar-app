@@ -27,6 +27,7 @@
 	import Row from '#lib/components/base/Row.svelte';
 	import SearchField from '#lib/components/base/SearchField.svelte';
 	import { balanceTone } from '#lib/money.ts';
+	import { es } from '#lib/copy/es.ts';
 	import { archived } from '#lib/movement.ts';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import OptionList from './OptionList.svelte';
@@ -178,6 +179,7 @@
 					onpick={(item) => pick(() => (value = item.id))}
 					end={balance}
 					create={createRow}
+					empty={search ? { icon: 'search', text: es.ui.noResults } : undefined}
 					arrowKeys
 					bind:this={list}
 				/>

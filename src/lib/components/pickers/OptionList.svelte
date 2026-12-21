@@ -1,10 +1,11 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
 	import type { GlyphSpec } from '#lib/components/base/Glyph.svelte';
+	import EmptyState from '#lib/components/base/EmptyState.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
-	import Icon from '#lib/components/Icon.svelte';
+	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 
 	/**
 	 * The option rows of every picker sheet: cards of `Row`s, one per `group` (labelled; runs of
@@ -27,6 +28,7 @@
 		chevron,
 		group,
 		create,
+		empty,
 		arrowKeys = false
 	}: {
 		items: T[];
@@ -49,6 +51,8 @@
 		group?: (item: T) => string;
 		/** A last "Nueva …" row (create in place). */
 		create?: { label: string; onclick: () => void };
+		/** Shown, and announced, when there are no items. */
+		empty?: { icon: IconName; text: string };
 		/** Arrow/Home/End move focus between the rows (wraps at the ends). */
 		arrowKeys?: boolean;
 	} = $props();
@@ -92,6 +96,11 @@
 </script>
 
 <div class="flex flex-col gap-4" bind:this={ref}>
+	{#if empty}
+		<div role="status" class={[items.length > 0 && 'sr-only']}>
+			{#if items.length === 0}<EmptyState {...empty} />{/if}
+		</div>
+	{/if}
 	{#each sections as section, i (i)}
 		<section>
 			{#if section.label}<SectionLabel text={section.label} as="h3" />{/if}

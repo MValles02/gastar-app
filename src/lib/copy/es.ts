@@ -713,6 +713,8 @@ const ui = {
 	pickCategory: 'Elegí la categoría',
 	noCategories: 'Todavía no tenés categorías.',
 	noOptions: 'Todavía no hay opciones.',
+	/** A picker's search with no match. */
+	noResults: 'Sin resultados.',
 	fixed: { outcome: 'Pago fijo', income: 'Ingreso fijo' },
 	saved: 'Guardado.',
 	delete: 'Eliminar',
