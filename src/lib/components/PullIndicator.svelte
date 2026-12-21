@@ -9,7 +9,7 @@
 	status line announces the refresh.
 -->
 <div
-	class="group pointer-events-none fixed top-0 left-1/2 z-8 -ml-4 grid size-8 place-items-center rounded-full border border-border bg-card text-muted-foreground opacity-0 transition-colors duration-(--dur-fast) ease-out data-[state=armed]:text-primary data-[state=refreshing]:text-primary"
+	class="group pointer-events-none fixed top-0 left-1/2 z-8 -ml-4 grid size-8 place-items-center rounded-full border border-border bg-card text-muted-foreground opacity-0 transition-colors duration-(--dur-fast) ease-out data-[state=armed]:text-link data-[state=refreshing]:text-link"
 	data-pull-indicator
 	data-state="idle"
 	aria-hidden="true"

@@ -5,7 +5,8 @@
 	/**
 	 * Amount; decimals share its colour. No visible sign: colour carries it
 	 * (`tone` income/expense/transfer; neutral inherits the text colour). Zero is always neutral. The sign
-	 * stays for screen readers. `hero` shrinks only when the amount would overflow its box.
+	 * stays for screen readers. `value`, `tile` and `hero` fill their box's width and shrink only when the
+	 * amount would overflow it.
 	 */
 	let {
 		cents,
@@ -36,10 +37,11 @@
 	const SIZE = {
 		inline: '',
 		row: 'font-display font-size-base font-medium',
-		value: 'font-display font-size-value font-medium',
-		tile: 'font-display font-size-lg font-medium',
+		value: 'block @container max-w-full self-stretch font-display font-size-value font-medium',
+		tile: 'block @container max-w-full self-stretch font-display font-size-lg font-medium',
 		hero: 'mt-1 block @container max-w-full self-stretch font-display text-hero font-medium tracking-hero'
 	};
+	const FIT = { inline: null, row: null, value: 'fit-value', tile: 'fit-lg', hero: 'fit-hero' };
 </script>
 
 {#snippet parts()}
@@ -57,7 +59,7 @@
 		SIZE[size]
 	]}
 	data-size={size}
-	{@attach size === 'hero' ? cssVars({ '--chars': String(text.length) }) : undefined}
+	{@attach FIT[size] ? cssVars({ '--chars': String(text.length) }) : undefined}
 >
-	{#if size === 'hero'}<span class="hero-fit">{@render parts()}</span>{:else}{@render parts()}{/if}
+	{#if FIT[size]}<span class={FIT[size]}>{@render parts()}</span>{:else}{@render parts()}{/if}
 </svelte:element>
