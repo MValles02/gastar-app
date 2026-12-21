@@ -7,7 +7,6 @@
 	import { followRedirect, markReplace, upOnClick } from '#lib/nav-stack.svelte.ts';
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/base/Button.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import { es } from '#lib/copy/es.ts';
 	import Amount from '#lib/components/base/Amount.svelte';
 	import Toggle from '#lib/components/base/Toggle.svelte';
@@ -16,6 +15,7 @@
 	import LimitList from '../LimitList.svelte';
 	import RecurringRow from '../RecurringRow.svelte';
 	import SavingsOptions from '../SavingsOptions.svelte';
+	import SetupSummary from './SetupSummary.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -24,11 +24,6 @@
 	let repeat = $state(untrack(() => data.repeats ?? true));
 
 	const QUESTION = 'font-display font-size-page font-medium tracking-title';
-	const KV = 'flex min-h-12 items-center justify-between gap-3';
-	const DT = 'font-medium text-muted-foreground';
-	const DD = 'm-0 font-medium tabular-nums';
-	// The last figure, what is left for spending, reads in full contrast.
-	const SUM = 'm-0 font-semibold text-foreground tabular-nums';
 </script>
 
 <svelte:head>
@@ -186,49 +181,10 @@
 		</section>
 		{@render bar(es.plan.setup.next, setupStepHref(wizardStep('summary')))}
 	{:else}
-		{@const s = data.summary!}
 		<h1 class={QUESTION}>
 			{es.plan.setup.summaryTitle(es.plan.setup.questions[data.step - 1], data.monthName ?? '')}
 		</h1>
-		<dl class="m-0 rounded-card border border-card-edge bg-card px-5 font-size-sm shadow-card">
-			<div class={KV}>
-				<dt class={DT}>{es.plan.income}</dt>
-				<dd class={DD}>
-					<Amount cents={s.income} currency={PLAN_CURRENCY} tone="income" />
-				</dd>
-			</div>
-			<div class={KV}>
-				<dt class={DT}>{es.plan.bills}</dt>
-				<dd class={DD}>
-					<Amount cents={-s.bills} currency={PLAN_CURRENCY} tone="expense" />
-				</dd>
-			</div>
-			<div class={KV}>
-				<dt class={DT}>{es.plan.savings.title}</dt>
-				<dd class={DD}><Amount cents={s.savings} currency={PLAN_CURRENCY} /></dd>
-			</div>
-			{#each s.limits as l (l.categoryId)}
-				<div class={KV}>
-					<dt class={DT}>{es.plan.setup.limitOf(l.name)}</dt>
-					<dd class={DD}><Amount cents={l.amount} currency={l.currency} tone="expense" /></dd>
-				</div>
-			{:else}
-				<div class={KV}>
-					<dt class={DT}>{es.plan.limits.title}</dt>
-					<dd class={DD}>{es.plan.setup.noLimits}</dd>
-				</div>
-			{/each}
-			<div class={KV}>
-				<dt class={SUM}>{es.plan.setup.forSpending}</dt>
-				<dd class={SUM}><Amount cents={s.forSpending} currency={PLAN_CURRENCY} /></dd>
-			</div>
-		</dl>
-		{#if s.forSpending < 0}
-			<!-- A warning, not an error: muted box, alert icon in the text colour. -->
-			<p class="flex items-center gap-2 rounded-lg bg-muted px-4 py-3 font-size-sm font-medium">
-				<Icon name="alert" size="sm" />{es.plan.setup.overBudget}
-			</p>
-		{/if}
+		<SetupSummary summary={data.summary!} />
 		<form
 			method="POST"
 			action="?/finish"
