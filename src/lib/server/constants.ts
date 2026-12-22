@@ -44,6 +44,11 @@ export const MAX_STATEMENT_BYTES = 5 * 1024 * 1024;
 /** A statement PDF with more pages is rejected. */
 export const STATEMENT_MAX_PAGES = 20;
 
+/** Without a statement closed in this many days, what a card still owes is unknown and is not shown. */
+export const STATEMENT_STALE_DAYS = 40;
+/** How far back card purchases are looked at for what the bank has not debited yet. */
+export const CARD_PENDING_DAYS = 120;
+
 /** The movements list shows this many rows per page; `?page` is capped at MOVEMENTS_MAX_PAGE. */
 export const MOVEMENTS_PAGE_SIZE = 50;
 export const MOVEMENTS_MAX_PAGE = 10000;
@@ -57,5 +62,7 @@ export const HISTORY_MONTHS = 3;
 export const HOME_TOP_CATEGORIES = 3;
 /** Months in the Reportes flow chart. */
 export const REPORTS_FLOW_MONTHS = 6;
+/** Months in Plan's Próximos meses, after the current one. */
+export const UPCOMING_MONTHS = 6;
 /** Longest search text on the accounts screen. */
 export const ACCOUNT_SEARCH_MAX_LENGTH = 40;

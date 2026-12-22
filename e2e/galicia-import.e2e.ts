@@ -9,6 +9,7 @@ import {
 	pick,
 	signedInAs,
 	upload,
+	userIdOf,
 	withDb,
 	waitForHydration,
 	saveInPlace
@@ -34,11 +35,19 @@ const items = () =>
 		order by i.external_key`
 	);
 
+/** The user's uploaded statements. */
+const statements = () =>
+	withDb(async (sql) => [
+		...(await sql`select closing::text, due_date::text as due, paid_on::text as paid
+			from card_statements where user_id = ${userIdOf(sql, GALICIA_EMAIL)} order by closing`)
+	]);
+
 test.beforeAll(async ({ browser }) => {
 	// Local DBs are reused between runs: start from no items, no connection and no remembered MOVISTAR rule.
 	await withDb(
 		(sql) => sql`with u as (select id from "user" where email = ${GALICIA_EMAIL})
 			, d as (delete from import_items where user_id in (select id from u))
+			, s as (delete from card_statements where user_id in (select id from u))
 			, r as (delete from import_rules where user_id in (select id from u) and match_value ilike 'MOVISTAR%')
 			delete from galicia_connections where user_id in (select id from u)`
 	);
@@ -119,12 +128,21 @@ test('a statement lands its lines on the chosen pesos and dollar accounts', asyn
 		])
 	);
 	expect(await items()).toHaveLength(5);
+	expect(await statements()).toEqual([{ closing: '2026-09-29', due: '2026-10-13', paid: null }]);
 });
 
-test('uploading the same statement again creates nothing', async () => {
+test('uploading the same statement again only fills a missing due date', async () => {
+	// As a statement uploaded before due dates were stored, already marked as paid.
+	await withDb(
+		(sql) => sql`update card_statements set due_date = null, paid_on = '2026-10-05'
+			where user_id = ${userIdOf(sql, GALICIA_EMAIL)}`
+	);
 	await upload(page, visaStatement());
 	await expect(page.getByText('Sin movimientos nuevos.')).toBeVisible();
 	await expect(rows()).toHaveCount(5);
+	expect(await statements()).toEqual([
+		{ closing: '2026-09-29', due: '2026-10-13', paid: '2026-10-05' }
+	]);
 });
 
 test('a statement that does not add up to its total is rejected with nothing written', async () => {

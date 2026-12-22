@@ -45,7 +45,7 @@ async function computeAlerts(userId: string): Promise<AlertItem[]> {
 	const accounts = await accountSummary(userId);
 	if (!accounts.some((a) => a.count > 0)) return [];
 	const m = await monthPlan(userId);
-	if (!m.hasPlan) return [];
+	if (!m.plan) return [];
 	return [planAlert(m.summary), ...limitAlerts(m.summary)]
 		.filter((a) => a !== null)
 		.sort(

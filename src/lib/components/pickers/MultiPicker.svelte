@@ -47,6 +47,7 @@
 >
 	<OptionList
 		{items}
+		empty={{ icon: 'filters', text: es.ui.noOptions }}
 		key={(item) => item.id}
 		title={(item) => item.name}
 		glyph={(item) => ({ icon: item.icon, tone: toneOf(item.color) })}

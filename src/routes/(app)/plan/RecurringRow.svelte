@@ -18,8 +18,8 @@
 		categoryIcon: CategoryIconKey | null;
 		categoryColor: SwatchKey | null;
 	} & (
-		| { status: RecurringStatus; label: string; reason?: undefined }
-		| { reason: string; status?: undefined; label?: undefined }
+		| { status: RecurringStatus; label: string; until: string | null; reason?: undefined }
+		| { reason: string; status?: undefined; label?: undefined; until?: undefined }
 	);
 
 	let { row }: { row: Rule } = $props();
@@ -39,7 +39,9 @@
 {/snippet}
 
 {#snippet paid()}
-	<span class="text-muted-foreground">{r.label}</span>
+	<span class="text-muted-foreground">
+		{r.label}{r.until ? ` · ${es.plan.recurring.until(r.until)}` : ''}
+	</span>
 {/snippet}
 
 <Row
@@ -50,6 +52,9 @@
 	}}
 	title={r.description}
 	{trailing}
-	subtitle={r.reason ?? (r.status === 'paid' ? paid : es.plan.recurring.meta(r.day, r.accountName))}
+	subtitle={r.reason ??
+		(r.status === 'paid'
+			? paid
+			: es.plan.recurring.meta(r.day, r.until ? es.plan.recurring.until(r.until) : r.accountName))}
 	dimmed={!!r.reason}
 />

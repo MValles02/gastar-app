@@ -39,26 +39,39 @@ export function activeTotal(rules: TotalRule[], type: RecurringType) {
 }
 
 /**
- * Active recurring income in plan pesos: summed per currency, then converted once (USD at `rate`, left
- * out without one).
+ * Pure: the month's income in plan pesos, and the part of it that was planned. Per currency and category
+ * it is the active income rules or what came in (`monthIncomes`), whichever is higher: a salary not
+ * collected yet counts as planned, and one collected (in parts, or with extra) never counts twice.
+ * Summed per currency, then converted once (USD at `rate`, left out without one).
  */
-export function recurringIncomeInPesos(
-	rules: (TotalRule & { currency: Currency })[],
+export function planIncomeInPesos(
+	rules: (TotalRule & { currency: Currency; categoryId: string })[],
+	received: { currency: Currency; categoryId: string; amount: number }[],
 	rate: number | null
 ) {
-	return CURRENCIES.reduce(
-		(sum, cur) =>
-			sum +
-			(toPlanCurrency(
-				activeTotal(
-					rules.filter((r) => r.currency === cur),
-					'income'
+	let income = 0;
+	let planned = 0;
+	for (const cur of CURRENCIES) {
+		const own = rules.filter((r) => r.currency === cur);
+		const got = new Map(
+			received.filter((r) => r.currency === cur).map((r) => [r.categoryId, r.amount])
+		);
+		const sum = [...new Set([...own.map((r) => r.categoryId), ...got.keys()])].reduce(
+			(a, id) =>
+				a +
+				Math.max(
+					activeTotal(
+						own.filter((r) => r.categoryId === id),
+						'income'
+					),
+					got.get(id) ?? 0
 				),
-				cur,
-				rate
-			) ?? 0),
-		0
-	);
+			0
+		);
+		income += toPlanCurrency(sum, cur, rate) ?? 0;
+		planned += toPlanCurrency(activeTotal(own, 'income'), cur, rate) ?? 0;
+	}
+	return { income, planned };
 }
 
 /** A plan for another month (not repeating) counts as no plan. */
@@ -100,7 +113,9 @@ export function planSpent(
 }
 
 type PlanInput<L extends { amount: number; spent: number; currency: Currency }> = {
-	recurringIncome: number;
+	/** The month's income (`planIncomeInPesos`), and what the active income rules alone add up to. */
+	income: number;
+	plannedIncome: number;
 	/** Sum of active recurring outcomes. */
 	bills: number;
 	/** Sum of active recurring outcomes with no payment yet this month. */
@@ -119,7 +134,7 @@ type PlanInput<L extends { amount: number; spent: number; currency: Currency }> 
 export function planSummary<L extends { amount: number; spent: number; currency: Currency }>(
 	p: PlanInput<L>
 ) {
-	const income = p.recurringIncome;
+	const { income } = p;
 	const forSpending = income - p.bills - p.savings;
 	const available = income - p.savings - p.spent - p.pendingBills;
 	const days = daysInMonth(p.ym);
@@ -131,6 +146,7 @@ export function planSummary<L extends { amount: number; spent: number; currency:
 	const limits = p.limits.map((l) => ({ ...l, ...limitPace(l.spent, l.amount, elapsedShare) }));
 	return {
 		income,
+		plannedIncome: p.plannedIncome,
 		bills: p.bills,
 		pendingBills: p.pendingBills,
 		savings: p.savings,

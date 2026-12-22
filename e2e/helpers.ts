@@ -49,10 +49,27 @@ export async function waitForHydration(page: Page) {
 	await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
 }
 
-/** Opens `url` and waits for hydration (see `waitForHydration`). */
+/**
+ * Waits until the topmost drawer is open and has finished sliding in. A click aimed at a row of a moving panel
+ * can land outside it, on the scrim, and close it. It also outlasts the drawer's initial focus (a frame after it
+ * mounts), which can send the text of a `fill` already under way to another input.
+ */
+async function waitForDrawer(page: Page) {
+	const dialog = page.getByRole('dialog').last();
+	await dialog.waitFor();
+	// Its own animations only: one inside it (a spinner) may never finish. allSettled: a cancelled one rejects.
+	await dialog.evaluate((el) => Promise.allSettled(el.getAnimations().map((a) => a.finished)));
+}
+
+/**
+ * Opens `url` and waits for hydration (see `waitForHydration`) and, for a drawer route, for its drawer: the
+ * server redirects it to its parent with `?drawer=`, and the client opens the drawer after hydrating.
+ */
 export async function gotoHydrated(page: Page, url: string) {
-	await page.goto(url);
+	const response = await page.goto(url);
 	await waitForHydration(page);
+	// The response's URL, not the page's: the client strips the param.
+	if (response && new URL(response.url()).searchParams.has('drawer')) await waitForDrawer(page);
 }
 
 /** Fills and submits the login form without checking the outcome. */

@@ -54,6 +54,9 @@
 	);
 	const sub = $derived([item.suggestion, meta].filter(Boolean).join(' · '));
 
+	// While it posts the button is off: a second tap would approve an item that is no longer pending.
+	let approving = $state(false);
+
 	async function undo() {
 		const r = await submitAction(`${resolve('imports')}?/undoApprove`, { id: item.id });
 		if (r.type !== 'success') throw new Error('undo');
@@ -86,8 +89,9 @@
 		<form
 			method="POST"
 			action="?/approveOne"
-			use:enhance={() =>
-				async ({ result, update }) => {
+			use:enhance={() => {
+				approving = true;
+				return async ({ result, update }) => {
 					if (result.type === 'success') {
 						undoToast(es.imports.inbox.approved, undo);
 						await update();
@@ -97,10 +101,18 @@
 					} else {
 						toast.error(es.imports.errors.approveFailed);
 					}
-				}}
+					approving = false;
+				};
+			}}
 		>
 			<input type="hidden" name="id" value={item.id} />
-			<CircleButton type="submit" tone="primary" icon="check" label={es.imports.inbox.approve} />
+			<CircleButton
+				type="submit"
+				tone="primary"
+				icon="check"
+				label={es.imports.inbox.approve}
+				disabled={approving}
+			/>
 		</form>
 	{/if}
 {/snippet}

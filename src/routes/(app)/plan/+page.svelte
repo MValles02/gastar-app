@@ -8,6 +8,7 @@
 	import EmptyState from '#lib/components/base/EmptyState.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Header from '#lib/components/base/Header.svelte';
+	import Row from '#lib/components/base/Row.svelte';
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import Status from '#lib/components/base/Status.svelte';
 	import Tile from '#lib/components/base/Tile.svelte';
@@ -16,6 +17,7 @@
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { stripFlags } from '#lib/nav-stack.svelte.ts';
 	import { limitFlag } from '#lib/toast-flags.ts';
+	import { formatMoney } from '#lib/money.ts';
 	import { openShallow } from '#lib/open-shallow.ts';
 	import { PLAN_CURRENCY, PLAN_TONE } from '#lib/plan.ts';
 	import LimitList from './LimitList.svelte';
@@ -79,7 +81,13 @@
 			</section>
 
 			<div class="grid grid-cols-2 gap-3 lg:col-span-full lg:grid-cols-5">
-				<Tile eyebrow={es.plan.income}>
+				<Tile
+					eyebrow={es.plan.income}
+					ariaLabel={es.plan.income}
+					caption={s.income === s.plannedIncome
+						? undefined
+						: es.plan.plannedIncome(formatMoney(s.plannedIncome, PLAN_CURRENCY))}
+				>
 					<Amount size="tile" as="p" cents={s.income} currency={PLAN_CURRENCY} tone="income" />
 				</Tile>
 				<Tile eyebrow={es.plan.pendingBills}>
@@ -103,7 +111,11 @@
 					<Amount size="tile" as="p" cents={-s.spent} currency={PLAN_CURRENCY} tone="expense" />
 				</Tile>
 				<div class="col-span-full grid lg:col-span-1">
-					<Tile eyebrow={es.plan.dollar}>
+					<Tile
+						eyebrow={es.plan.dollar}
+						ariaLabel={es.plan.dollar}
+						caption={data.plan.rateDate ? es.plan.dollarFrom(data.plan.rateDate) : undefined}
+					>
 						{#if data.plan.rate === null}
 							<p class="text-muted-foreground">{es.plan.recurring.noRate}</p>
 						{:else}
@@ -176,6 +188,38 @@
 					<EmptyState icon="plan" text={es.plan.recurring.noOutcomes} />
 				{/if}
 			</section>
+
+			{#if data.upcoming.length}
+				<section aria-labelledby="upcoming-heading">
+					<SectionLabel id="upcoming-heading" text={es.plan.upcoming.title}>
+						{#snippet aside()}
+							<span class="font-size-xs text-muted-foreground">{es.plan.upcoming.note}</span>
+						{/snippet}
+					</SectionLabel>
+					<Group>
+						{#each data.upcoming as m (m.ym)}
+							<Row title={m.label}>
+								{#snippet subtitle()}
+									<!-- Wraps between the two amounts instead of cutting the second one off. -->
+									<span class="whitespace-normal">
+										<span class="whitespace-nowrap">
+											{es.plan.upcoming.bills(
+												formatMoney(m.bills, PLAN_CURRENCY)
+											)}{#if m.installments > 0}&nbsp;·{/if}
+										</span>
+										{#if m.installments > 0}
+											<span class="whitespace-nowrap">
+												{es.plan.upcoming.installments(formatMoney(m.installments, PLAN_CURRENCY))}
+											</span>
+										{/if}
+									</span>
+								{/snippet}
+								{#snippet trailing()}<Amount cents={m.free} currency={PLAN_CURRENCY} />{/snippet}
+							</Row>
+						{/each}
+					</Group>
+				</section>
+			{/if}
 
 			{#if data.inactive.length}
 				<section aria-labelledby="inactive-heading">

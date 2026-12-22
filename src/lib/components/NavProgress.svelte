@@ -26,7 +26,7 @@
 		aria-label={es.ui.loading}
 	>
 		<span
-			class="block h-full w-2/5 rounded-full bg-primary motion-safe:animate-nav-progress motion-reduce:w-full"
+			class="block h-full w-2/5 rounded-full bg-link motion-safe:animate-nav-progress motion-reduce:w-full"
 		></span>
 	</div>
 {/if}

@@ -79,7 +79,7 @@
 		<!-- The native input covers the whole zone: tapping anywhere opens the file chooser. -->
 		<label
 			class={[
-				'relative flex min-h-hero cursor-pointer flex-row items-center justify-center gap-3 rounded-card border border-dashed border-input px-4 py-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary',
+				'relative flex min-h-hero cursor-pointer flex-row items-center justify-center gap-3 rounded-card border border-dashed border-input px-4 py-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring',
 				fileName ? 'text-foreground' : 'text-muted-foreground'
 			]}
 		>

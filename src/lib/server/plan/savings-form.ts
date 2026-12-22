@@ -1,3 +1,4 @@
+import { currentMonth, monthRange } from '#lib/dates.ts';
 import type { Currency } from '#lib/money.ts';
 import {
 	PLAN_CURRENCY,
@@ -9,12 +10,17 @@ import {
 import { str } from '../forms';
 import { listRecurring } from '../recurring/queries';
 import { currentPlan } from './guard';
-import { latestTransferRate, updatePlan, upsertPlan } from './queries';
-import { recurringIncomeInPesos } from './summary';
+import { latestTransferRate, monthIncomes, updatePlan, upsertPlan } from './queries';
+import { planIncomeInPesos } from './summary';
 
+/** The same income `monthPlan` uses, queried fresh: form actions cannot use the per-request one. */
 async function planIncome(userId: string) {
-	const [rules, rate] = await Promise.all([listRecurring(userId), latestTransferRate(userId)]);
-	return recurringIncomeInPesos(rules, rate?.rate ?? null);
+	const [rules, incomes, transfer] = await Promise.all([
+		listRecurring(userId),
+		monthIncomes(userId, monthRange(currentMonth(new Date()))),
+		latestTransferRate(userId)
+	]);
+	return planIncomeInPesos(rules, incomes, transfer?.rate ?? null).income;
 }
 
 function parseSavingsForm(fd: FormData, income: number, currency: Currency) {

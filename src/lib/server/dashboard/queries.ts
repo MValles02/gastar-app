@@ -1,6 +1,6 @@
 import type { Currency } from '#lib/money.ts';
-import { and, eq } from 'drizzle-orm';
-import { categories, financialAccounts } from '../db/schema';
+import { and, eq, isNull } from 'drizzle-orm';
+import { categories, financialAccounts, movements } from '../db/schema';
 import { inRange, isIncomeOrOutcome, localMonth, sumOfType, type Range } from '../db/sql';
 import { ownedMovements } from '../access';
 import { categorizedFlow } from '../categories/queries';
@@ -28,4 +28,12 @@ export function monthlyFlows(userId: string, cur: Currency, range: Range) {
 	})
 		.where(and(eq(financialAccounts.currency, cur), isIncomeOrOutcome, inRange(range)))
 		.groupBy(localMonth);
+}
+
+/** Spending in one currency outside fixed payments: outcomes with no linked rule, refunds not deducted. */
+export async function variableOutcome(userId: string, cur: Currency, range: Range) {
+	const [row] = await ownedMovements(userId, { outcome: sumOfType('outcome') }).where(
+		and(eq(financialAccounts.currency, cur), isNull(movements.recurringId), inRange(range))
+	);
+	return row.outcome;
 }

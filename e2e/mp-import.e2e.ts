@@ -649,7 +649,10 @@ test('an expired token is refreshed silently and the sync still works', async ()
 	await syncNow();
 	const after = await tokens();
 	expect([...after].filter((t) => !before.has(t))).not.toHaveLength(0);
-	await expect(page.getByRole('status')).not.toContainText('No se pudo sincronizar');
+	// No status at all is also fine: the page only shows one when it saw the run in progress.
+	await expect(page.getByRole('status').filter({ hasText: 'No se pudo sincronizar' })).toHaveCount(
+		0
+	);
 	await expect(page.getByRole('button', { name: 'Sincronizar' })).toBeVisible();
 });
 

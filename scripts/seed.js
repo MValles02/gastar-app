@@ -281,6 +281,17 @@ const cols = [
 	'recurring_id'
 ];
 
+/** An account of one of the e2e users (a bank icon for pesos, a dollar one for USD); returns its id. */
+async function insertAccount(tx, ownerId, name, currency, initial, color) {
+	const id = randomUUID();
+	const icon = currency === 'USD' ? 'dollar' : 'bank';
+	await tx`
+		insert into financial_accounts (id, owner_id, name, currency, initial_balance, icon, color)
+		values (${id}, ${ownerId}, ${name}, ${currency}, ${initial}, ${icon}, ${color})
+	`;
+	return id;
+}
+
 const sql = postgres(databaseUrl, { max: 1 });
 
 try {
@@ -391,22 +402,14 @@ try {
 		`;
 
 		// Second user with USD data of its own, for the cross-user (foreign id) e2e tests.
-		const otherEmail = OTHER_EMAIL;
 		const otherId = await replacePasswordUser(tx, {
 			name: 'Otro',
-			email: otherEmail,
+			email: OTHER_EMAIL,
 			passwordHash
 		});
-		const otherAccountId = randomUUID();
 		const otherCategoryId = randomUUID();
-		await tx`
-			insert into financial_accounts (id, owner_id, name, currency, initial_balance, icon, color)
-			values (${otherAccountId}, ${otherId}, 'Otra cuenta', 'USD', ${500_00}, 'dollar', 'green')
-		`;
-		await tx`
-			insert into financial_accounts (id, owner_id, name, currency, initial_balance, icon, color)
-			values (${randomUUID()}, ${otherId}, 'Otra cuenta pesos', 'ARS', ${500_000_00}, 'bank', 'teal')
-		`;
+		const otherAccountId = await insertAccount(tx, otherId, 'Otra cuenta', 'USD', 500_00, 'green');
+		await insertAccount(tx, otherId, 'Otra cuenta pesos', 'ARS', 500_000_00, 'teal');
 		await tx`
 			insert into categories (id, user_id, name, color, icon)
 			values (${otherCategoryId}, ${otherId}, 'Ajena', 'blue', 'tag')
@@ -417,10 +420,9 @@ try {
 		`;
 
 		// Third user owning the Mercado Pago account the E2E links through the UI (fixed id kept stable across seeds).
-		const importEmail = IMPORT_EMAIL;
 		const importerId = await replacePasswordUser(tx, {
 			name: 'Importa',
-			email: importEmail,
+			email: IMPORT_EMAIL,
 			passwordHash
 		});
 		await tx`
@@ -429,17 +431,13 @@ try {
 		`;
 
 		// Fourth user for the Banco Galicia statement E2E: one pesos and one dollar account, no connection yet.
-		const galiciaEmail = GALICIA_EMAIL;
 		const cardholderId = await replacePasswordUser(tx, {
 			name: 'Galicia',
-			email: galiciaEmail,
+			email: GALICIA_EMAIL,
 			passwordHash
 		});
-		await tx`
-			insert into financial_accounts (id, owner_id, name, currency, initial_balance, icon, color)
-			values (${randomUUID()}, ${cardholderId}, 'Caja pesos', 'ARS', ${1_000_000_00}, 'bank', 'blue'),
-				(${randomUUID()}, ${cardholderId}, 'Caja dólares', 'USD', ${5_000_00}, 'dollar', 'green')
-		`;
+		await insertAccount(tx, cardholderId, 'Caja pesos', 'ARS', 1_000_000_00, 'blue');
+		await insertAccount(tx, cardholderId, 'Caja dólares', 'USD', 5_000_00, 'green');
 
 		// Fifth and sixth users for the Gmail Visa alert E2E: A has pesos and dollar accounts and an expense category, B a pesos account.
 		for (const [alertEmail, name, accounts] of [
@@ -447,27 +445,24 @@ try {
 				ALERTS_EMAIL,
 				'Alertas A',
 				[
-					['Pesos Visa A', 'ARS', 'bank', 'blue'],
-					['Dolares Visa A', 'USD', 'dollar', 'green']
+					['Pesos Visa A', 'ARS', 'blue'],
+					['Dolares Visa A', 'USD', 'green']
 				]
 			],
-			[ALERTS_B_EMAIL, 'Alertas B', [['Pesos Visa B', 'ARS', 'bank', 'blue']]],
+			[ALERTS_B_EMAIL, 'Alertas B', [['Pesos Visa B', 'ARS', 'blue']]],
 			// Seventh user, for the credit-card matching E2E.
 			[
 				CARD_EMAIL,
 				'Tarjeta',
 				[
-					['Pesos Tarjeta', 'ARS', 'bank', 'blue'],
-					['Dolares Tarjeta', 'USD', 'dollar', 'green']
+					['Pesos Tarjeta', 'ARS', 'blue'],
+					['Dolares Tarjeta', 'USD', 'green']
 				]
 			]
 		]) {
 			const alertId = await replacePasswordUser(tx, { name, email: alertEmail, passwordHash });
-			for (const [accountName, currency, icon, color] of accounts) {
-				await tx`
-					insert into financial_accounts (id, owner_id, name, currency, initial_balance, icon, color)
-					values (${randomUUID()}, ${alertId}, ${accountName}, ${currency}, ${1_000_000_00}, ${icon}, ${color})
-				`;
+			for (const [accountName, currency, color] of accounts) {
+				await insertAccount(tx, alertId, accountName, currency, 1_000_000_00, color);
 			}
 			const purchases = {
 				[ALERTS_EMAIL]: 'Compras Visa',

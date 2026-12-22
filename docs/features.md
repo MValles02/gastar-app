@@ -43,6 +43,7 @@ Where a rule lives in code, the file is named so it can be checked. When this pa
 - Every app screen has a top bar. Tab screens show their title, a bell to [Avisos](#avisos) (with a dot when there are alerts) and the user's initials, which open [Perfil](#perfil); other screens have a back button to their parent.
 - New and detail screens (a movement, an account, a limit…) open as **drawers** over the current screen. On desktop they slide in from the right as a side panel beside the screen. Loading a drawer URL directly opens the parent with the drawer on top. Drawers need JavaScript.
 - Back and the system back gesture return to the previous screen; screens change without custom page animations. In the installed iOS app, pulling a tab screen down from the top refreshes its data (Android and browsers have their own pull-to-refresh).
+- A URL that matches no screen, or a screen that fails to load, shows "No encontrado" or "Algo salió mal" with a button back to Inicio.
 - Detail drawers are also the editors: they show the same form as the "new" drawer, filled in, and **Guardar** saves every change at once, closes the drawer and toasts "Guardado." (no undo). What can't change (an account's currency, a fixed payment's type, a limit's category and currency) is shown locked. Archivar / Desactivar and Eliminar sit below the form.
 
 ## Inicio
@@ -106,6 +107,18 @@ An account has a name, currency, initial balance, icon and color. Its balance is
 
 The detail drawer edits name, icon and color and initial balance (the currency is fixed), links to the account's movements, and offers **Archivar** / **Desarchivar**. **Eliminar** is offered only when no movement uses the account ([archive vs delete](#categorías)). Archived accounts cannot be picked for new movements.
 
+**Ajustar saldo** (active accounts) opens a drawer over the detail to match the balance to the real one. You type how much there is (zero and negative are fine; whole pesos in an ARS account), the drawer shows the difference ("Se registra un gasto de $3.500.") and you pick a category that fits it. Saving adds an ordinary movement dated today, described "Ajuste de saldo": an outcome when money is missing, an income when there is more. It counts in Plan and Reportes and is edited or deleted like any other. The server works the difference out again when it saves, so sending it twice adds one movement. Typing the balance as shown is not a difference, even when a peso balance has hidden cents. An account with approved credit card imports also shows a note: those purchases are already deducted, even if the bank has not debited them yet; when the amount is known (below), the note says how much to subtract from what the bank shows. Code: `src/lib/server/accounts/adjust.ts`.
+
+**Tarjeta sin debitar**: an approved credit card purchase leaves the balance on its own date, but the bank debits it when the statement is paid. For accounts with purchases from Banco Galicia statements or credit card alerts, the detail shows under the balance how much is still to be debited and **En el banco deberías ver** (balance plus that amount). The balance itself does not change.
+
+- A purchase belongs to the first uploaded statement of its network that closes on or after its date. It stops being pending when that statement is marked as paid, or the day after its due date. A purchase no statement covers yet is pending.
+- Each statement not yet past its due date has **Ya lo pagué**. One mark covers the whole statement, pesos and dollars, so it shows on both accounts. It creates no movement. The statement then reads "Pagado", with a button to undo it, until its due date passes.
+- When a network's last statement closed more than 40 days ago (or it has purchases but no statement while another network has one), what is pending is unknown: the detail shows only **Subí el último resumen**, a link to [Banco Galicia](#sources). With no statement ever uploaded it shows nothing.
+- A statement uploaded before due dates were stored counts as debited; uploading it again fills its due date.
+- It assumes the statement is paid in full. Two cards of the same network are not told apart, and purchases typed by hand are not counted.
+
+Code: `src/lib/server/accounts/card-pending.ts`.
+
 ## Categorías
 
 <p>
@@ -128,14 +141,16 @@ A category has a unique name (case-insensitive), icon, color and a kind: Gasto, 
 
 Tiles:
 
-- **Disponible** = Ingresos fijos − Ahorro − Gastado − Por pagar.
-- **Ingresos fijos**: active fixed incomes (planned income; what actually came in is Reportes' Ingresos).
+- **Disponible** = Ingresos − Ahorro − Gastado − Por pagar.
+- **Ingresos**: per currency and category, the active fixed incomes or what came in this month, whichever is higher. A salary not collected yet counts as planned, one collected in parts counts once, and extra income (an aguinaldo, a freelance job) adds up as soon as it is recorded. When it differs from the fixed incomes, the tile shows them below ("Fijos $X"). What came in is every income linked to a fixed income (counted in that fixed income's category) plus the unlinked incomes in categories of kind Ingresos; an unlinked income in an Ambos category is a reimbursement (see Gastado), and transfers never count.
 - **Por pagar**: active fixed payments not paid yet this month.
-- **Ahorro**: a fixed amount or a percent of Ingresos fijos; opens the savings drawer.
-- **Gastado**: all of this month's outcomes, both currencies, archived accounts included. Within a category, incomes not linked to a fixed income (a friend paying back) offset spending, never below zero.
-- **Dólar**: the plan rate, or "Sin cotización".
+- **Ahorro**: a fixed amount or a percent of Ingresos (extra income included); opens the savings drawer.
+- **Gastado**: all of this month's outcomes, both currencies, archived accounts included. Within a category, incomes not linked to a fixed one (a friend paying back) offset spending, never below zero.
+- **Dólar**: the plan rate and the day of the transfer it comes from ("Última operación · 14 ago", with the year when it is not the current one), or "Sin cotización".
 
-Code: `src/lib/server/plan/summary.ts` (`planSummary`), `src/lib/server/plan/month-plan.ts`.
+Below the fixed payments, **Próximos meses** ("A montos de hoy") lists the six months after the current one with what each leaves free: active fixed incomes − fixed payments − cuotas that reach that month − savings (a percent applies to the fixed incomes; a plan for this month only saves nothing later). It uses today's amounts and plan rate: it guesses no raises, inflation or aguinaldo, and leaves out what came in this month and the limits. Each row shows "Pagos $X · Cuotas $Y" (Cuotas only when there are any), and a negative amount is red. It shows only with a plan and at least one active fixed income or payment.
+
+Code: `src/lib/server/plan/summary.ts` (`planSummary`), `src/lib/server/plan/projection.ts` (`projectMonths`), `src/lib/server/plan/month-plan.ts`.
 
 ### Fixed incomes and payments
 
@@ -144,7 +159,7 @@ Code: `src/lib/server/plan/summary.ts` (`planSummary`), `src/lib/server/plan/mon
 <img src="screenshots/19-new-recurring.png" width="240" alt="Nuevo pago fijo">
 </p>
 
-"Ingresos fijos" and "Pagos fijos" are monthly rules: description, amount (in the account's currency), day of the month (1–31, clamped to the month's last day), account and category. Each row shows "Pagado · día N" / "Cobrado · día N" once a movement linked to it exists this month, else its day and account.
+"Ingresos fijos" and "Pagos fijos" are monthly rules: description, amount (in the account's currency), day of the month (1–31, clamped to the month's last day), account and category. Each row shows "Pagado · día N" / "Cobrado · día N" once a movement linked to it exists this month, else its day and account. A payment in cuotas shows its last month instead of the account ("Día 12 · hasta mar 2027"), also once paid.
 
 - A new income or outcome links itself to an active rule of the same type and currency when the descriptions match (ignoring case and accents) and the rule has no movement that month yet. A rule has at most one linked movement per month. The link can also be set by hand on the movement or in an import review.
 - When a linked **payment** differs from the rule's amount, the rule takes the new amount and shows the previous one ("Antes $X"). Incomes never change their amount this way.
@@ -179,7 +194,7 @@ Code: `src/lib/server/recurring/`.
 
 - **Ahorro** (`/plan/savings`): "Monto" (whole pesos) or "% del ingreso".
 - Without a plan, Plan shows "Sin plan" with **Crear plan** above the fixed incomes and payments; when a one-month plan has ended it first says "Tu plan de {mes} terminó.".
-- **Crear plan** (`/plan/setup?step=N`): a 5-step wizard. Ingresos, Pagos fijos, Ahorro (this step creates the plan), Límites ("Usar sugeridos" fills averages for every category without a limit) and Resumen (Ingresos fijos and every Pagos fijos of the month), where "Usar este plan todos los meses" decides whether the plan repeats or covers only this month.
+- **Crear plan** (`/plan/setup?step=N`): a 5-step wizard. Ingresos, Pagos fijos, Ahorro (this step creates the plan), Límites ("Usar sugeridos" fills averages for every category without a limit) and Resumen (Ingresos, as in the plan's tile, and every Pagos fijos of the month), where "Usar este plan todos los meses" decides whether the plan repeats or covers only this month.
 - **Detectamos que se repiten** (step 2): outcomes with the same description, account and category in each of the last 3 full months, not linked to a fixed payment and with no fixed payment of that description (inactive ones included), are suggested with their average amount and latest day. Tapping one opens Nuevo pago fijo filled in with them. Code: `recurringSuggestions` in `src/lib/server/plan/month-plan.ts`.
 - "Eliminar plan" deletes the plan and its limits, never the fixed rules.
 
@@ -189,7 +204,10 @@ Code: `src/lib/server/recurring/`.
 
 `/reports`. One currency at a time (same tabs as Inicio) and one month (`?month=YYYY-MM`, arrows or a tap on a bar; never a future month):
 
-- **Resultado**, **Ingresos** and **Gastos** of the month (transfers excluded, archived accounts included).
+- **Resultado**, **Ingresos** and **Gastos** of the month (transfers excluded, archived accounts included). Under Gastos, a grey line compares spending without fixed payments with the month before: "Sin pagos fijos, $12.000 más que al 14 de nov".
+  - The current month counts from day 1 to today against the same days of the month before (up to its last day when it is shorter); expenses dated later are left out. A closed month compares whole months ("más que en octubre").
+  - Only outcomes with no linked fixed payment count, and refunds don't lower them. Each currency is compared on its own, with no inflation adjustment.
+  - Nothing is shown when the month before has no such spending in those days.
 - **Últimos 6 meses**: income and outcome bars ending at the selected month.
 - **Por categoría**: every category with positive net spending, with its share (percentages always add up to 100) and amount, each linking to the category.
 
@@ -241,7 +259,7 @@ Sources are set up from Perfil → **Vinculaciones** (`/profile/vinculaciones`),
 
 - **Mercado Pago** (only when `MP_CLIENT_ID`, `MP_CLIENT_SECRET` and `MP_TOKEN_KEY` are set; otherwise hidden and its routes 404). `/profile/mercado-pago` shows **Vincular** (OAuth to the user's own account), then the link state, **Desvincular** and the pesos account it lands on: the user picks the pesos account it lands on (saved with **Guardar**). Payments sync every hour by default (net of fees; refunds become separate items). Withdrawals, transfers out and daily yields come from the Mercado Pago release report, requested once a day. Tokens are stored encrypted. Code: `src/lib/server/imports/mercado-pago/`.
 - **Gmail card alerts** (only when `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_TOKEN_KEY` are set). `/profile/gmail` shows **Vincular** (read-only Gmail access, a separate Google client from sign-in), then the linked address, **Desvincular** and one row per card seen in alerts. Every 15 minutes by default it reads Visa purchase alerts and Banco Galicia Mastercard alerts, accepting only mails Gmail authenticated for the sender (DKIM and DMARC). Only the parsed fields are stored, never the mail. Alerts of a new card wait until the user sets the card up (`/profile/gmail/cards/[card]`: credit or debit, and its accounts). A purchase in cuotas books the first cuota and creates a fixed payment for the rest. Code: `src/lib/server/imports/gmail/`, `src/lib/server/imports/card-alerts.ts`.
-- **Banco Galicia statements** (always on). `/profile/galicia` picks the pesos account (and optionally the dollar one), saved with **Guardar**, then **Subir resumen** uploads a Visa or Mastercard statement PDF (up to 5 MB and 20 pages). The PDF is parsed in memory and never stored. It must reconcile to the cent with its total, or nothing is imported. Each purchase becomes an item (cuotas dated at the closing date), and taxes and perceptions net into one "Impuestos y percepciones" item per currency. Uploading the same statement again never duplicates items. Statement lines and the Gmail alert of the same purchase are matched into one item (`src/lib/server/imports/galicia/matching.ts`). Code: `src/lib/server/imports/galicia/`.
+- **Banco Galicia statements** (always on). `/profile/galicia` picks the pesos account (and optionally the dollar one), saved with **Guardar**, then **Subir resumen** uploads a Visa or Mastercard statement PDF (up to 5 MB and 20 pages). The PDF is parsed in memory and never stored. It must reconcile to the cent with its total, or nothing is imported. Each purchase becomes an item (cuotas dated at the closing date), and taxes and perceptions net into one "Impuestos y percepciones" item per currency. Its due date is stored to tell [what the bank has not debited yet](#cuentas); one that cannot be right is left empty and the statement is still imported. Uploading the same statement again never duplicates items. Statement lines and the Gmail alert of the same purchase are matched into one item (`src/lib/server/imports/galicia/matching.ts`). Code: `src/lib/server/imports/galicia/`.
 
 Both link pages show **Reconectar** when the provider stops accepting the stored token.
 

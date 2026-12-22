@@ -60,7 +60,10 @@
 		{/if}
 	{/if}
 	{#if children}{@render children()}{/if}
-	{#if caption}<p id={ariaLabel ? undefined : captionId} class="font-size-sm text-muted-foreground">
+	{#if caption}<p
+			id={ariaLabel ? undefined : captionId}
+			class="font-size-sm wrap-anywhere text-muted-foreground"
+		>
 			{caption}
 		</p>{/if}
 {/snippet}

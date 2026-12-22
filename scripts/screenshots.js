@@ -206,6 +206,12 @@ async function fixtures() {
 				auto_approved_at: daysAgo(1, 12)
 			})
 		);
+		// The statement that purchase is on: closed, not due yet, so the account shows it as not debited.
+		const day = (n) => daysAgo(n).toISOString().slice(0, 10);
+		await tx`
+			insert into card_statements (user_id, source, number_hash, closing, due_date)
+			values (${userId}, 'galicia_visa', 'screenshots', ${day(3)}, ${day(-8)})
+		`;
 		const columns = Object.keys(items.at(-1));
 		await tx`insert into import_items ${tx(
 			items.map((i) => ({ movement_id: null, auto_approved_at: null, ...i })),

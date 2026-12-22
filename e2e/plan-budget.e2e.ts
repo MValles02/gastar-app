@@ -219,6 +219,62 @@ test('a limit amount edited in its drawer persists', async ({ page }) => {
 	}
 });
 
+test.describe('received income', () => {
+	test.use(signedInAs('plan-income'));
+
+	let user_id = '';
+	test.beforeAll(async () => {
+		user_id = (await newUser('plan-income')).id;
+	});
+
+	test('income above the fixed ones raises Disponible, a salary paid in parts does not', async ({
+		page
+	}) => {
+		const [icon, color] = ['tag', 'blue'];
+		const [accountId] = await insert('financial_accounts', [
+			{ owner_id: user_id, name: 'Banco', currency: 'ARS', initial_balance: 0, icon, color }
+		]);
+		const [salary, extra] = await insert('categories', [
+			{ user_id, name: 'Sueldo', kind: 'income', color, icon },
+			{ user_id, name: 'Aguinaldo', kind: 'income', color, icon }
+		]);
+		await insert('recurring_movements', [
+			{
+				user_id,
+				type: 'income',
+				description: 'Sueldo',
+				amount: 1_000_000_00,
+				day_of_month: 1,
+				account_id: accountId,
+				category_id: salary
+			}
+		]);
+		await insert('spending_plans', [{ user_id, currency: 'ARS', month: null }]);
+		const receive = async (description: string, amount: string, categoryId: string) => {
+			const res = await post(page, '/movements/new', {
+				type: 'income',
+				amount,
+				description,
+				accountId,
+				categoryId,
+				occurredAt: todayInAppTz()
+			});
+			expect(res.ok()).toBe(true);
+		};
+		expect((await figures(page))['Disponible']).toBe(1_000_000);
+
+		// The first half links to the rule by its description and counts in the rule's category, not its own.
+		await receive('Sueldo', '500.000', extra);
+		await receive('Sueldo, segunda parte', '500.000', salary);
+		expect((await figures(page))['Disponible']).toBe(1_000_000);
+
+		await receive('Aguinaldo', '300.000', extra);
+		const after = await figures(page);
+		expect(after['Ingresos']).toBe(1_300_000);
+		expect(after['Disponible']).toBe(1_300_000);
+	});
+});
+
 test.describe('as another user', () => {
 	test.use(signedInAs(USER));
 

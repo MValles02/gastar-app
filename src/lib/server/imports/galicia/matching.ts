@@ -51,6 +51,14 @@ const commonPrefix = (a: string, b: string) => {
 	return n;
 };
 
+/** Whether `amount` differs from `expected` by at most `pct` percent of it. */
+const within = (amount: number, expected: number, pct: number) =>
+	Math.abs(amount - expected) * 100 <= pct * expected;
+
+/** A cuota after the first one (`02/06`): only a first cuota, or a single payment, has an alert. */
+const isLaterCuota = (installment: string | null | undefined) =>
+	!!installment && !installment.startsWith('01/');
+
 /**
  * The candidate that matches `subject` (an alert or a statement line; candidates are the other side),
  * or null. The first tier with a match wins: 1) installment `01/N`: the alert equals the cuota or the cuota
@@ -67,28 +75,26 @@ function pickMatch<C extends Candidate>(
 	let best: { c: C; key: [number, number, number] } | null = null;
 	for (const c of candidates) {
 		const [alert, line] = subjectIs === 'alert' ? [subject, c] : [c, subject];
-		if (line.installment && !line.installment.startsWith('01/')) continue;
+		if (isLaterCuota(line.installment)) continue;
 		const offset = dayNumber(alert.day) - dayNumber(line.day);
 		if (offset < -MATCH_DAYS_BEFORE || offset > MATCH_DAYS_AFTER) continue;
 
 		const n = Number(line.installment?.slice(3));
-		const total = line.amount * n;
 		const prefix = commonPrefix(alert.merchant, line.merchant);
 		const compatible =
 			prefix > 0 && prefix === Math.min(alert.merchant.length, line.merchant.length);
 		const tier =
 			line.installment &&
 			(alert.amount === line.amount ||
-				Math.abs(alert.amount - total) * 100 <= INSTALLMENT_TOTAL_TOLERANCE_PCT * total ||
+				within(alert.amount, line.amount * n, INSTALLMENT_TOTAL_TOLERANCE_PCT) ||
 				(alert.installments === n &&
-					Math.abs(alert.amount - line.amount) * 100 <=
-						INSTALLMENT_TOTAL_TOLERANCE_PCT * line.amount))
+					within(alert.amount, line.amount, INSTALLMENT_TOTAL_TOLERANCE_PCT)))
 				? 1
 				: alert.amount === line.amount
 					? 2
 					: currency === 'ARS' &&
 						  compatible &&
-						  Math.abs(alert.amount - line.amount) * 100 <= ARS_AMOUNT_TOLERANCE_PCT * line.amount
+						  within(alert.amount, line.amount, ARS_AMOUNT_TOLERANCE_PCT)
 						? 3
 						: 0;
 		if (tier === 0) continue;
@@ -156,7 +162,7 @@ export async function matchStatement(
 			!existing.has(l.key) &&
 			!aliased.has(l.key) &&
 			l.line.cents > 0 &&
-			(!l.line.installment || l.line.installment.startsWith('01/'))
+			!isLaterCuota(l.line.installment)
 	);
 	const matched = new Set<string>();
 	if (open.length > 0) {
@@ -392,9 +398,7 @@ export async function linkInstallmentLines(
 	source: SourceId,
 	lines: StatementLineRow[]
 ): Promise<void> {
-	const later = lines.filter(
-		(l) => l.line.cents > 0 && l.line.installment && !l.line.installment.startsWith('01/')
-	);
+	const later = lines.filter((l) => l.line.cents > 0 && isLaterCuota(l.line.installment));
 	if (later.length === 0) return;
 	const mine = canAccessOwn(userId, importItems);
 	const rows = await db

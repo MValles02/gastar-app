@@ -72,3 +72,9 @@ export const monthRange = (ym: string) => ({
 	start: dayStart(`${ym}-01`)!,
 	end: dayStart(`${shiftMonth(ym, 1)}-01`)!
 });
+
+/** The month's instants from day 1 to `day` inclusive (its last day when the month is shorter), half-open. */
+export const monthToDate = (ym: string, day: number) => ({
+	start: dayStart(`${ym}-01`)!,
+	end: dayStart(addDays(`${ym}-01`, Math.min(day, daysInMonth(ym))))!
+});

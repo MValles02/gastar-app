@@ -204,6 +204,35 @@ const accounts = {
 	archiveTitle: '¿Archivar esta cuenta?',
 	deleteTitle: '¿Eliminar esta cuenta?',
 	archivedNote: 'No aparece al registrar movimientos.',
+	/** Card purchases the bank has not debited yet, in the account's detail. */
+	card: {
+		pending: 'Tarjeta sin debitar',
+		bank: 'En el banco deberías ver',
+		statement: (network: string) => `Resumen de ${network}`,
+		due: (day: string) => `Vence el ${day}`,
+		pay: 'Ya lo pagué',
+		payHint: (network: string, day: string) => `${network}, vence el ${day}`,
+		paid: 'Pagado',
+		undoPaid: (network: string) => `Deshacer el pago del resumen de ${network}`,
+		upload: 'Subí el último resumen',
+		uploadHint: (networks: string[]) => `De ${networks.join(' y ')}`,
+		notFound: 'Resumen no encontrado.',
+		failed: 'No se pudo guardar. Probá de nuevo.'
+	},
+	/** The balance adjustment drawer, inside the account's detail. */
+	adjust: {
+		title: 'Ajustar saldo',
+		amount: '¿Cuánto hay?',
+		outcome: (amount: FormattedAmount) => `Se registra un gasto de ${amount}.`,
+		income: (amount: FormattedAmount) => `Se registra un ingreso de ${amount}.`,
+		same: 'El saldo ya coincide.',
+		archived: 'Esta cuenta está archivada.',
+		cardNote: 'Los consumos de tarjeta ya están descontados, aunque el banco no los haya debitado.',
+		cardPendingNote: (amount: FormattedAmount) =>
+			`Hay ${amount} de tarjeta sin debitar, ya descontados del saldo. Restalos de lo que ves en el banco.`,
+		/** The description of the movement it creates. */
+		description: 'Ajuste de saldo'
+	},
 	errors: {
 		notFound: 'Cuenta no encontrada.',
 		deleteReferenced: 'Esta cuenta tiene movimientos. Podés archivarla.',
@@ -244,15 +273,19 @@ const plan = {
 	noAccounts: 'No tenés cuentas.',
 	createAccount: 'Crear cuenta',
 	available: 'Disponible',
-	/** Planned income: the active fixed incomes, not what came in (Reportes' Ingresos). */
-	income: 'Ingresos fijos',
+	/** The month's income: the fixed incomes, or what came in when it is more. */
+	income: 'Ingresos',
+	/** The Ingresos tile's caption when more came in than planned; the amount arrives formatted. */
+	plannedIncome: (amount: FormattedAmount) => `Fijos ${amount}`,
 	/** All active fixed payments of the month (the wizard's summary). */
 	bills: 'Pagos fijos',
 	/** The /plan tile: fixed payments not paid yet this month (Inicio's tile shows paid of total). */
 	pendingBills: 'Por pagar',
 	spent: 'Gastado',
-	/** The dollar tile: the last purchase rate. */
+	/** The dollar tile: the rate of the last ARS↔USD operation, and its day (shortDay). */
 	dollar: 'Dólar',
+	/** The day never breaks across lines. */
+	dollarFrom: (day: string) => `Última operación · ${day.replaceAll(' ', '\u00a0')}`,
 	/** The note when USD items exist but there is no rate to convert them. */
 	missingRate: 'Sin cotización: lo que está en dólares no se suma a los totales.',
 	noPlan: {
@@ -336,6 +369,8 @@ const plan = {
 	recurring: {
 		noRate: 'Sin cotización',
 		meta: (day: number, detail: string) => `Día ${day} · ${detail}`,
+		/** An installment payment's last month, e.g. "mar 2027". */
+		until: (month: string) => `hasta ${month}`,
 		incomeTitle: 'Ingresos fijos',
 		outcomeTitle: 'Pagos fijos',
 		inactiveTitle: 'Inactivos',
@@ -360,6 +395,13 @@ const plan = {
 		accountArchived: 'Cuenta archivada',
 		categoryArchived: 'Categoría archivada',
 		ended: 'Terminado'
+	},
+	/** The months after the current one; each row's amount is what is left free. */
+	upcoming: {
+		title: 'Próximos meses',
+		note: 'A montos de hoy',
+		bills: (amount: FormattedAmount) => `Pagos ${amount}`,
+		installments: (amount: FormattedAmount) => `Cuotas ${amount}`
 	}
 } as const;
 
@@ -713,6 +755,8 @@ const ui = {
 	pickCategory: 'Elegí la categoría',
 	noCategories: 'Todavía no tenés categorías.',
 	noOptions: 'Todavía no hay opciones.',
+	/** A picker's search with no match. */
+	noResults: 'Sin resultados.',
 	fixed: { outcome: 'Pago fijo', income: 'Ingreso fijo' },
 	saved: 'Guardado.',
 	delete: 'Eliminar',
@@ -887,6 +931,12 @@ export const es = {
 		outcome: 'Gastos',
 		last6: 'Últimos 6 meses',
 		byCategory: 'Por categoría',
+		/** Under Gastos: the `sign` and amount of the difference with `previous` (below). */
+		comparison: (sign: number, amount: FormattedAmount, previous: string) =>
+			`Sin pagos fijos, ${sign === 0 ? 'igual' : `${amount} ${sign > 0 ? 'más' : 'menos'}`} que ${previous}`,
+		/** "al 14 de nov", or "en octubre" when whole months are compared (`day` null). */
+		previous: (day: number | null, month: string) =>
+			day === null ? `en ${month}` : `al ${day} de ${month}`,
 		noExpenses: 'No hay gastos.',
 		noAccounts: (currencyName: string) => `No tenés cuentas en ${currencyName}.`,
 		noMovements: (currencyName: string) => `Sin movimientos en ${currencyName}.`,

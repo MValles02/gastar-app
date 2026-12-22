@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { getDocumentProxy } from 'unpdf';
 import type { es } from '#lib/copy/es.ts';
+import { addDays, toCalendarDate } from '#lib/dates.ts';
 import { CURRENCIES, type Currency } from '#lib/money.ts';
 import { CARD_NETWORK, CARD_NETWORKS, type CardNetwork } from '#lib/imports.ts';
 import { STATEMENT_MAX_PAGES } from '#lib/server/constants.ts';
@@ -29,6 +30,8 @@ export type Statement = {
 	numberHash: string;
 	/** Closing date (CIERRE ACTUAL), YYYY-MM-DD. */
 	closing: string;
+	/** Due date (VENCIMIENTO ACTUAL), YYYY-MM-DD; null when the printed one makes no sense (see dueDateOf). */
+	dueDate: string | null;
 	consumos: StatementLine[];
 	/**
 	 * Net of taxes, perceptions and other charges/credits per currency, in signed cents. Excludes the
@@ -80,6 +83,15 @@ function parseDate(s: string): string | null {
 	const day = Number(m[1]);
 	if (day < 1 || day > 31) return null;
 	return `20${m[3]}-${month}-${m[1]}`;
+}
+
+/** A statement is due less than this many days after it closes. */
+const MAX_DUE_DAYS = 45;
+
+/** `due` when it is a real day after `closing` and near it, else null: a doubtful due date never rejects a statement. */
+function dueDateOf(closing: string, due: string): string | null {
+	if (!toCalendarDate(closing) || !toCalendarDate(due)) return null;
+	return due > closing && due < addDays(closing, MAX_DUE_DAYS) ? due : null;
 }
 
 /** `-1.234,56` or `1.234,56-` → signed cents; null when not an amount. */
@@ -170,7 +182,9 @@ export async function parseGaliciaStatement(bytes: Uint8Array): Promise<Statemen
 		.map((l) => l.tokens.map((t) => parseDate(t.s)).filter((d): d is string => d !== null))
 		.find((d) => d.length >= 6);
 	if (!number || !dates) throw new StatementError('unreadable');
+	// By position (the labels are an image): previous closing and due date, this closing and due date, the next ones.
 	const closing = dates[2];
+	const dueDate = dueDateOf(closing, dates[3]);
 
 	const zero = (): Record<Currency, number> => ({ ARS: 0, USD: 0 });
 	const known = zero();
@@ -309,6 +323,7 @@ export async function parseGaliciaStatement(bytes: Uint8Array): Promise<Statemen
 		network,
 		numberHash: createHash('sha256').update(number).digest('hex').slice(0, 16),
 		closing,
+		dueDate,
 		consumos,
 		charges
 	};

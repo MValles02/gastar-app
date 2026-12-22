@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { formError } from '#lib/form.ts';
 	import Group from '#lib/components/base/Group.svelte';
 	import Row from '#lib/components/base/Row.svelte';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
@@ -19,6 +18,7 @@
 	import { shortDay } from '#lib/locale.ts';
 	import Header from '#lib/components/base/Header.svelte';
 	import ImportRow from './ImportRow.svelte';
+	import ItemAction from './ItemAction.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -183,24 +183,7 @@
 						<!-- An alert without a statement line: Descartar and Dejar side by side. -->
 						<span class="flex gap-2">
 							{#each unmatchedActions as a (a.action)}
-								<form
-									method="POST"
-									action="?/{a.action}"
-									use:enhance={() =>
-										async ({ result, update }) => {
-											if (result.type === 'success') {
-												toast.success(a.done);
-											} else if (result.type === 'failure') {
-												toast.error(formError(result.data) ?? a.failed);
-											} else {
-												toast.error(a.failed);
-											}
-											await update();
-										}}
-								>
-									<input type="hidden" name="id" value={item.id} />
-									<CircleButton type="submit" icon={a.icon} label={a.label} />
-								</form>
+								<ItemAction id={item.id} {...a} />
 							{/each}
 						</span>
 					{/snippet}
@@ -246,23 +229,14 @@
 						/>
 					{/snippet}
 					{#snippet undo()}
-						<form
-							method="POST"
-							action="?/undoApprove"
-							use:enhance={() =>
-								async ({ result, update }) => {
-									if (result.type === 'success') toast.success(es.imports.auto.undone);
-									else
-										toast.error(
-											(result.type === 'failure' && formError(result.data)) ||
-												es.imports.errors.undoFailed
-										);
-									await update();
-								}}
-						>
-							<input type="hidden" name="id" value={item.id} />
-							<CircleButton type="submit" icon="undo" label={es.imports.auto.undo(item.title)} />
-						</form>
+						<ItemAction
+							id={item.id}
+							action="undoApprove"
+							icon="undo"
+							label={es.imports.auto.undo(item.title)}
+							done={es.imports.auto.undone}
+							failed={es.imports.errors.undoFailed}
+						/>
 					{/snippet}
 					<Row
 						glyph={item.look ? { category: item.look } : { icon: 'transfer', tone: 'transfer' }}
