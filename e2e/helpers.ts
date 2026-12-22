@@ -50,8 +50,9 @@ export async function waitForHydration(page: Page) {
 }
 
 /**
- * Waits until the topmost drawer is open and has finished sliding in: a click aimed at a row of a moving
- * panel can land outside it, on the scrim, and close it.
+ * Waits until the topmost drawer is open and has finished sliding in. A click aimed at a row of a moving panel
+ * can land outside it, on the scrim, and close it. It also outlasts the drawer's initial focus (a frame after it
+ * mounts), which can send the text of a `fill` already under way to another input.
  */
 async function waitForDrawer(page: Page) {
 	const dialog = page.getByRole('dialog').last();
