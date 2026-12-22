@@ -905,6 +905,12 @@ export const es = {
 		outcome: 'Gastos',
 		last6: 'Últimos 6 meses',
 		byCategory: 'Por categoría',
+		/** Under Gastos: the `sign` and amount of the difference with `previous` (below). */
+		comparison: (sign: number, amount: FormattedAmount, previous: string) =>
+			`Sin pagos fijos, ${sign === 0 ? 'igual' : `${amount} ${sign > 0 ? 'más' : 'menos'}`} que ${previous}`,
+		/** "al 14 de nov", or "en octubre" when whole months are compared (`day` null). */
+		previous: (day: number | null, month: string) =>
+			day === null ? `en ${month}` : `al ${day} de ${month}`,
 		noExpenses: 'No hay gastos.',
 		noAccounts: (currencyName: string) => `No tenés cuentas en ${currencyName}.`,
 		noMovements: (currencyName: string) => `Sin movimientos en ${currencyName}.`,
