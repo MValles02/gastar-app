@@ -57,5 +57,7 @@ export const HISTORY_MONTHS = 3;
 export const HOME_TOP_CATEGORIES = 3;
 /** Months in the Reportes flow chart. */
 export const REPORTS_FLOW_MONTHS = 6;
+/** Months in Plan's Próximos meses, after the current one. */
+export const UPCOMING_MONTHS = 6;
 /** Longest search text on the accounts screen. */
 export const ACCOUNT_SEARCH_MAX_LENGTH = 40;

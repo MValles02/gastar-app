@@ -54,6 +54,9 @@ export function shortMonth(ym: string): string {
 	return monthLabel(ym, false).slice(0, 3);
 }
 
+/** "mar 2027": inside a sentence. */
+export const shortMonthYear = (ym: string) => `${shortMonth(ym).toLowerCase()} ${ym.slice(0, 4)}`;
+
 const todayFmt = new Intl.DateTimeFormat(LOCALE, {
 	weekday: 'long',
 	day: 'numeric',

@@ -352,6 +352,8 @@ const plan = {
 	recurring: {
 		noRate: 'Sin cotización',
 		meta: (day: number, detail: string) => `Día ${day} · ${detail}`,
+		/** An installment payment's last month, e.g. "mar 2027". */
+		until: (month: string) => `hasta ${month}`,
 		incomeTitle: 'Ingresos fijos',
 		outcomeTitle: 'Pagos fijos',
 		inactiveTitle: 'Inactivos',
@@ -376,6 +378,13 @@ const plan = {
 		accountArchived: 'Cuenta archivada',
 		categoryArchived: 'Categoría archivada',
 		ended: 'Terminado'
+	},
+	/** The months after the current one; each row's amount is what is left free. */
+	upcoming: {
+		title: 'Próximos meses',
+		note: 'A montos de hoy',
+		bills: (amount: FormattedAmount) => `Pagos ${amount}`,
+		installments: (amount: FormattedAmount) => `Cuotas ${amount}`
 	}
 } as const;
 

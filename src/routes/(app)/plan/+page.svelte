@@ -8,6 +8,7 @@
 	import EmptyState from '#lib/components/base/EmptyState.svelte';
 	import Group from '#lib/components/base/Group.svelte';
 	import Header from '#lib/components/base/Header.svelte';
+	import Row from '#lib/components/base/Row.svelte';
 	import SectionLabel from '#lib/components/base/SectionLabel.svelte';
 	import Status from '#lib/components/base/Status.svelte';
 	import Tile from '#lib/components/base/Tile.svelte';
@@ -187,6 +188,38 @@
 					<EmptyState icon="plan" text={es.plan.recurring.noOutcomes} />
 				{/if}
 			</section>
+
+			{#if data.upcoming.length}
+				<section aria-labelledby="upcoming-heading">
+					<SectionLabel id="upcoming-heading" text={es.plan.upcoming.title}>
+						{#snippet aside()}
+							<span class="font-size-xs text-muted-foreground">{es.plan.upcoming.note}</span>
+						{/snippet}
+					</SectionLabel>
+					<Group>
+						{#each data.upcoming as m (m.ym)}
+							<Row title={m.label}>
+								{#snippet subtitle()}
+									<!-- Wraps between the two amounts instead of cutting the second one off. -->
+									<span class="whitespace-normal">
+										<span class="whitespace-nowrap">
+											{es.plan.upcoming.bills(
+												formatMoney(m.bills, PLAN_CURRENCY)
+											)}{#if m.installments > 0}&nbsp;·{/if}
+										</span>
+										{#if m.installments > 0}
+											<span class="whitespace-nowrap">
+												{es.plan.upcoming.installments(formatMoney(m.installments, PLAN_CURRENCY))}
+											</span>
+										{/if}
+									</span>
+								{/snippet}
+								{#snippet trailing()}<Amount cents={m.free} currency={PLAN_CURRENCY} />{/snippet}
+							</Row>
+						{/each}
+					</Group>
+				</section>
+			{/if}
 
 			{#if data.inactive.length}
 				<section aria-labelledby="inactive-heading">
