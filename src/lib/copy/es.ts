@@ -204,6 +204,18 @@ const accounts = {
 	archiveTitle: '¿Archivar esta cuenta?',
 	deleteTitle: '¿Eliminar esta cuenta?',
 	archivedNote: 'No aparece al registrar movimientos.',
+	/** The balance adjustment drawer, inside the account's detail. */
+	adjust: {
+		title: 'Ajustar saldo',
+		amount: '¿Cuánto hay?',
+		outcome: (amount: FormattedAmount) => `Se registra un gasto de ${amount}.`,
+		income: (amount: FormattedAmount) => `Se registra un ingreso de ${amount}.`,
+		same: 'El saldo ya coincide.',
+		archived: 'Esta cuenta está archivada.',
+		cardNote: 'Los consumos de tarjeta ya están descontados, aunque el banco no los haya debitado.',
+		/** The description of the movement it creates. */
+		description: 'Ajuste de saldo'
+	},
 	errors: {
 		notFound: 'Cuenta no encontrada.',
 		deleteReferenced: 'Esta cuenta tiene movimientos. Podés archivarla.',

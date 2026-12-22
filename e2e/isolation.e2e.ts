@@ -36,6 +36,8 @@ for (const [path, table, owner, name, update] of [
 			expect((await page.goto(`${path}/${id}`))!.status()).toBe(404);
 			expect((await post(page, `${path}/${id}?/update`, update)).status()).toBe(404);
 			expect((await post(page, `${path}/${id}?/delete`)).status()).toBe(404);
+			if (path === '/accounts')
+				expect((await post(page, `${path}/${id}?/adjust`, { amount: '1' })).status()).toBe(404);
 			expect((await page.goto(`${path}/x`))!.status()).toBe(404);
 		} finally {
 			await page.close();
