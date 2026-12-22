@@ -43,10 +43,22 @@ export const roundToStep = (cents: number, currency: Currency) => {
 	return Math.floor((cents + step / 2) / step) * step;
 };
 
+/** `cents` as `formatMoney` shows it (whole pesos in ARS, half away from zero), with its sign. */
+const asShown = (cents: number, currency: Currency) => {
+	const step = currencyStep(currency);
+	return Math.sign(cents) * Math.round(Math.abs(cents) / step) * step;
+};
+
+/**
+ * What has to be added to `balance` for it to be `actual`: 0 when `actual` is the balance as shown (the
+ * hidden cents of a balance in pesos are not a difference), else the exact cents.
+ */
+export const balanceGap = (balance: number, actual: number, currency: Currency) =>
+	asShown(balance, currency) - actual === 0 ? 0 : actual - balance;
+
 /** Unsigned display ("$1.234", "US$1.234,56"; no space after the symbol): direction is shown by colour, never by a sign. */
 export function formatMoney(cents: number, currency: Currency): string {
-	const step = currencyStep(currency);
-	const abs = Math.round(Math.abs(cents) / step) * step;
+	const abs = Math.abs(asShown(cents, currency));
 	const int = intFmt.format(Math.trunc(abs / 100));
 	const dec = currency === 'USD' ? `,${String(abs % 100).padStart(2, '0')}` : '';
 	return `${CURRENCY_SYMBOL[currency]}${int}${dec}`;

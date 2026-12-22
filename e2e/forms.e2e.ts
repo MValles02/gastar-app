@@ -2,15 +2,18 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
 import {
 	cleanupAfterEach,
+	deleteRows,
 	gotoHydrated,
 	idByName,
 	OTHER_EMAIL,
+	pick,
 	pickerOffers,
 	post,
 	save,
 	SEED_EMAIL,
 	setArchived,
-	signedInAs
+	signedInAs,
+	withDb
 } from './helpers';
 
 // Runs as otro so the demo user's totals stay untouched; created accounts are removed after each test.
@@ -74,6 +77,39 @@ test('an account without movements can be archived or deleted', async ({ page })
 	await page.getByRole('alertdialog').getByRole('button', { name: es.ui.delete }).click();
 	await expect(page).toHaveURL(/\/accounts$/);
 	await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(0);
+});
+
+test('Ajustar saldo adds one outcome for the difference and the open detail shows the new balance', async ({
+	page
+}) => {
+	const name = unique('Forms ajuste', 'financial_accounts');
+	const url = await createAccountVia(page, name, '10000');
+	const id = url.split('/').pop()!;
+	await gotoHydrated(page, url);
+	const detail = page.getByRole('dialog', { name });
+	try {
+		await detail.getByRole('button', { name: es.accounts.adjust.title }).click();
+		const panel = page.getByRole('dialog', { name: es.accounts.adjust.title });
+		await panel.getByLabel(es.ui.amount).fill('6500');
+		await expect(panel.getByText(es.accounts.adjust.outcome('$3.500'))).toBeVisible();
+		await pick(page, 'Categoría', 'Ajena');
+		await save(panel).click();
+		await expect(panel).toBeHidden();
+		await expect(detail.locator('.amount')).toHaveText('$6.500');
+
+		// The same form again finds no difference: nothing is added.
+		const categoryId = await idByName('categories', OTHER_EMAIL, 'Ajena');
+		const again = await post(page, `${url}?/adjust`, { amount: '6.500', categoryId }, true);
+		expect((await again.json()).type).toBe('failure');
+		const rows = await withDb(
+			(sql) => sql`select type, amount::int, description from movements where account_id = ${id}`
+		);
+		expect([...rows]).toEqual([
+			{ type: 'outcome', amount: 3_500_00, description: es.accounts.adjust.description }
+		]);
+	} finally {
+		await deleteRows('movements', OTHER_EMAIL, es.accounts.adjust.description);
+	}
 });
 
 test('archiving an account hides it from the new-movement picker and Desarchivar brings it back', async ({

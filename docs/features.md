@@ -107,6 +107,8 @@ An account has a name, currency, initial balance, icon and color. Its balance is
 
 The detail drawer edits name, icon and color and initial balance (the currency is fixed), links to the account's movements, and offers **Archivar** / **Desarchivar**. **Eliminar** is offered only when no movement uses the account ([archive vs delete](#categorías)). Archived accounts cannot be picked for new movements.
 
+**Ajustar saldo** (active accounts) opens a drawer over the detail to match the balance to the real one. You type how much there is (zero and negative are fine; whole pesos in an ARS account), the drawer shows the difference ("Se registra un gasto de $3.500.") and you pick a category that fits it. Saving adds an ordinary movement dated today, described "Ajuste de saldo": an outcome when money is missing, an income when there is more. It counts in Plan and Reportes and is edited or deleted like any other. The server works the difference out again when it saves, so sending it twice adds one movement. Typing the balance as shown is not a difference, even when a peso balance has hidden cents. An account with approved credit card imports also shows a note: those purchases are already deducted, even if the bank has not debited them yet. Code: `src/lib/server/accounts/adjust.ts`.
+
 ## Categorías
 
 <p>
