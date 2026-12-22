@@ -27,6 +27,15 @@
 	const money = (c: number) => formatMoney(c, data.currency);
 	// Spending is negated so Amount shows it as an outcome (red); zero stays neutral.
 	const neg = (c: number) => (c === 0 ? 0 : -c);
+
+	const comparison = $derived.by(() => {
+		if (!data.comparison) return undefined;
+		const { diff, day, month } = data.comparison;
+		const amount = money(diff);
+		// Cents that a peso amount hides are not a difference.
+		const sign = amount === money(0) ? 0 : Math.sign(diff);
+		return es.reports.comparison(sign, amount, es.reports.previous(day, month));
+	});
 </script>
 
 <svelte:head>
@@ -76,7 +85,7 @@
 				<Tile ariaLabel={es.reports.income} eyebrow={es.reports.income}>
 					<Amount size="tile" as="p" cents={data.income} currency={data.currency} tone="income" />
 				</Tile>
-				<Tile ariaLabel={es.reports.outcome} eyebrow={es.reports.outcome}>
+				<Tile ariaLabel={es.reports.outcome} eyebrow={es.reports.outcome} caption={comparison}>
 					<Amount
 						size="tile"
 						as="p"

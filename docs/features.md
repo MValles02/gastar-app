@@ -194,7 +194,10 @@ Code: `src/lib/server/recurring/`.
 
 `/reports`. One currency at a time (same tabs as Inicio) and one month (`?month=YYYY-MM`, arrows or a tap on a bar; never a future month):
 
-- **Resultado**, **Ingresos** and **Gastos** of the month (transfers excluded, archived accounts included).
+- **Resultado**, **Ingresos** and **Gastos** of the month (transfers excluded, archived accounts included). Under Gastos, a grey line compares spending without fixed payments with the month before: "Sin pagos fijos, $12.000 más que al 14 de nov".
+  - The current month counts from day 1 to today against the same days of the month before (up to its last day when it is shorter); expenses dated later are left out. A closed month compares whole months ("más que en octubre").
+  - Only outcomes with no linked fixed payment count, and refunds don't lower them. Each currency is compared on its own, with no inflation adjustment.
+  - Nothing is shown when the month before has no such spending in those days.
 - **Últimos 6 meses**: income and outcome bars ending at the selected month.
 - **Por categoría**: every category with positive net spending, with its share (percentages always add up to 100) and amount, each linking to the category.
 

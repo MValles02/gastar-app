@@ -149,7 +149,8 @@ export function deleteRecurring(userId: string, id: string) {
 export function recurringCandidates(userId: string, range: Range) {
 	return ownedMovements(userId, {
 		currency: financialAccounts.currency,
-		id: sql<string>`(array_agg(${movements.id} order by ${movements.occurredAt} desc))[1]`,
+		// Ties broken by id: the drawer looks the suggestion up again and must get the same one.
+		id: sql<string>`(array_agg(${movements.id} order by ${movements.occurredAt} desc, ${movements.id} desc))[1]`,
 		description: sql<string>`min(trim(${movements.description}))`,
 		amount:
 			sql<number>`round(sum(${movements.amount})::numeric / count(distinct ${localMonth}))`.mapWith(
