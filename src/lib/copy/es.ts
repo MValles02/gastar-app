@@ -204,6 +204,21 @@ const accounts = {
 	archiveTitle: '¿Archivar esta cuenta?',
 	deleteTitle: '¿Eliminar esta cuenta?',
 	archivedNote: 'No aparece al registrar movimientos.',
+	/** Card purchases the bank has not debited yet, in the account's detail. */
+	card: {
+		pending: 'Tarjeta sin debitar',
+		bank: 'En el banco deberías ver',
+		statement: (network: string) => `Resumen de ${network}`,
+		due: (day: string) => `Vence el ${day}`,
+		pay: 'Ya lo pagué',
+		payHint: (network: string, day: string) => `${network}, vence el ${day}`,
+		paid: 'Pagado',
+		undoPaid: (network: string) => `Deshacer el pago del resumen de ${network}`,
+		upload: 'Subí el último resumen',
+		uploadHint: (networks: string[]) => `De ${networks.join(' y ')}`,
+		notFound: 'Resumen no encontrado.',
+		failed: 'No se pudo guardar. Probá de nuevo.'
+	},
 	/** The balance adjustment drawer, inside the account's detail. */
 	adjust: {
 		title: 'Ajustar saldo',
@@ -213,6 +228,8 @@ const accounts = {
 		same: 'El saldo ya coincide.',
 		archived: 'Esta cuenta está archivada.',
 		cardNote: 'Los consumos de tarjeta ya están descontados, aunque el banco no los haya debitado.',
+		cardPendingNote: (amount: FormattedAmount) =>
+			`Hay ${amount} de tarjeta sin debitar, ya descontados del saldo. Restalos de lo que ves en el banco.`,
 		/** The description of the movement it creates. */
 		description: 'Ajuste de saldo'
 	},

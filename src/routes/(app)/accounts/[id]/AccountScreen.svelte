@@ -15,10 +15,11 @@
 	import Status from '#lib/components/base/Status.svelte';
 	import { openShallow } from '#lib/open-shallow.ts';
 	import AdjustBalance from './AdjustBalance.svelte';
+	import CardPending from './CardPending.svelte';
 	import type { PageData } from './$types';
 
 	/**
-	 * An account's drawer: its balance, the account form (Guardar posts `?/update`), Ajustar saldo (a
+	 * An account's drawer: its balance, the card purchases not debited yet, the account form (Guardar posts `?/update`), Ajustar saldo (a
 	 * drawer over this one; not on an archived account), then Movimientos, Archivar / Desarchivar and Eliminar.
 	 */
 	let { data, onclose }: { data: PageData; onclose: () => void } = $props();
@@ -47,6 +48,16 @@
 			/>
 			{#if a.archived}<Status tone="neutral" label={es.accounts.archived} />{/if}
 		</div>
+
+		{#if data.cardPending}
+			<CardPending
+				{path}
+				pending={data.cardPending}
+				balance={data.balance}
+				currency={a.currency}
+				{reload}
+			/>
+		{/if}
 
 		<AccountForm initial={data.values} action="{path}?/update" edit />
 
@@ -90,6 +101,7 @@
 			currency={a.currency}
 			categories={data.categories}
 			cardImports={data.cardImports}
+			cardPending={data.cardPending?.amount ?? 0}
 			{reload}
 			onclose={() => (adjusting = false)}
 		/>

@@ -21,6 +21,7 @@
 		currency,
 		categories,
 		cardImports,
+		cardPending,
 		reload,
 		onclose
 	}: {
@@ -30,6 +31,8 @@
 		categories: (PickerItem & { kind: string | null })[];
 		/** The account has credit card purchases the bank may not have debited yet. */
 		cardImports: boolean;
+		/** What the bank has not debited yet, when it is known; else 0. */
+		cardPending: number;
 		/** Loads the account again, balance included. */
 		reload: () => Promise<void>;
 		onclose: () => void;
@@ -121,7 +124,11 @@
 	</Group>
 
 	<FieldError message={errors.form} />
-	{#if cardImports}
+	{#if cardPending > 0}
+		<p class="text-center font-size-sm text-muted-foreground">
+			{es.accounts.adjust.cardPendingNote(formatMoney(cardPending, currency))}
+		</p>
+	{:else if cardImports}
 		<p class="text-center font-size-sm text-muted-foreground">{es.accounts.adjust.cardNote}</p>
 	{/if}
 </FormShell>

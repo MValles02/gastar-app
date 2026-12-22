@@ -46,6 +46,28 @@ for (const [path, table, owner, name, update] of [
 	});
 }
 
+test("another user's card statement cannot be marked as paid", async ({ browser }) => {
+	const [id] = await insert('card_statements', [
+		{
+			user_id: await userId(SEED_EMAIL),
+			source: 'galicia_visa',
+			number_hash: `isolation-${Date.now()}`,
+			closing: '2026-01-10',
+			due_date: '2026-01-20'
+		}
+	]);
+	const own = await idByName('financial_accounts', OTHER_EMAIL, 'Otra cuenta');
+	const page = await browser.newPage(signedInAs(OTHER_EMAIL));
+	try {
+		expect((await post(page, `/accounts/${own}?/payStatement`, { id })).status()).toBe(404);
+		const [row] = await withDb((sql) => sql`select paid_on from card_statements where id = ${id}`);
+		expect(row.paid_on).toBeNull();
+	} finally {
+		await page.close();
+		await withDb((sql) => sql`delete from card_statements where id = ${id}`);
+	}
+});
+
 test("another user's category, rule and repeated outcome are never listed or offered", async ({
 	page,
 	browser
