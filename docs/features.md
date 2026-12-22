@@ -129,12 +129,12 @@ A category has a unique name (case-insensitive), icon, color and a kind: Gasto, 
 
 Tiles:
 
-- **Disponible** = Ingresos fijos − Ahorro − Gastado − Por pagar.
-- **Ingresos fijos**: active fixed incomes (planned income; what actually came in is Reportes' Ingresos).
+- **Disponible** = Ingresos − Ahorro − Gastado − Por pagar.
+- **Ingresos**: per currency and category, the active fixed incomes or what came in this month, whichever is higher. A salary not collected yet counts as planned, one collected in parts counts once, and extra income (an aguinaldo, a freelance job) adds up as soon as it is recorded. When it differs from the fixed incomes, the tile shows them below ("Fijos $X"). What came in is every income linked to a fixed income (counted in that fixed income's category) plus the unlinked incomes in categories of kind Ingresos; an unlinked income in an Ambos category is a reimbursement (see Gastado), and transfers never count.
 - **Por pagar**: active fixed payments not paid yet this month.
-- **Ahorro**: a fixed amount or a percent of Ingresos fijos; opens the savings drawer.
-- **Gastado**: all of this month's outcomes, both currencies, archived accounts included. Within a category, incomes not linked to a fixed income (a friend paying back) offset spending, never below zero.
-- **Dólar**: the plan rate, or "Sin cotización".
+- **Ahorro**: a fixed amount or a percent of Ingresos (extra income included); opens the savings drawer.
+- **Gastado**: all of this month's outcomes, both currencies, archived accounts included. Within a category, incomes not linked to a fixed one (a friend paying back) offset spending, never below zero.
+- **Dólar**: the plan rate and the day of the transfer it comes from ("Última operación · 14 ago", with the year when it is not the current one), or "Sin cotización".
 
 Code: `src/lib/server/plan/summary.ts` (`planSummary`), `src/lib/server/plan/month-plan.ts`.
 
@@ -180,7 +180,7 @@ Code: `src/lib/server/recurring/`.
 
 - **Ahorro** (`/plan/savings`): "Monto" (whole pesos) or "% del ingreso".
 - Without a plan, Plan shows "Sin plan" with **Crear plan** above the fixed incomes and payments; when a one-month plan has ended it first says "Tu plan de {mes} terminó.".
-- **Crear plan** (`/plan/setup?step=N`): a 5-step wizard. Ingresos, Pagos fijos, Ahorro (this step creates the plan), Límites ("Usar sugeridos" fills averages for every category without a limit) and Resumen (Ingresos fijos and every Pagos fijos of the month), where "Usar este plan todos los meses" decides whether the plan repeats or covers only this month.
+- **Crear plan** (`/plan/setup?step=N`): a 5-step wizard. Ingresos, Pagos fijos, Ahorro (this step creates the plan), Límites ("Usar sugeridos" fills averages for every category without a limit) and Resumen (Ingresos, as in the plan's tile, and every Pagos fijos of the month), where "Usar este plan todos los meses" decides whether the plan repeats or covers only this month.
 - **Detectamos que se repiten** (step 2): outcomes with the same description, account and category in each of the last 3 full months, not linked to a fixed payment and with no fixed payment of that description (inactive ones included), are suggested with their average amount and latest day. Tapping one opens Nuevo pago fijo filled in with them. Code: `recurringSuggestions` in `src/lib/server/plan/month-plan.ts`.
 - "Eliminar plan" deletes the plan and its limits, never the fixed rules.
 

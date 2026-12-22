@@ -16,6 +16,7 @@
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import { stripFlags } from '#lib/nav-stack.svelte.ts';
 	import { limitFlag } from '#lib/toast-flags.ts';
+	import { formatMoney } from '#lib/money.ts';
 	import { openShallow } from '#lib/open-shallow.ts';
 	import { PLAN_CURRENCY, PLAN_TONE } from '#lib/plan.ts';
 	import LimitList from './LimitList.svelte';
@@ -79,7 +80,13 @@
 			</section>
 
 			<div class="grid grid-cols-2 gap-3 lg:col-span-full lg:grid-cols-5">
-				<Tile eyebrow={es.plan.income}>
+				<Tile
+					eyebrow={es.plan.income}
+					ariaLabel={es.plan.income}
+					caption={s.income === s.plannedIncome
+						? undefined
+						: es.plan.plannedIncome(formatMoney(s.plannedIncome, PLAN_CURRENCY))}
+				>
 					<Amount size="tile" as="p" cents={s.income} currency={PLAN_CURRENCY} tone="income" />
 				</Tile>
 				<Tile eyebrow={es.plan.pendingBills}>
@@ -103,7 +110,11 @@
 					<Amount size="tile" as="p" cents={-s.spent} currency={PLAN_CURRENCY} tone="expense" />
 				</Tile>
 				<div class="col-span-full grid lg:col-span-1">
-					<Tile eyebrow={es.plan.dollar}>
+					<Tile
+						eyebrow={es.plan.dollar}
+						ariaLabel={es.plan.dollar}
+						caption={data.plan.rateDate ? es.plan.dollarFrom(data.plan.rateDate) : undefined}
+					>
 						{#if data.plan.rate === null}
 							<p class="text-muted-foreground">{es.plan.recurring.noRate}</p>
 						{:else}

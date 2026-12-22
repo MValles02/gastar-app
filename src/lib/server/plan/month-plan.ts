@@ -1,6 +1,7 @@
 import { currentMonth, localDay, monthRange } from '#lib/dates.ts';
 import { toCategoryIconKey, toSwatchKey } from '#lib/appearance.ts';
 import { DESCRIPTION_MAX_LENGTH } from '#lib/constants.ts';
+import { shortDay } from '#lib/locale.ts';
 import { CURRENCIES, formatAmountInput, roundToStep, type Currency } from '#lib/money.ts';
 import { MAX_DAY_OF_MONTH } from '#lib/constants.ts';
 import {
@@ -26,9 +27,9 @@ import {
 	activeTotal,
 	convertTo,
 	isCurrentPlan,
+	planIncomeInPesos,
 	planSpent,
 	planSummary,
-	recurringIncomeInPesos,
 	recurringStatus,
 	toPlanCurrency
 } from './summary';
@@ -36,6 +37,7 @@ import {
 	currentPlanLimits,
 	getPlan,
 	latestTransferRate,
+	monthIncomes,
 	monthOutcomes,
 	monthOutcomesByDay,
 	monthReimbursements,
@@ -59,11 +61,12 @@ async function computeMonthPlan(userId: string) {
 	const now = new Date();
 	const ym = currentMonth(now);
 	const today = localDay(now);
-	const [rules, [plan], rows, reimbRows, limitRows, paid, transfer] = await Promise.all([
+	const [rules, [plan], rows, reimbRows, incomes, limitRows, paid, transfer] = await Promise.all([
 		listRecurring(userId),
 		getPlan(userId),
 		monthOutcomes(userId, monthRange(ym)),
 		monthReimbursements(userId, monthRange(ym)),
+		monthIncomes(userId, monthRange(ym)),
 		currentPlanLimits(userId),
 		paidRecurring(userId, monthRange(ym)),
 		latestTransferRate(userId)
@@ -92,7 +95,7 @@ async function computeMonthPlan(userId: string) {
 	});
 	const toPesos = (pick: (p: (typeof perCurrency)[number]) => number) =>
 		perCurrency.reduce((a, p) => a + (toPlanCurrency(pick(p), p.cur, rate) ?? 0), 0);
-	const recurringIncome = recurringIncomeInPesos(rules, rate);
+	const { income, planned } = planIncomeInPesos(rules, incomes, rate);
 
 	// A limit's spending: its own currency plus the other one converted into it (left out without a rate).
 	const limits = (current ? limitRows : []).map((l) => {
@@ -105,10 +108,11 @@ async function computeMonthPlan(userId: string) {
 	});
 
 	const summary = planSummary({
-		recurringIncome,
+		income,
+		plannedIncome: planned,
 		bills: toPesos((p) => p.bills),
 		pendingBills: toPesos((p) => p.pendingBills),
-		savings: current ? effectiveSavings(current, recurringIncome) : 0,
+		savings: current ? effectiveSavings(current, income) : 0,
 		spent: toPesos((p) => p.spent.total),
 		variableSpent: toPesos((p) => p.spent.variable),
 		limits,
@@ -118,6 +122,7 @@ async function computeMonthPlan(userId: string) {
 	const usdItems =
 		active.some((r) => r.currency === 'USD') ||
 		rows.some((r) => r.currency === 'USD') ||
+		incomes.some((r) => r.currency === 'USD') ||
 		limits.some((l) => l.currency === 'USD');
 	return {
 		ym,
@@ -125,6 +130,8 @@ async function computeMonthPlan(userId: string) {
 		active,
 		paidIds,
 		rate,
+		/** When the operation that set `rate` happened. */
+		rateAt: transfer?.occurredAt ?? null,
 		/** USD items exist but there is no rate to convert them: they stay out of the pesos totals. */
 		missingRate: rate === null && usdItems,
 		hasPlan: current !== null,
@@ -217,7 +224,8 @@ export async function planView(userId: string) {
 		statusLabel: (summary && PLAN_STATUS_LABEL[summary.status]) ?? '',
 		endedMonthName: m.endedMonth ? monthLabel(m.endedMonth, false).toLowerCase() : null,
 		missingRate: m.missingRate,
-		rate: m.rate
+		rate: m.rate,
+		rateDate: m.rateAt && shortDay(m.rateAt, new Date())
 	};
 }
 
