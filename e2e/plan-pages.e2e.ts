@@ -194,3 +194,37 @@ test('Eliminar plan on /plan removes the plan and keeps the fixed incomes', asyn
 	await page.goto('/plan/setup');
 	await expect(page).toHaveURL(/\/plan\/setup$/);
 });
+
+test.describe('Próximos meses', () => {
+	test.use(signedInAs('plan-upcoming'));
+
+	test.beforeAll(async () => {
+		const { id: user_id } = await newUser('plan-upcoming');
+		const [icon, color] = ['tag', 'green'];
+		const [account_id] = await insert('financial_accounts', [
+			{ owner_id: user_id, name: 'Caja e2e', currency: 'ARS', initial_balance: 0, icon, color }
+		]);
+		const [pay, bill] = await insert('categories', [
+			{ user_id, name: 'Cobro e2e', kind: 'income', color, icon },
+			{ user_id, name: 'Casa e2e', kind: 'outcome', color, icon }
+		]);
+		const rule = { user_id, account_id, day_of_month: 12, ends_month: null };
+		const outcome = { ...rule, type: 'outcome', category_id: bill };
+		// monthDay counts back from 1 = this month: -1 is two months ahead.
+		const ends_month = monthDay(-1).slice(0, 7);
+		await insert('recurring_movements', [
+			{ ...rule, type: 'income', category_id: pay, description: 'Sueldo', amount: 1_000_000_00 },
+			{ ...outcome, description: 'Alquiler', amount: 200_000_00 },
+			{ ...outcome, description: 'Heladera', amount: 100_000_00, ends_month }
+		]);
+		await insert('spending_plans', [{ user_id, currency: 'ARS', savings: 0, month: null }]);
+	});
+
+	test('a payment in cuotas counts until its last month', async ({ page }) => {
+		await page.goto('/plan');
+		const months = page.getByRole('region', { name: es.plan.upcoming.title }).getByRole('listitem');
+		await expect(months).toHaveCount(6);
+		await expect(months.nth(1).locator('.amount')).toHaveText('$700.000');
+		await expect(months.nth(2).locator('.amount')).toHaveText('$800.000');
+	});
+});

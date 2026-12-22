@@ -138,7 +138,9 @@ Tiles:
 - **Gastado**: all of this month's outcomes, both currencies, archived accounts included. Within a category, incomes not linked to a fixed one (a friend paying back) offset spending, never below zero.
 - **Dólar**: the plan rate and the day of the transfer it comes from ("Última operación · 14 ago", with the year when it is not the current one), or "Sin cotización".
 
-Code: `src/lib/server/plan/summary.ts` (`planSummary`), `src/lib/server/plan/month-plan.ts`.
+Below the fixed payments, **Próximos meses** ("A montos de hoy") lists the six months after the current one with what each leaves free: active fixed incomes − fixed payments − cuotas that reach that month − savings (a percent applies to the fixed incomes; a plan for this month only saves nothing later). It uses today's amounts and plan rate: it guesses no raises, inflation or aguinaldo, and leaves out what came in this month and the limits. Each row shows "Pagos $X · Cuotas $Y" (Cuotas only when there are any), and a negative amount is red. It shows only with a plan and at least one active fixed income or payment.
+
+Code: `src/lib/server/plan/summary.ts` (`planSummary`), `src/lib/server/plan/projection.ts` (`projectMonths`), `src/lib/server/plan/month-plan.ts`.
 
 ### Fixed incomes and payments
 
@@ -147,7 +149,7 @@ Code: `src/lib/server/plan/summary.ts` (`planSummary`), `src/lib/server/plan/mon
 <img src="screenshots/19-new-recurring.png" width="240" alt="Nuevo pago fijo">
 </p>
 
-"Ingresos fijos" and "Pagos fijos" are monthly rules: description, amount (in the account's currency), day of the month (1–31, clamped to the month's last day), account and category. Each row shows "Pagado · día N" / "Cobrado · día N" once a movement linked to it exists this month, else its day and account.
+"Ingresos fijos" and "Pagos fijos" are monthly rules: description, amount (in the account's currency), day of the month (1–31, clamped to the month's last day), account and category. Each row shows "Pagado · día N" / "Cobrado · día N" once a movement linked to it exists this month, else its day and account. A payment in cuotas shows its last month instead of the account ("Día 12 · hasta mar 2027"), also once paid.
 
 - A new income or outcome links itself to an active rule of the same type and currency when the descriptions match (ignoring case and accents) and the rule has no movement that month yet. A rule has at most one linked movement per month. The link can also be set by hand on the movement or in an import review.
 - When a linked **payment** differs from the rule's amount, the rule takes the new amount and shows the previous one ("Antes $X"). Incomes never change their amount this way.
