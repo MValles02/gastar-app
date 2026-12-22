@@ -244,15 +244,19 @@ const plan = {
 	noAccounts: 'No tenés cuentas.',
 	createAccount: 'Crear cuenta',
 	available: 'Disponible',
-	/** Planned income: the active fixed incomes, not what came in (Reportes' Ingresos). */
-	income: 'Ingresos fijos',
+	/** The month's income: the fixed incomes, or what came in when it is more. */
+	income: 'Ingresos',
+	/** The Ingresos tile's caption when more came in than planned; the amount arrives formatted. */
+	plannedIncome: (amount: FormattedAmount) => `Fijos ${amount}`,
 	/** All active fixed payments of the month (the wizard's summary). */
 	bills: 'Pagos fijos',
 	/** The /plan tile: fixed payments not paid yet this month (Inicio's tile shows paid of total). */
 	pendingBills: 'Por pagar',
 	spent: 'Gastado',
-	/** The dollar tile: the last purchase rate. */
+	/** The dollar tile: the rate of the last ARS↔USD operation, and its day (shortDay). */
 	dollar: 'Dólar',
+	/** The day never breaks across lines. */
+	dollarFrom: (day: string) => `Última operación · ${day.replaceAll(' ', '\u00a0')}`,
 	/** The note when USD items exist but there is no rate to convert them. */
 	missingRate: 'Sin cotización: lo que está en dólares no se suma a los totales.',
 	noPlan: {
