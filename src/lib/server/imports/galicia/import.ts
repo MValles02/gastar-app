@@ -1,3 +1,4 @@
+import { and, isNotNull, isNull, sql } from 'drizzle-orm';
 import { dayStart } from '#lib/dates.ts';
 import { CURRENCIES, type Currency } from '#lib/money.ts';
 import { db } from '../../db';
@@ -84,8 +85,19 @@ export async function importStatement(userId: string, s: Statement): Promise<Sta
 		// Before the ingest: its automatic approvals size installment fixed payments from this closing.
 		await db
 			.insert(cardStatements)
-			.values({ ...userOwned(userId), source, numberHash: s.numberHash, closing: s.closing })
-			.onConflictDoNothing();
+			.values({
+				...userOwned(userId),
+				source,
+				numberHash: s.numberHash,
+				closing: s.closing,
+				dueDate: s.dueDate
+			})
+			// A statement uploaded before due dates were stored gets its own; nothing else changes (paidOn stays).
+			.onConflictDoUpdate({
+				target: [cardStatements.userId, cardStatements.source, cardStatements.numberHash],
+				set: { dueDate: sql`excluded.due_date` },
+				setWhere: and(isNull(cardStatements.dueDate), isNotNull(sql`excluded.due_date`))
+			});
 		return ingestImportItems(userId, source, [...rows, ...diffs, ...taxes]);
 	});
 	return { ok: true, created, autoApproved };

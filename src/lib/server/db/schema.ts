@@ -557,6 +557,10 @@ export const cardStatements = pgTable(
 		// SHA-256 prefix of the statement number (Statement.numberHash).
 		numberHash: text('number_hash').notNull(),
 		closing: date('closing', { mode: 'string' }).notNull(),
+		// Null when it could not be read, or the statement was uploaded before due dates were stored.
+		dueDate: date('due_date', { mode: 'string' }),
+		// The day the user marked it as paid ("Ya lo pagué"); null until then.
+		paidOn: date('paid_on', { mode: 'string' }),
 		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
 	},
 	(table) => [

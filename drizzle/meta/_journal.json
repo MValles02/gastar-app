@@ -281,6 +281,13 @@
       "when": 1797293429299,
       "tag": "0039_rate_limit_and_fk_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797975956642,
+      "tag": "0040_whole_purifiers",
+      "breakpoints": true
     }
   ]
 }
