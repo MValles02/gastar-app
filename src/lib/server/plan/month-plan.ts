@@ -15,8 +15,8 @@ import {
 import { listAccounts } from '../accounts/queries';
 import { listCategories } from '../categories/queries';
 import { memoPerRequest } from '../request-memo';
-import { HISTORY_MONTHS } from '#lib/server/constants.ts';
-import { lastFullMonths, monthLabel } from '../month';
+import { HISTORY_MONTHS, UPCOMING_MONTHS } from '#lib/server/constants.ts';
+import { lastFullMonths, monthHeading, monthLabel, shortMonthYear } from '../month';
 import {
 	listRecurring,
 	paidRecurring,
@@ -45,13 +45,14 @@ import {
 	planLimits
 } from './queries';
 import { requireLimit, requirePlan } from './guard';
+import { projectMonths } from './projection';
 
 /**
  * The month's plan (always in pesos, USD items converted at the plan rate), computed once for everything
  * that shows it (plan, home, alerts, wizard).
  * Server-only: it carries the rules and paid ids, so it never goes to a page as is (`planView` is the client-safe part).
  * Shared by the loads of one request; never call it from a form action.
- * `summary` is always computed: without a plan it has no savings and no limits (`hasPlan` tells).
+ * `summary` is always computed: without a plan it has no savings and no limits (`plan` is null then).
  */
 export const monthPlan = memoPerRequest('plan', computeMonthPlan);
 
@@ -134,7 +135,8 @@ async function computeMonthPlan(userId: string) {
 		rateAt: transfer?.occurredAt ?? null,
 		/** USD items exist but there is no rate to convert them: they stay out of the pesos totals. */
 		missingRate: rate === null && usdItems,
-		hasPlan: current !== null,
+		/** The plan in force this month; null without one. */
+		plan: current,
 		/** Month of an ended one-month plan, if that is what the user has. */
 		endedMonth: plan && !current ? plan.month : null,
 		summary
@@ -147,7 +149,7 @@ async function computeMonthPlan(userId: string) {
  */
 export async function planPace(userId: string) {
 	const m = await monthPlan(userId);
-	if (!m.hasPlan) return null;
+	if (!m.plan) return null;
 	const s = m.summary;
 	const budget = s.available + s.variableSpent;
 	if (budget <= 0) return null;
@@ -217,7 +219,7 @@ export async function upcomingBills(userId: string, currency: Currency) {
 /** The plan summary; `summary` is null when there is no plan for the current month. */
 export async function planView(userId: string) {
 	const m = await monthPlan(userId);
-	const summary = m.hasPlan ? m.summary : null;
+	const summary = m.plan ? m.summary : null;
 	return {
 		monthName: monthLabel(m.ym, false).toLowerCase(),
 		summary,
@@ -227,6 +229,17 @@ export async function planView(userId: string) {
 		rate: m.rate,
 		rateDate: m.rateAt && shortDay(m.rateAt, new Date())
 	};
+}
+
+/** The months after this one at today's amounts (`projectMonths`); empty without a plan or an active rule. */
+export async function upcomingMonths(userId: string) {
+	const { plan, active, rate, ym } = await monthPlan(userId);
+	if (!plan || active.length === 0) return [];
+	return projectMonths({ rules: active, plan, rate, ym, n: UPCOMING_MONTHS }).map((m) => ({
+		...m,
+		// The year only when it is not the current one.
+		label: m.ym.slice(0, 4) === ym.slice(0, 4) ? monthLabel(m.ym, false) : monthHeading(m.ym)
+	}));
 }
 
 /** The fields every rule row on /plan shows; `converted` is the amount in plan pesos for USD rules (null: ARS rule or no rate). */
@@ -247,7 +260,13 @@ export async function recurringLists(userId: string) {
 	const m = await monthPlan(userId);
 	const active = m.active.map((r) => {
 		const s = recurringStatus(r.dayOfMonth, m.paidIds.has(r.id), m.ym);
-		return { ...ruleRow(r, m.rate), status: s.status, label: dueLabel(s, r.type) };
+		return {
+			...ruleRow(r, m.rate),
+			status: s.status,
+			label: dueLabel(s, r.type),
+			/** An installment rule's last month, e.g. "mar 2027". */
+			until: r.endsMonth && shortMonthYear(r.endsMonth)
+		};
 	});
 	return {
 		incomes: active.filter((r) => r.type === 'income'),
