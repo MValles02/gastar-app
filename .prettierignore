@@ -20,6 +20,3 @@ bun.lockb
 /.github/
 /.husky/
 /.lintstagedrc.json
-
-# Vendored third-party skills (emilkowalski/skills)
-/.claude/skills/
