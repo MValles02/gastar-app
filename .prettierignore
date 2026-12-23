@@ -20,3 +20,9 @@ bun.lockb
 /.github/
 /.husky/
 /.lintstagedrc.json
+
+# Local working notes, never committed (.git/info/exclude)
+/plans/
+/IDEAS.md
+/AUTO_LOG.md
+/BLOCKERS.md
