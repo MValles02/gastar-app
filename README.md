@@ -54,6 +54,7 @@ Sign in as `demo@gastar.local` with the `SEED_PASSWORD` from `.env`. More in [de
 | [Features](docs/features.md)           | Every screen and what it does, with screenshots                  |
 | [Data model](docs/data-model.md)       | Money representation, derived values, ownership, invariants      |
 | [Deployment](docs/deployment.md)       | Environments, environment variables, local development, rollback |
+| [Testing](docs/testing.md)             | What to test, E2E helpers and signed-in users                    |
 | [Workflow](docs/WORKFLOW.md)           | Branches, pull requests, CI and releases                         |
 | [AGENTS.md](AGENTS.md)                 | Rules for contributors and coding agents                         |
 
