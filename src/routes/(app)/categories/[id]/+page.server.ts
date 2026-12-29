@@ -1,4 +1,4 @@
-import { monthRange } from '#lib/dates.ts';
+import { localDay, monthDays, monthRange } from '#lib/dates.ts';
 import { formFail } from '#lib/form.ts';
 import { redirect } from '@sveltejs/kit';
 import { es } from '#lib/copy/es.ts';
@@ -48,6 +48,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		...detail,
 		values: toFormValues(detail.category),
 		nav: monthNav(month, now),
+		// Opened for a month (from Reportes, or with the arrows): its Movimientos link lists that month.
+		movementsRange: url.searchParams.has('month') ? monthDays(month, localDay(now)) : null,
 		nets: toCurrencyNets(rows),
 		actions: lifecycleState({ referenced, archived: detail.category.archived })
 	};

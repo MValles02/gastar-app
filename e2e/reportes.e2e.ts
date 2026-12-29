@@ -1,5 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dayStart, insert, monthDay, newUser, setCurrencyCookie, signedInAs } from './helpers';
+import { es } from '../src/lib/copy/es';
+import {
+	dayStart,
+	gotoHydrated,
+	insert,
+	monthDay,
+	newUser,
+	setCurrencyCookie,
+	signedInAs
+} from './helpers';
 
 // One fresh user with known movements, so every figure is a literal.
 // This month: income $100.000, outcomes $30.000 (Comida), $10.000 (Varios) and a $5.000 fixed payment (Varios); US$100,00 in, US$25,50 out.
@@ -91,4 +100,14 @@ test('month totals in ARS and USD, comparison with last month, last month by URL
 	await expect(total(page, 'Ingresos')).toContainText('US$100,00');
 	await expect(total(page, 'Gastos')).toContainText('US$25,50');
 	await expect(total(page, 'Resultado')).toContainText('US$74,50');
+});
+
+test('a category opened from last month leads to that month of its movements', async ({ page }) => {
+	await gotoHydrated(page, `/reports?month=${monthDay(2).slice(0, 7)}`);
+	await page.getByRole('link', { name: /Comida rep/ }).click();
+	const drawer = page.getByRole('dialog', { name: 'Comida rep' });
+	await drawer.getByRole('link', { name: es.lifecycle.movements }).click();
+	await expect(page).toHaveURL(/\/movements\?/);
+	await expect(page.getByText('Super previo rep')).toBeVisible();
+	await expect(page.getByText('Super rep')).toBeHidden();
 });

@@ -310,7 +310,11 @@ const plan = {
 		savingsAmountWhole: `Revisá “Monto a ahorrar”: ${common.amount.arsWhole}`
 	},
 	/** The /plan status pill. */
-	status: { ok: 'Vas bien', over: 'Te pasaste' },
+	status: {
+		ok: 'Vas bien',
+		over: 'Te pasaste',
+		limitsOver: (n: number) => countOf(n, 'límite pasado', 'límites pasados')
+	},
 	savings: {
 		title: 'Ahorro',
 		drawerTitle: (monthName: string) => `Ahorro de ${monthName}`,
