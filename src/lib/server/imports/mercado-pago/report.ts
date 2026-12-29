@@ -1,4 +1,5 @@
 import { DAY_MS } from '#lib/shared/runtime.js';
+import type { MpPendingReport } from '../../db/schema';
 import type { ImportRow } from '../ingest';
 import { obj } from '../json';
 import { payoutKey, yieldKey } from '../keys';
@@ -156,76 +157,63 @@ async function ensureReportConfig(auth: Auth): Promise<void> {
 	}
 }
 
-/**
- * The task of each account's last chunk that timed out in MP's queue. The next run reuses it instead of
- * queueing a new report behind it. In memory: a restart just requests a new report.
- */
-const pending = new Map<string, { id: string; begin: number; end: number; at: number }>();
-const PENDING_TTL_MS = 60 * 60_000;
+/** A queued report is checked this long: under a day, so the next daily report replaces one MP never finished. */
+const PENDING_TTL_MS = 23 * 60 * 60_000;
 
-/** `reuse`: a task already queued for this range (`end` is its own); it is polled, not created. */
-async function downloadReport(
-	accountId: string,
-	begin: Date,
-	end: Date,
-	auth: Auth,
-	reuse?: { id: string; at: number }
-): Promise<string> {
-	let doneWithoutFile = false;
-	let id = reuse?.id ?? '';
+/** Whether a run should check this queued report instead of requesting another. */
+export const reportPending = (p: MpPendingReport | null): p is MpPendingReport =>
+	!!p && Date.now() - p.requestedAt < PENDING_TTL_MS;
+
+/** Failures that say nothing about the queued report itself: it is kept for the next run. */
+const isTransient = (e: unknown) => {
+	const code = mpCode(e);
+	return (
+		!code ||
+		['report_timeout', 'network', 'auth', 'mp_429'].includes(code) ||
+		code.startsWith('mp_5')
+	);
+};
+
+/** Queues a report for the range and returns its task id. */
+async function requestReport(begin: number, end: number, auth: Auth): Promise<string> {
+	// Reports reject milliseconds: send YYYY-MM-DDTHH:MM:SSZ.
+	const iso = (t: number) => new Date(t).toISOString().replace(/\.\d{3}Z$/, 'Z');
+	const res = await sendJson('POST', REPORT, auth, { begin_date: iso(begin), end_date: iso(end) });
+	let created: unknown;
 	try {
-		if (!reuse) {
-			const res = await sendJson('POST', REPORT, auth, {
-				// Reports reject milliseconds: send YYYY-MM-DDTHH:MM:SSZ.
-				begin_date: begin.toISOString().replace(/\.\d{3}Z$/, 'Z'),
-				end_date: end.toISOString().replace(/\.\d{3}Z$/, 'Z')
-			});
-			let created: unknown;
-			try {
-				created = await res.json();
-			} catch {
-				throw fail('parse');
-			}
-			id = str(obj(created).id) ?? '';
-			if (!id) throw fail('parse');
-		}
-		const pollMs = reportPollMs();
-		const deadline = Date.now() + reportTimeoutMs();
-		let wait = !reuse; // a reused task has been queued for a while: check it right away
-		while (Date.now() < deadline) {
-			if (wait) await sleep(pollMs);
-			wait = true;
-			const t = obj(await apiJson(`${REPORT}/task/${encodeURIComponent(id)}`, auth));
-			const status = str(t.status)?.toLowerCase() ?? '';
-			if (TASK_FAILED.has(status)) throw fail('parse');
-			if (!TASK_DONE.has(status)) continue;
-			const file = taskFile(t);
-			if (!file) {
-				// The file may lag the status by a poll; if it never shows, the shape is not what we expect.
-				doneWithoutFile = true;
-				continue;
-			}
-			const res = await api(`${REPORT}/${encodeURIComponent(file)}`, auth);
-			try {
-				const csv = await res.text();
-				pending.delete(accountId);
-				return csv;
-			} catch {
-				throw fail('network');
-			}
-		}
-		if (doneWithoutFile) throw fail('parse');
-	} catch (e) {
-		pending.delete(accountId);
-		throw e;
+		created = await res.json();
+	} catch {
+		throw fail('parse');
 	}
-	pending.set(accountId, {
-		id,
-		begin: begin.getTime(),
-		end: end.getTime(),
-		at: reuse?.at ?? Date.now()
-	});
-	throw fail('report_timeout');
+	const id = str(obj(created).id);
+	if (!id) throw fail('parse');
+	return id;
+}
+
+/** Polls a queued report until it is ready and returns its CSV; `report_timeout` when MP takes longer. */
+async function downloadReport(id: string, auth: Auth): Promise<string> {
+	let doneWithoutFile = false;
+	const deadline = Date.now() + reportTimeoutMs();
+	for (let first = true; first || Date.now() < deadline; first = false) {
+		if (!first) await sleep(reportPollMs());
+		const t = obj(await apiJson(`${REPORT}/task/${encodeURIComponent(id)}`, auth));
+		const status = str(t.status)?.toLowerCase() ?? '';
+		if (TASK_FAILED.has(status)) throw fail('parse');
+		if (!TASK_DONE.has(status)) continue;
+		const file = taskFile(t);
+		if (!file) {
+			// The file may lag the status by a poll; if it never shows, the shape is not what we expect.
+			doneWithoutFile = true;
+			continue;
+		}
+		const res = await api(`${REPORT}/${encodeURIComponent(file)}`, auth);
+		try {
+			return await res.text();
+		} catch {
+			throw fail('network');
+		}
+	}
+	throw fail(doneWithoutFile ? 'parse' : 'report_timeout');
 }
 
 /** A ready task reports `processed` (the documented list status; `available` is the old report's word). */
@@ -293,87 +281,106 @@ function reportItem(r: Row): Omit<ImportRow, 'accountId'> | null {
 	};
 }
 
+/** The items of one report CSV; the yields of a day are netted into one item. */
+function reportItems(csv: string) {
+	const parsed = parseCsv(csv);
+	// A config that lacks a parser column (the PUT in ensureReportConfig did not go through) reads as blanks.
+	if (parsed.length && !REPORT_COLUMNS.every((k) => k in parsed[0])) throw fail('parse');
+	// Row shapes only (MP's codes, no amounts or ids): shows which descriptions a real report uses.
+	const shapes: Record<string, number> = {};
+	for (const r of parsed) {
+		const k = `${r.RECORD_TYPE}/${r.DESCRIPTION}`;
+		shapes[k] = (shapes[k] ?? 0) + 1;
+	}
+	console.info('mp report rows:', JSON.stringify(shapes));
+	const items = new Map<string, NonNullable<ReturnType<typeof reportItem>>>();
+	for (const r of parsed) {
+		const item = reportItem(r);
+		if (!item) continue;
+		const prev = items.get(item.externalKey);
+		if (!prev || item.kind !== KIND.yield) {
+			items.set(item.externalKey, item);
+			continue;
+		}
+		const net = (i: { amount: number; isCredit: boolean }) => (i.isCredit ? i.amount : -i.amount);
+		const sum = net(prev) + net(item);
+		items.set(item.externalKey, { ...prev, amount: Math.abs(sum), isCredit: sum > 0 });
+	}
+	return [...items.values()].filter((item) => item.amount !== 0);
+}
+
+type ReportRun = {
+	accountId: string;
+	syncedUntil: Date | null;
+	floor: Date | null;
+	/** Start here instead of at the cursor. */
+	from?: Date;
+	/** The queued report to continue from, if any. */
+	pending: MpPendingReport | null;
+	/** Records the queued report, null once it is imported or useless. */
+	savePending: (p: MpPendingReport | null) => Promise<unknown>;
+	/** Stores one report's items. */
+	store: (rows: ImportRow[]) => Promise<unknown>;
+};
+
 /**
- * Pulls the release report from the last report sync (minus overlap) to now. Returns the new end and the items.
+ * Pulls the release report from the last report sync (minus overlap) to now, in chunks, storing each one as it
+ * lands. Returns the new end. MP can take hours to generate a report: the queued task is recorded as soon as it
+ * is requested, and a run that finds one continues from it instead of queueing another behind it.
  * The cursor is the one the settlement report left (mp_sync_state.synced_until): the next run continues from it.
  */
-export async function syncReport(
-	accountId: string,
-	syncedUntil: Date | null,
-	auth: Auth,
-	floor: Date | null,
-	renewLease: () => Promise<unknown>,
-	from?: Date
-) {
+export async function syncReport(auth: Auth, run: ReportRun): Promise<Date> {
+	const { accountId, syncedUntil, floor, from, savePending, store } = run;
 	const now = Date.now();
-	const end = new Date(now - END_LAG_MS);
-	const begin = from
-		? dayStart(localDay(from))
-		: syncedUntil
-			? dayStart(
-					localDay(
-						atLeast(
-							new Date(syncedUntil.getTime() - OVERLAP_DAYS * DAY_MS),
-							floor && dayStart(localDay(floor))
+	const end = now - END_LAG_MS;
+	const begin = (
+		from
+			? dayStart(localDay(from))
+			: syncedUntil
+				? dayStart(
+						localDay(
+							atLeast(
+								new Date(syncedUntil.getTime() - OVERLAP_DAYS * DAY_MS),
+								floor && dayStart(localDay(floor))
+							)
 						)
 					)
-				)
-			: backfillStart(now, floor);
+				: backfillStart(now, floor)
+	)?.getTime();
 	if (!begin) throw fail('config');
 
+	// Usable only if its run covers this one's start and it still reaches into the window.
+	const p = run.pending;
+	let task = reportPending(p) && p.from <= begin && p.end > begin ? p : null;
 	await ensureReportConfig(auth);
-	const items = new Map<string, NonNullable<ReturnType<typeof reportItem>>>();
-	let reportEnd = end;
-	for (let from = begin.getTime(); from < end.getTime(); from += CHUNK_DAYS * DAY_MS) {
-		const next = from + CHUNK_DAYS * DAY_MS;
-		// Half-open ranges: a row stamped on a boundary belongs to the next chunk only.
-		const to = new Date(next < end.getTime() ? next - 1 : end.getTime());
-		const last = next >= end.getTime();
-		const p = pending.get(accountId);
-		const reuse =
-			p &&
-			p.begin === from &&
-			now - p.at < PENDING_TTL_MS &&
-			(p.end === to.getTime() || (last && p.end <= end.getTime()))
-				? p
-				: null;
-		// A reused report stops at its own end: the cursor must not claim more than it covered.
-		if (reuse && last) reportEnd = new Date(reuse.end);
-		const csv = await downloadReport(
-			accountId,
-			new Date(from),
-			reuse ? new Date(reuse.end) : to,
-			auth,
-			reuse ?? undefined
-		);
-		// Each chunk can wait minutes in MP's queue: renew the lease so a long backfill keeps it.
-		await renewLease();
-		const parsed = parseCsv(csv);
-		// A config that lacks a parser column (the PUT in ensureReportConfig did not go through) reads as blanks.
-		if (parsed.length && !REPORT_COLUMNS.every((k) => k in parsed[0])) throw fail('parse');
-		// Row shapes only (MP's codes, no amounts or ids): shows which descriptions a real report uses.
-		const shapes: Record<string, number> = {};
-		for (const r of parsed) {
-			const k = `${r.RECORD_TYPE}/${r.DESCRIPTION}`;
-			shapes[k] = (shapes[k] ?? 0) + 1;
+	let start = task?.begin ?? begin;
+	let reached = end;
+	while (start < end) {
+		const next = start + CHUNK_DAYS * DAY_MS;
+		if (!task) {
+			// Half-open ranges: a row stamped on a boundary belongs to the next chunk only.
+			const to = Math.min(next - 1, end);
+			const id = await requestReport(start, to, auth);
+			task = { id, from: begin, begin: start, end: to, requestedAt: Date.now() };
+			await savePending(task);
 		}
-		console.info('mp report rows:', JSON.stringify(shapes));
-		for (const r of parsed) {
-			const item = reportItem(r);
-			if (!item) continue;
-			const prev = items.get(item.externalKey);
-			if (!prev || item.kind !== KIND.yield) {
-				items.set(item.externalKey, item);
-				continue;
-			}
-			const net = (i: { amount: number; isCredit: boolean }) => (i.isCredit ? i.amount : -i.amount);
-			const sum = net(prev) + net(item);
-			items.set(item.externalKey, { ...prev, amount: Math.abs(sum), isCredit: sum > 0 });
+		try {
+			const items = reportItems(await downloadReport(task.id, auth));
+			await store(
+				items
+					.filter((item) => item.occurredAt.getTime() >= begin)
+					.map((item) => ({ ...item, accountId }))
+			);
+		} catch (e) {
+			if (!isTransient(e)) await savePending(null);
+			throw e;
 		}
+		await savePending(null);
+		// A continued report stops at its own end: the cursor must not claim more than it covered.
+		reached = task.end;
+		if (reached < next - 1) break;
+		task = null;
+		start = next;
 	}
-
-	const rows = [...items.values()]
-		.filter((item) => item.amount !== 0)
-		.map((item) => ({ ...item, accountId }));
-	return { end: reportEnd, rows };
+	return new Date(reached);
 }

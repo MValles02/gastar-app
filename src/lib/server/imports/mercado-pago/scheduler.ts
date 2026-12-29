@@ -37,8 +37,9 @@ function reportDue(syncedUntil: Date | null, now: Date): boolean {
 
 /**
  * Syncs every usable connection one after another. Never throws; one user failing does not stop the rest.
- * Payments always; the release report only with `report` and when the account has not had one since the
- * last REPORT_HOUR (so a restart or a second container never requests it twice a day).
+ * Payments always; a new release report only with `report` and when the account has not had one since the
+ * last REPORT_HOUR (so a restart or a second container never requests it twice a day). One still queued in MP
+ * is checked by every run (see acquireMpSync).
  */
 const runAll = (report: boolean) =>
 	runEach(
@@ -68,7 +69,7 @@ export function startMpScheduler(): void {
 	const run = (report: boolean) => void runAll(report);
 	setTimeout(() => run(true), START_DELAY_MS).unref();
 	// Buenos Aires is a whole-hour offset, so every full hour is a full local hour: payments every `hours`
-	// hours, the release report only at REPORT_HOUR.
+	// hours, a new release report only at REPORT_HOUR.
 	let tick = 0;
 	const next = () => {
 		const now = Date.now();

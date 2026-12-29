@@ -242,8 +242,23 @@ test('a second sync that times out in the MP queue is retried on the same report
 		await syncNow(
 			new RegExp(es.imports.mpSyncError.report_timeout.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
 		);
+		// Hours later, after a payments-only run that went well: the notice stays and the report is still queued.
+		await withDb(
+			(sql) => sql`update mp_sync_state set last_error = null, pending_report =
+				jsonb_set(pending_report, '{requestedAt}', to_jsonb((pending_report->>'requestedAt')::bigint - 18000000))
+				where account_id = (select account_id from mp_connections
+					where user_id = ${userIdOf(sql, IMPORT_EMAIL)})`
+		);
+		await page.reload();
+		const notice = page.getByText(es.imports.mpSyncError.report_timeout);
+		await expect(notice).toBeVisible();
 		await fake('/__fake/report-delay', { ms: 0 });
-		await syncNow();
+		await untilRun(async () => {
+			await gotoHydrated(page, '/imports');
+			await page.getByRole('button', { name: 'Sincronizar' }).click();
+		});
+		await page.reload();
+		await expect(notice).toHaveCount(0);
 	} finally {
 		await fake('/__fake/report-delay', { ms: 0 });
 	}

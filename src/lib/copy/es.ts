@@ -549,7 +549,7 @@ const imports = {
 	/** What the inbox says after "No se pudo sincronizar" for each stored code. */
 	mpSyncError: {
 		auth: 'token inválido o vencido',
-		report_timeout: 'Mercado Pago tardó demasiado en generar el reporte',
+		report_timeout: 'Mercado Pago todavía no terminó el reporte de retiros y rendimientos',
 		network: 'sin conexión con Mercado Pago',
 		parse: 'reporte con formato inesperado',
 		config: 'revisá la cuenta configurada',
