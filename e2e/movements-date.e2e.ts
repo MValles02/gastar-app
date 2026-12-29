@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { es } from '../src/lib/copy/es';
-import { cleanupAfterEach, idByName, post, SEED_EMAIL } from './helpers';
+import { cleanupAfterEach, dayStart, idByName, post, SEED_EMAIL, todayInAppTz } from './helpers';
 
 /** A past day's section heading (long form, e.g. "Jueves 29 de febrero de 2024"); matched by its start. */
 const heading = (weekdayAndDay: string) => new RegExp(`^${weekdayAndDay} `);
@@ -54,6 +54,36 @@ test('the day heading totals the day net (income minus outcome)', async ({ page 
 			})
 			.locator('.day-total')
 	).toContainText('$8');
+});
+
+test('movements dated after today are listed by default, in one group with their total', async ({
+	page
+}) => {
+	const prefix = unique('Futuro');
+	const inDays = (n: number) =>
+		new Date(dayStart(todayInAppTz()).getTime() + n * 86_400_000).toISOString().slice(0, 10);
+	await create(page, `${prefix} a`, inDays(1));
+	await create(page, `${prefix} b`, inDays(40));
+	const upcoming = page.getByRole('region', { name: es.movements.upcoming });
+
+	await page.goto('/movements');
+	await expect(upcoming.getByText(`${prefix} a`)).toBeVisible();
+	await expect(upcoming.getByText(`${prefix} b`)).toBeVisible();
+
+	await page.goto(`/movements?q=${encodeURIComponent(prefix)}`);
+	await expect(upcoming.locator('.day-total')).toContainText('$2');
+});
+
+test('a search covers every date and ignores accents, unless a range is chosen', async ({
+	page
+}) => {
+	const desc = unique('Café Ñandú');
+	await create(page, desc, '2024-02-27');
+	const q = encodeURIComponent(desc.replace('Café Ñandú', 'cafe nandu'));
+	await page.goto(`/movements?q=${q}`);
+	await expect(page.getByText(desc)).toBeVisible();
+	await page.goto(`/movements?q=${q}&from=2024-03-01&to=2024-03-31`);
+	await expect(page.getByText(es.movements.empty.noResults)).toBeVisible();
 });
 
 test('a legacy non-midnight row uses its Buenos Aires date everywhere', async ({ page }) => {

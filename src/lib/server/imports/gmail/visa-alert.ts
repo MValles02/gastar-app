@@ -1,6 +1,7 @@
 // Pure: reads the HTML of one Visa alert and returns its purchase fields. Nothing here stores or logs
 // anything, and the body never leaves this function.
 
+import { plain } from '#lib/text.ts';
 import { alertKind } from '../card-alert';
 import {
 	type AlertParser,
@@ -9,8 +10,7 @@ import {
 	INVALID,
 	decodeEntities,
 	labelledFields,
-	minorUnits,
-	plain
+	minorUnits
 } from './alert-mail';
 
 /** Label -> value of the "Label: value" lines from "Comercio:" on (the first one wins), and the intro before it. */

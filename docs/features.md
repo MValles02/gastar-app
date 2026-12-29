@@ -69,9 +69,9 @@ Code: `src/lib/server/dashboard/home.ts`.
 <img src="screenshots/08-movement-filters.png" width="240" alt="Filtros">
 </p>
 
-`/movements`. A search box (description) and a **Filtros** drawer: currency (Ambas, Pesos, Dólares), type (Todos, Gastos, Ingresos, Transf.), a date range (Todas, Este mes (the default), Mes pasado, Últimos 30 días or Personalizado, a calendar whose month and year selects run from 2000 to the current year), accounts and categories. The button shows how many filters are on; the drawer's button counts the matching movements ("Ver N movimientos"). An account filter fixes the currency to that account's.
+`/movements`. A search box (description, ignoring case and accents; it covers every date unless a range is chosen) and a **Filtros** drawer: currency (Ambas, Pesos, Dólares), type (Todos, Gastos, Ingresos, Transf.), a date range (Todas, Este mes (the default without a search; it includes movements dated after today), Mes pasado, Últimos 30 días or Personalizado, a calendar whose month and year selects run from 2000 to the current year), accounts and categories. The button shows how many filters are on; the drawer's button counts the matching movements ("Ver N movimientos"). An account filter fixes the currency to that account's.
 
-The list is grouped by day; each day heading shows that day's income minus outcomes per currency (transfers excluded), over every movement the filters match. 50 rows per page.
+The list is grouped by day; each day heading shows that day's income minus outcomes per currency (transfers excluded), over every movement the filters match. Movements dated after today, which already count in the balances, come first in one **Próximos** group with their total, each row with its date. 50 rows per page.
 
 ### New movement
 

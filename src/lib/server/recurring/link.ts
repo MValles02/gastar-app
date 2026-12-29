@@ -2,6 +2,7 @@ import { and, eq, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { dayOfMonth, daysInMonth, localDay, monthRange } from '#lib/dates.ts';
 import { roundToStep, type Currency } from '#lib/money.ts';
 import type { MovementType } from '#lib/movement.ts';
+import { plain } from '#lib/text.ts';
 import type { DbExecutor } from '../db';
 import { categories, financialAccounts, movements, recurringMovements } from '../db/schema';
 import { localMonth } from '../db/sql';
@@ -10,8 +11,7 @@ import { activeCategory } from '../categories/queries';
 import { ownRule, paidRecurring } from './queries';
 
 /** Descriptions match ignoring case, accents and surrounding spaces (rule vs movement). */
-const normalizeDescription = (s: string) =>
-	s.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+const normalizeDescription = (s: string) => plain(s.trim());
 
 /**
  * Pure: the amount a rule takes after a new linked charge (null = unchanged). The rule follows the
