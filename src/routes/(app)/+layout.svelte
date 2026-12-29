@@ -10,6 +10,7 @@
 	import TabBar from '#lib/components/base/TabBar.svelte';
 	import SideNav from '#lib/components/base/SideNav.svelte';
 	import FormScreen from '#lib/components/forms/FormScreen.svelte';
+	import { guardBack, popHistory } from '#lib/components/forms/discard.svelte.ts';
 	import { closeAfterSave } from '#lib/components/forms/form-enhance.ts';
 	import {
 		DRAWER_KEYS,
@@ -40,6 +41,7 @@
 	});
 
 	const showBar = $derived(TAB_ROUTES.has(page.route.id ?? ''));
+	onMount(guardBack);
 	onMount(() => {
 		const prefetch = () => DRAWER_KEYS.forEach(load);
 		if ('requestIdleCallback' in window) {
@@ -109,7 +111,7 @@
 		{#if data && Content}
 			{@const d = entries[key]}
 			<!-- Every drawer's history entry goes away with the back gesture, its close controls, the scrim or Escape. -->
-			{@const onclose = () => page.state[key] && history.back()}
+			{@const onclose = () => page.state[key] && popHistory(-1)}
 			{#if 'title' in d}
 				<FormScreen
 					title={d.title(data)}

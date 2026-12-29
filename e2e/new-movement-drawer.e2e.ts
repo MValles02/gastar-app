@@ -1,5 +1,6 @@
 // "Nuevo movimiento" as a drawer opened from the + button over the current screen. Runs as `otro`.
 import { expect, test, type Page } from '@playwright/test';
+import { es } from '../src/lib/copy/es';
 import {
 	cleanupAfterEach,
 	findMovements,
@@ -58,4 +59,36 @@ test('Cuenta comes preselected and the movement is saved to that account', async
 	await save(drawer(page)).click();
 	await expect(drawer(page)).toBeHidden();
 	await expect(page.getByText(listed)).toBeVisible();
+});
+
+test('closing with unsaved changes asks first, by the X and by going back; without changes it closes', async ({
+	page
+}) => {
+	const ask = page.getByRole('alertdialog', { name: es.ui.discard.title });
+	const keep = ask.getByRole('button', { name: es.ui.discard.keep });
+	const close = drawer(page).getByRole('button', { name: es.ui.close });
+	const text = drawer(page).locator('input[name="description"]');
+
+	await open(page);
+	await close.click();
+	await expect(drawer(page)).toBeHidden();
+	await expect(ask).toBeHidden();
+
+	await open(page);
+	await fill(page, 'Sin guardar');
+	await close.click();
+	await keep.click();
+	await expect(ask).toBeHidden();
+	await expect(text).toHaveValue('Sin guardar');
+
+	// Twice: the first one must leave the history as it was.
+	for (let i = 0; i < 2; i++) {
+		await page.evaluate(() => history.back());
+		await expect(ask).toBeVisible();
+		if (i === 0) await keep.click();
+		await expect(text).toHaveValue('Sin guardar');
+	}
+	await ask.getByRole('button', { name: es.ui.discard.confirm }).click();
+	await expect(drawer(page)).toBeHidden();
+	await expect(page).toHaveURL(/\/plan$/);
 });

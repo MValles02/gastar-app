@@ -78,9 +78,14 @@
 
 	const deleted = closeAfterDelete(onclose, () => (failed = es.lifecycle.deleteError));
 
-	async function viewMovements(e: MouseEvent) {
+	function viewMovements(e: MouseEvent) {
 		if (!drawer || !movementsHref || isModifiedClick(e)) return;
 		e.preventDefault();
+		const href = movementsHref;
+		screen.guard?.leave(() => void leaveTo(href));
+	}
+
+	async function leaveTo(href: string) {
 		// Close first (pops the drawer's shallow entry), then push the list: back returns to the screen
 		// the drawer was opened from. Replacing the shallow entry instead would keep its navigation index,
 		// and back would then change the URL without leaving the movements list.
@@ -88,7 +93,7 @@
 		onclose();
 		await popped;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass a resolved href
-		await goto(movementsHref);
+		await goto(href);
 	}
 </script>
 

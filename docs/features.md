@@ -44,7 +44,7 @@ Where a rule lives in code, the file is named so it can be checked. When this pa
 - New and detail screens (a movement, an account, a limit…) open as **drawers** over the current screen. On desktop they slide in from the right as a side panel beside the screen. Loading a drawer URL directly opens the parent with the drawer on top. Drawers need JavaScript.
 - Back and the system back gesture return to the previous screen; screens change without custom page animations. In the installed iOS app, pulling a tab screen down from the top refreshes its data (Android and browsers have their own pull-to-refresh).
 - A URL that matches no screen, or a screen that fails to load, shows "No encontrado" or "Algo salió mal" with a button back to Inicio.
-- Detail drawers are also the editors: they show the same form as the "new" drawer, filled in, and **Guardar** saves every change at once, closes the drawer and toasts "Guardado." (no undo). What can't change (an account's currency, a fixed payment's type, a limit's category and currency) is shown locked. Archivar / Desactivar and Eliminar sit below the form.
+- Detail drawers are also the editors: they show the same form as the "new" drawer, filled in, and **Guardar** saves every change at once, closes the drawer and toasts "Guardado." (no undo). Closing any form drawer with unsaved changes (the X, a tap outside, a swipe, Escape, the back button or gesture, or its **Movimientos** link) asks "¿Descartar los cambios?" first; without changes it closes right away. The delete-account form never asks. What can't change (an account's currency, a fixed payment's type, a limit's category and currency) is shown locked. Archivar / Desactivar and Eliminar sit below the form.
 
 ## Inicio
 
