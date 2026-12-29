@@ -1,9 +1,10 @@
 import { dayStart, addDays } from '#lib/dates.ts';
-import { and, desc, eq, gte, ilike, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, like, lt, or, sql } from 'drizzle-orm';
 import type { Currency } from '#lib/money.ts';
+import { plain } from '#lib/text.ts';
 import { db, type Tx } from '../db';
 import { categories, financialAccounts, movements } from '../db/schema';
-import { dest, localDate, sumOfType } from '../db/sql';
+import { dest, localDate, plainSql, sumOfType } from '../db/sql';
 import { ownedDestination, ownedMovementIds, ownedMovements, userOwned } from '../access';
 import { categoryFields, ownedCategoryOf } from '../categories/queries';
 import { linkRuleFor, lockRules, unlinkRevert } from '../recurring/link';
@@ -87,7 +88,7 @@ function filterWhere(userId: string, query: MovementFilterQuery) {
 	const fromStart = from ? dayStart(from) : null;
 	const toEnd = to ? dayStart(addDays(to, 1)) : null;
 	return and(
-		q ? ilike(movements.description, `%${escapeLike(q)}%`) : undefined,
+		q ? like(plainSql(movements.description), `%${escapeLike(plain(q))}%`) : undefined,
 		fromStart ? gte(movements.occurredAt, fromStart) : undefined,
 		toEnd ? lt(movements.occurredAt, toEnd) : undefined,
 		type ? eq(movements.type, type) : undefined,
@@ -200,8 +201,13 @@ export function deleteMovement(userId: string, id: string, tx?: Tx) {
 	return tx ? run(tx) : db.transaction(run);
 }
 
-/** Income and outcome totals per local day and currency between two days (inclusive), over every row the filters match. Transfers count in neither. */
-export function dayNet(userId: string, query: MovementFilterQuery, from: string, to: string) {
+/** Income and outcome totals per local day and currency from `from` to `to` (inclusive; null: no end), over every row the filters match. Transfers count in neither. */
+export function dayNet(
+	userId: string,
+	query: MovementFilterQuery,
+	from: string,
+	to: string | null
+) {
 	return ownedMovements(userId, {
 		day: localDate,
 		currency: financialAccounts.currency,
@@ -214,7 +220,7 @@ export function dayNet(userId: string, query: MovementFilterQuery, from: string,
 				filterWhere(userId, query),
 				inArray(movements.type, ['income', 'outcome']),
 				gte(movements.occurredAt, dayStart(from)!),
-				lt(movements.occurredAt, dayStart(addDays(to, 1))!)
+				to ? lt(movements.occurredAt, dayStart(addDays(to, 1))!) : undefined
 			)
 		)
 		.groupBy(localDate, financialAccounts.currency);

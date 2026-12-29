@@ -128,6 +128,8 @@ const movements = {
 	pagerLabel: 'Paginación',
 	/** Screen-reader label of a day's net total. */
 	dayNet: 'Total del día',
+	upcoming: 'Próximos',
+	upcomingNet: 'Total de los próximos',
 	/** Filter segments. */
 	typeLabels: { all: 'Todos', income: 'Ingresos', outcome: 'Gastos', transfer: 'Transf.' },
 	/** The form's type switch. */

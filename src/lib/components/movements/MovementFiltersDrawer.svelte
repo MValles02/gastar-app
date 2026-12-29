@@ -72,16 +72,24 @@
 		return set.size === 1 ? [...set][0] : '';
 	});
 
+	const defaultRange = () => (filters.q ? ['', ''] : thisMonth());
+	const isDefaultRange = $derived.by(() => {
+		const [start, end] = defaultRange();
+		return from === start && to === end;
+	});
+
 	const query = $derived.by(() => {
 		// SvelteURLSearchParams: required by the svelte/prefer-svelte-reactivity lint rule.
 		const sp = new SvelteURLSearchParams();
 		if (filters.q) sp.set('q', filters.q);
 		if (currency && !stagedAccounts.length) sp.set('currency', currency);
 		if (type) sp.set('type', type);
-		if (from) sp.set('from', from);
-		if (to) sp.set('to', to);
-		// No dates means every date, asked for explicitly (the list defaults to this month).
-		if (!from && !to) sp.set('all', '1');
+		// The default range stays out of the URL (this month, or every date while searching: `movementQueryFromUrl`).
+		if (!isDefaultRange) {
+			if (from) sp.set('from', from);
+			if (to) sp.set('to', to);
+			if (!from && !to) sp.set('all', '1');
+		}
 		for (const id of stagedAccounts) sp.append('account', id);
 		for (const id of stagedCategories) sp.append('category', id);
 		return sp.toString();
@@ -108,7 +116,7 @@
 
 	const clear = () => {
 		currency = type = '';
-		[from, to] = thisMonth();
+		[from, to] = defaultRange();
 		stagedAccounts = [];
 		stagedCategories = [];
 	};

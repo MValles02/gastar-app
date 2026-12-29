@@ -40,34 +40,22 @@
 		label: es.movements.typeLabels[value || 'all']
 	}));
 
-	const filterParams = () => {
+	// The list's own URL with another page: a default range stays implicit, so a later search still covers every date.
+	const pageQuery = (n: number) => {
 		// SvelteURLSearchParams: required by the svelte/prefer-svelte-reactivity lint rule.
-		const sp = new SvelteURLSearchParams();
-		for (const [k, v] of Object.entries(data.filters)) if (v) sp.set(k, v);
-		if (data.allDates) sp.set('all', '1');
-		for (const id of data.accountIds) sp.append('account', id);
-		for (const id of data.categoryIds) sp.append('category', id);
-		return sp;
-	};
-	const pageQuery = (page: number) => {
-		const sp = filterParams();
-		sp.set('page', String(page));
+		const sp = new SvelteURLSearchParams(page.url.search);
+		sp.set('page', String(n));
 		return sp.toString();
 	};
-	const firstPageQuery = $derived(filterParams().toString());
 
 	// A new filter or page (a tap) fades the list in. A search (typed) updates it in place with no
 	// motion. A refresh of the same address (a delete, its undo, pull-to-refresh) slides the rows
 	// that moved, from offsets recorded right before the update, and fades in the ones that return.
-	const listKey = $derived(
-		JSON.stringify([
-			{ ...data.filters, q: '' },
-			data.allDates,
-			data.accountIds,
-			data.categoryIds,
-			data.page
-		])
-	);
+	const listKey = $derived.by(() => {
+		const sp = new SvelteURLSearchParams(page.url.search);
+		sp.delete('q');
+		return sp.toString();
+	});
 	let groups = $state<HTMLElement>();
 	let lastSearch: string | undefined;
 	let inPlace = $state(false);
@@ -149,7 +137,7 @@
 				{#if data.page > 1}
 					<EmptyState icon="search" text={es.movements.empty.noMore}>
 						{#snippet action()}
-							<Button href={resolve(`movements?${firstPageQuery}`)} variant="outline">
+							<Button href={resolve(`movements?${pageQuery(1)}`)} variant="outline">
 								{es.movements.empty.firstPage}
 							</Button>
 						{/snippet}
@@ -196,7 +184,9 @@
 								{#snippet aside()}
 									<!-- `day-total`: an e2e hook. -->
 									<span class="day-total text-right font-size-xs font-semibold tracking-normal">
-										<span class="sr-only">{es.movements.dayNet}: </span>
+										<span class="sr-only">
+											{g.upcoming ? es.movements.upcomingNet : es.movements.dayNet}:
+										</span>
 										{#each g.net as n, i (n.currency)}
 											{#if i > 0}{CURRENCY_SEP}{/if}
 											<Amount cents={n.cents} currency={n.currency} tone={signTone(n.cents)} />
@@ -207,7 +197,7 @@
 							<Group class="relative">
 								{#each g.items as m (m.id)}
 									<li role="listitem" data-slide animate:slide in:fade={{ skip: !inPlace }}>
-										<MovementRow {m} item={false} />
+										<MovementRow {m} date={m.date} item={false} />
 									</li>
 								{/each}
 							</Group>
