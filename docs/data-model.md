@@ -69,7 +69,7 @@ All in `src/lib/server/db/schema.ts`.
 | `import_items`                                | imported transactions waiting for review, approved or rejected                                        |
 | `import_rules`                                | remembered review choices that suggest and auto-approve items                                         |
 | `import_settings`                             | the user's "Importar desde" date                                                                      |
-| `mp_connections`, `mp_sync_state`             | Mercado Pago link (encrypted tokens, receiving account) and sync cursors                              |
+| `mp_connections`, `mp_sync_state`             | Mercado Pago link (encrypted tokens, receiving account), sync cursors and the queued release report                              |
 | `gmail_connections`                           | Gmail link (encrypted tokens)                                                                         |
 | `galicia_connections`                         | the accounts Banco Galicia statements land on                                                         |
 | `card_statements`                             | uploaded statements, by a hash of the statement number (the PDF is never stored), with closing, due date (null when unknown) and the day the user marked it as paid                     |

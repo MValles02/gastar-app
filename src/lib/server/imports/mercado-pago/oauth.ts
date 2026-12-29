@@ -1,4 +1,4 @@
-import { and, eq, isNotNull } from 'drizzle-orm';
+import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import * as env from '$app/env/private';
 import { es } from '#lib/copy/es.ts';
 import { canAccessOwn, userOwned } from '../../access';
@@ -76,14 +76,16 @@ async function exchangeCode(
 		.onConflictDoUpdate({ target: mpConnections.userId, set: tokens })
 		.returning({ accountId: mpConnections.accountId })
 		.then(async ([row]) => {
-			// A relink ends the "reconnect" notice the inbox shows from the last sync.
+			// A relink ends the "reconnect" notice the inbox shows from the last sync, and may be another MP
+			// account: a report queued by the old one is not its own.
 			if (row?.accountId) {
 				await db
 					.update(mpSyncState)
-					.set({ lastError: null })
-					.where(
-						and(eq(mpSyncState.accountId, row.accountId), eq(mpSyncState.lastError, 'reconnect'))
-					);
+					.set({
+						lastError: sql`nullif(${mpSyncState.lastError}, 'reconnect')`,
+						pendingReport: null
+					})
+					.where(eq(mpSyncState.accountId, row.accountId));
 			}
 		});
 	return 'ok';

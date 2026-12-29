@@ -6,6 +6,7 @@ import {
 	date,
 	index,
 	integer,
+	jsonb,
 	pgEnum,
 	pgTable,
 	primaryKey,
@@ -464,8 +465,23 @@ export const mpSyncState = pgTable('mp_sync_state', {
 	// Items the last run approved automatically; null while running or before the first run that recorded it.
 	autoApproved: integer('auto_approved'),
 	// Earliest instant from which payments and report have been read by a successful run; a run backfills while the chosen floor is earlier.
-	coveredFrom: timestamp('covered_from', { withTimezone: true })
+	coveredFrom: timestamp('covered_from', { withTimezone: true }),
+	// The release report requested from Mercado Pago and not imported yet; every run checks it until it lands.
+	pendingReport: jsonb('pending_report').$type<MpPendingReport>(),
+	// Why the last release report failed (a code, like last_error); kept until a report lands, also across payments-only runs.
+	reportError: text('report_error')
 });
+
+/** A queued release report; instants in epoch ms. */
+export type MpPendingReport = {
+	/** Mercado Pago's task id. */
+	id: string;
+	/** Where the run that requested it started; the chunks between it and `begin` are already imported. */
+	from: number;
+	begin: number;
+	end: number;
+	requestedAt: number;
+};
 
 // Tokens are AES-256-GCM ciphertext ("v1:" + base64(iv | tag | ct), AAD = user_id), never plaintext.
 export const mpConnections = pgTable('mp_connections', {
