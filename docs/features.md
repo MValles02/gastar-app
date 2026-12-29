@@ -52,7 +52,7 @@ Where a rule lives in code, the file is named so it can be checked. When this pa
 
 `/`. Greets the user, then works on one currency at a time (**Pesos | Dólares** tabs, kept in the `currency` cookie):
 
-- **Disponible**: the plan's available amount for the month, always in pesos, with a day-by-day chart of variable spending against an even pace. Without a plan: "Sin plan este mes".
+- **Disponible**: the plan's available amount for the month, always in pesos (on Dólares its label reads "Disponible en pesos"), with a day-by-day chart of variable spending against an even pace. Without a plan: "Sin plan este mes".
 - **Saldo total**: the sum of every account in the currency, archived ones included. Links to [Cuentas](#cuentas).
 - **Resultado**: this month's income minus outcomes in the currency; transfers do not count.
 - **Pagos fijos pagados**: "$paid de $total" for this month's active fixed payments in the currency, with a ring. Hidden when there are none.

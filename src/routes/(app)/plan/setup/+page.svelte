@@ -159,12 +159,7 @@
 	{:else if data.step === 4}
 		{@render question()}
 		{#if data.canSuggest}
-			<form
-				method="POST"
-				action="?/suggested"
-				use:enhance={() => followRedirect}
-				class="flex flex-1"
-			>
+			<form method="POST" action="?/suggested" use:enhance={() => followRedirect} class="flex">
 				<Button type="submit" variant="outline" class="w-full">{es.plan.setup.useSuggested}</Button>
 			</form>
 		{/if}
