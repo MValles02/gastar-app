@@ -57,9 +57,10 @@ function parseMovementFilters(sp: URLSearchParams) {
 }
 
 /**
- * Movimientos defaults to "Este mes" (month start up to today) when the URL has no dates; `all=1` is
- * the explicit way to see every date. Shared by the list and the drawer's count so both agree.
- * `explicitDefault`: the URL spells out the default range, which is not an active filter.
+ * With no dates in the URL, Movimientos defaults to "Este mes", and a search to every date; `all=1` is
+ * the explicit way to see every date. "Este mes", implicit or spelled out, has no end: movements dated
+ * after today already count in the balances, so the list shows them. Shared by the list and the
+ * drawer's count so both agree. `isDefault`: the range is the default one, not an active filter.
  */
 function applyDefaultRange(
 	query: MovementFilterQuery,
@@ -68,11 +69,14 @@ function applyDefaultRange(
 ) {
 	const [monthStart] = thisMonth(today);
 	const noDates = !query.from && !query.to;
-	const allDates = noDates && sp.get('all') === '1';
+	const allDates = noDates && (sp.get('all') === '1' || query.q !== '');
+	const thisMonthRange =
+		(noDates && !allDates) || (query.from === monthStart && query.to === today);
 	return {
-		query: noDates && !allDates ? { ...query, from: monthStart, to: today } : query,
-		allDates,
-		explicitDefault: query.from === monthStart && query.to === today
+		query: thisMonthRange ? { ...query, from: monthStart, to: '' } : query,
+		/** The range as the filters drawer shows it. */
+		shown: thisMonthRange ? { from: monthStart, to: today } : { from: query.from, to: query.to },
+		isDefault: thisMonthRange && !noDates && query.q === ''
 	};
 }
 
@@ -84,17 +88,16 @@ export function movementQueryFromUrl(url: URL, today = localDay(new Date())) {
 	const parsed = parseMovementFilters(url.searchParams);
 	const {
 		query: ranged,
-		allDates,
-		explicitDefault
+		shown,
+		isDefault
 	} = applyDefaultRange(parsed.query, url.searchParams, today);
-	const filters: Record<string, string> = { ...parsed.values, from: ranged.from, to: ranged.to };
+	const filters: Record<string, string> = { ...parsed.values, ...shown };
 	return {
 		query: { ...ranged, currency: ranged.account.length ? ('' as const) : ranged.currency },
 		filters,
-		allDates,
 		page: parsed.page,
-		// The default range, implicit or explicit, is not an active filter.
-		activeCount: parsed.activeCount - (explicitDefault ? 1 : 0)
+		// The default range spelled out in the URL is not an active filter (parsed counted it).
+		activeCount: parsed.activeCount - (isDefault ? 1 : 0)
 	};
 }
 

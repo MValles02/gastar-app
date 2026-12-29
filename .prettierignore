@@ -21,5 +21,8 @@ bun.lockb
 /.husky/
 /.lintstagedrc.json
 
-# Vendored third-party skills (emilkowalski/skills)
-/.claude/skills/
+# Local working notes, never committed (.git/info/exclude)
+/plans/
+/IDEAS.md
+/AUTO_LOG.md
+/BLOCKERS.md

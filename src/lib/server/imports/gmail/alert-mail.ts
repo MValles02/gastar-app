@@ -1,6 +1,7 @@
 // Pure helpers shared by the card-alert parsers: headers, sender authentication, the HTML part and its entities.
 // Nothing here stores or logs anything.
 
+import { plain } from '#lib/text.ts';
 import type { AlertKind, CardAlert } from '../card-alert';
 import { obj } from '../json';
 
@@ -119,9 +120,6 @@ function htmlOf(part: Record<string, unknown>): string | null {
 	}
 	return null;
 }
-
-/** Lowercase without accents, for comparing labels and fixed words. */
-export const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** Label (plain) -> value of each "Label: value" row (the first one wins). */
 export function labelledFields(rows: Iterable<string>): Map<string, string> {

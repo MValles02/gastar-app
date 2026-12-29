@@ -3,6 +3,7 @@
 // function.
 
 import type { Currency } from '#lib/money.ts';
+import { plain } from '#lib/text.ts';
 import type { AlertKind } from '../card-alert';
 import {
 	type AlertParser,
@@ -12,8 +13,7 @@ import {
 	INVALID,
 	decodeEntities,
 	labelledFields,
-	minorUnits,
-	plain
+	minorUnits
 } from './alert-mail';
 
 /**

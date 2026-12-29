@@ -1,5 +1,6 @@
 import { CURRENCIES, type Currency } from './money';
 import { kindFits } from './movement';
+import { plain } from './text';
 
 /**
  * The accounts/categories list filters from the URL: the search term (trimmed, cut to `qMax`),
@@ -21,8 +22,8 @@ export function parseListFilter<D extends string>(
 	};
 }
 
-export const matchesQuery = (name: string, q: string) =>
-	name.toLowerCase().includes(q.toLowerCase());
+/** Case and accents never count. */
+export const matchesQuery = (name: string, q: string) => plain(name).includes(plain(q));
 
 /**
  * Whether a list row is shown: it matches the search, is active unless archived ones are listed,

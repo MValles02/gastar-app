@@ -31,6 +31,10 @@ export const localMonth = sql<string>`to_char(${movements.occurredAt} at time zo
 
 export const localDate = sql<string>`to_char(${movements.occurredAt} at time zone ${appTz}, 'YYYY-MM-DD')`;
 
+/** `plain` (#lib/text.ts) in SQL: lowercase without accents. Accents go first, so lower() never depends on the locale. */
+export const plainSql = (col: unknown) =>
+	sql<string>`lower(regexp_replace(normalize(${col}, NFD), '[\\u0300-\\u036f]', '', 'g'))`;
+
 export async function exists(query: {
 	limit(n: number): PromiseLike<unknown[]>;
 }): Promise<boolean> {

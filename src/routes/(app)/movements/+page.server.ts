@@ -2,7 +2,7 @@ import { localDay } from '#lib/dates.ts';
 import type { PageServerLoad } from './$types';
 import { listAccounts } from '#lib/server/accounts/queries.ts';
 import { listCategories } from '#lib/server/categories/queries.ts';
-import { movementPage, setDayNets } from '#lib/server/movements/recent.ts';
+import { movementPage, netRange, setDayNets } from '#lib/server/movements/recent.ts';
 import {
 	countMovements,
 	filterCurrency,
@@ -16,7 +16,7 @@ import { requireUser } from '#lib/server/guards.ts';
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const userId = requireUser(locals).id;
 	const today = localDay(new Date());
-	const { query, filters, allDates, page, activeCount } = movementQueryFromUrl(url, today);
+	const { query, filters, page, activeCount } = movementQueryFromUrl(url, today);
 	const { account: accountIds, category: categoryIds } = query;
 
 	const [rows, accountRows, categoryRows, count] = await Promise.all([
@@ -31,13 +31,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	const { months, hasNext } = movementPage(rows, today, filterCurrency(query, accountRows));
 
-	// Rows are newest first: the page spans the last day to the first. Totals cover every page.
 	const days = months.flatMap((mo) => mo.days);
-	if (days.length) setDayNets(days, await dayNet(userId, query, days.at(-1)!.day, days[0].day));
+	// Totals cover every page.
+	if (days.length) setDayNets(days, await dayNet(userId, query, ...netRange(days, today)), today);
 
 	return {
 		filters,
-		allDates,
 		accountIds,
 		categoryIds,
 		months,

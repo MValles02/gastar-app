@@ -28,6 +28,7 @@
 	import SearchField from '#lib/components/base/SearchField.svelte';
 	import { balanceTone } from '#lib/money.ts';
 	import { es } from '#lib/copy/es.ts';
+	import { plain } from '#lib/text.ts';
 	import { archived } from '#lib/movement.ts';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
 	import OptionList from './OptionList.svelte';
@@ -84,8 +85,8 @@
 
 	const visible = $derived(items.filter((item) => item.id !== excludeId));
 	const found = $derived.by(() => {
-		const q = query.trim().toLowerCase();
-		return q ? visible.filter((item) => item.name.toLowerCase().includes(q)) : visible;
+		const q = plain(query.trim());
+		return q ? visible.filter((item) => plain(item.name).includes(q)) : visible;
 	});
 	// An empty value is the "none" placeholder: never shows an icon, even if an item has id ''.
 	const selected = $derived(value ? visible.find((item) => item.id === value) : undefined);
