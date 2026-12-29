@@ -16,14 +16,19 @@ export type RecurringStatus = 'paid' | 'pending';
 /** What a recurring rule's total counts: its incomes or its outcomes. */
 export type RecurringType = Exclude<MovementType, 'transfer'>;
 
-/** The /plan status pill; "warn" shows none (Co-review 2: the meter colour says it). */
-export const PLAN_STATUS_LABEL: Partial<Record<PlanStatus, string>> = es.plan.status;
-
-export const PLAN_TONE = {
-	ok: 'ok',
-	warn: 'warning',
-	over: 'bad'
-} as const satisfies Record<PlanStatus, StatusTone>;
+/**
+ * The /plan status pill: over the plan, else how many limits are over, else on track. Going fast with
+ * every limit respected shows none (the meter colour says it).
+ */
+export function planPill(
+	status: PlanStatus,
+	limits: { over: boolean }[]
+): { tone: StatusTone; label: string } | null {
+	if (status === 'over') return { tone: 'bad', label: es.plan.status.over };
+	const over = limits.filter((l) => l.over).length;
+	if (over > 0) return { tone: 'warning', label: es.plan.status.limitsOver(over) };
+	return status === 'ok' ? { tone: 'ok', label: es.plan.status.ok } : null;
+}
 
 /** `day` is the due day clamped to the month. */
 export function dueLabel(

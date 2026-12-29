@@ -129,7 +129,7 @@ Code: `src/lib/server/accounts/card-pending.ts`.
 
 `/categories`, reached from Perfil. Categories are grouped under Gastos, Ingresos and Ambos, each row with its net for the current month per currency. Search and a Filtros drawer ("Mostrar archivadas", kind Todas, Gastos or Ingresos, and currency Ambas, Pesos or Dólares, which changes the amounts shown, not the rows). The **+** in the top bar opens the **Nueva categoría** drawer; with no categories yet, the empty screen offers **Crear categoría** instead.
 
-A category has a unique name (case-insensitive), icon, color and a kind: Gasto, Ingreso or Ambos (no kind). The category picker has a search box and groups categories by kind, the movement's own kind first, then the Ambos ones. Categories are shared by both currencies. The detail drawer shows the category's net for a month (with month arrows) and edits name, icon, color and kind with **Guardar**; a kind that some of its movements don't fit is disabled ("Tiene movimientos, solo se puede cambiar a Ambos.").
+A category has a unique name (case-insensitive), icon, color and a kind: Gasto, Ingreso or Ambos (no kind). The category picker has a search box and groups categories by kind, the movement's own kind first, then the Ambos ones. Categories are shared by both currencies. The detail drawer shows the category's net for a month (with month arrows), links to the category's movements (every date, or only the month when it was opened from Reportes or picked with the arrows) and edits name, icon, color and kind with **Guardar**; a kind that some of its movements don't fit is disabled ("Tiene movimientos, solo se puede cambiar a Ambos.").
 
 **Archive vs delete**, for categories and accounts alike: **Archivar** hides it from the pickers ("Deja de aparecer al registrar movimientos") and can be undone; **Eliminar** is offered only while no movement uses it (invariant 4 in [data-model.md](data-model.md#invariants)). Code: `src/lib/server/lifecycle.ts`.
 
@@ -141,7 +141,7 @@ A category has a unique name (case-insensitive), icon, color and a kind: Gasto, 
 
 Tiles:
 
-- **Disponible** = Ingresos − Ahorro − Gastado − Por pagar.
+- **Disponible** = Ingresos − Ahorro − Gastado − Por pagar. Beside it, a status: "Te pasaste" when it is below zero; else how many limits are over ("2 límites pasados"); else "Vas bien", or nothing when spending runs faster than the month. Code: `planPill` in `src/lib/plan.ts`.
 - **Ingresos**: per currency and category, the active fixed incomes or what came in this month, whichever is higher. A salary not collected yet counts as planned, one collected in parts counts once, and extra income (an aguinaldo, a freelance job) adds up as soon as it is recorded. When it differs from the fixed incomes, the tile shows them below ("Fijos $X"). What came in is every income linked to a fixed income (counted in that fixed income's category) plus the unlinked incomes in categories of kind Ingresos; an unlinked income in an Ambos category is a reimbursement (see Gastado), and transfers never count.
 - **Por pagar**: active fixed payments not paid yet this month.
 - **Ahorro**: a fixed amount or a percent of Ingresos (extra income included); opens the savings drawer.
@@ -209,7 +209,7 @@ Code: `src/lib/server/recurring/`.
   - Only outcomes with no linked fixed payment count, and refunds don't lower them. Each currency is compared on its own, with no inflation adjustment.
   - Nothing is shown when the month before has no such spending in those days.
 - **Últimos 6 meses**: income and outcome bars ending at the selected month.
-- **Por categoría**: every category with positive net spending, with its share (percentages always add up to 100) and amount, each linking to the category.
+- **Por categoría**: every category with positive net spending, with its share (percentages always add up to 100) and amount, each linking to the category for that month.
 
 Code: `src/lib/server/dashboard/reports.ts`, `src/lib/server/categories/spending.ts`.
 

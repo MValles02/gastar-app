@@ -67,6 +67,12 @@ export function elapsedDays(ym: string, todayYmd: string): number {
 	return ym < todayYm ? daysInMonth(ym) : 0;
 }
 
+/** The month's first and last day; the current month ends today, as "Este mes" does. */
+export const monthDays = (ym: string, todayYmd: string) => ({
+	from: `${ym}-01`,
+	to: ym === todayYmd.slice(0, 7) ? todayYmd : `${ym}-${daysInMonth(ym)}`
+});
+
 /** The month's instants, half-open. */
 export const monthRange = (ym: string) => ({
 	start: dayStart(`${ym}-01`)!,

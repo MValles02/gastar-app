@@ -10,7 +10,7 @@ import {
 	effectiveSavings,
 	isRecurringActive,
 	PLAN_CURRENCY,
-	PLAN_STATUS_LABEL
+	planPill
 } from '#lib/plan.ts';
 import { listAccounts } from '../accounts/queries';
 import { listCategories } from '../categories/queries';
@@ -223,7 +223,7 @@ export async function planView(userId: string) {
 	return {
 		monthName: monthLabel(m.ym, false).toLowerCase(),
 		summary,
-		statusLabel: (summary && PLAN_STATUS_LABEL[summary.status]) ?? '',
+		pill: summary && planPill(summary.status, summary.limits),
 		endedMonthName: m.endedMonth ? monthLabel(m.endedMonth, false).toLowerCase() : null,
 		missingRate: m.missingRate,
 		rate: m.rate,
