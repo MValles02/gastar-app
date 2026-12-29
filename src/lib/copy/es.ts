@@ -469,7 +469,6 @@ const imports = {
 		/** "Descartar" or "Dejar" of an alert missing from its statement failed. */
 		unmatchedFailed: { discard: 'No se pudo descartar.', keep: 'No se pudo guardar.' },
 		alreadyReviewed: 'Ese movimiento ya fue revisado.',
-		review: 'Revisar',
 		approve: 'Aprobar',
 		cuotas: (n: number, amount: FormattedAmount) => `${n} cuotas de ${amount}`,
 		approveSuggested: (n: number) => `Aprobar ${countOf(n, 'sugerido', 'sugeridos')}`,
@@ -898,6 +897,7 @@ export const es = {
 		greeting: (name: string) => `Hola, ${name}`,
 		pending: (n: number) => countOf(n, 'movimiento pendiente', 'movimientos pendientes'),
 		available: 'Disponible',
+		availableInPesos: 'Disponible en pesos',
 		noPlan: 'Sin plan este mes',
 		balance: 'Saldo total',
 		result: 'Resultado',

@@ -13,7 +13,7 @@
 
 	/**
 	 * One pending imported item. The whole row opens its review; a suggested row also has a quick
-	 * "Aprobar" (with Deshacer) and an unknown one a "Revisar" shortcut to the same review.
+	 * "Aprobar" (with Deshacer).
 	 */
 	let {
 		item
@@ -76,45 +76,41 @@
 {/snippet}
 
 {#snippet side()}
-	{#if item.suggestion === null}
-		<!-- The title link is the accessible one; this shortcut only widens the touch target. -->
+	<form
+		method="POST"
+		action="?/approveOne"
+		use:enhance={() => {
+			approving = true;
+			return async ({ result, update }) => {
+				if (result.type === 'success') {
+					undoToast(es.imports.inbox.approved, undo);
+					await update();
+				} else if (result.type === 'failure') {
+					toast.error(formError(result.data) ?? es.imports.errors.approveFailed);
+					await update();
+				} else {
+					toast.error(es.imports.errors.approveFailed);
+				}
+				approving = false;
+			};
+		}}
+	>
+		<input type="hidden" name="id" value={item.id} />
 		<CircleButton
-			icon="chevron-right"
-			label={es.imports.inbox.review}
-			{href}
-			aria-hidden="true"
-			tabindex={-1}
+			type="submit"
+			tone="primary"
+			icon="check"
+			label={es.imports.inbox.approve}
+			disabled={approving}
 		/>
-	{:else}
-		<form
-			method="POST"
-			action="?/approveOne"
-			use:enhance={() => {
-				approving = true;
-				return async ({ result, update }) => {
-					if (result.type === 'success') {
-						undoToast(es.imports.inbox.approved, undo);
-						await update();
-					} else if (result.type === 'failure') {
-						toast.error(formError(result.data) ?? es.imports.errors.approveFailed);
-						await update();
-					} else {
-						toast.error(es.imports.errors.approveFailed);
-					}
-					approving = false;
-				};
-			}}
-		>
-			<input type="hidden" name="id" value={item.id} />
-			<CircleButton
-				type="submit"
-				tone="primary"
-				icon="check"
-				label={es.imports.inbox.approve}
-				disabled={approving}
-			/>
-		</form>
-	{/if}
+	</form>
 {/snippet}
 
-<Row {href} {glyph} title={item.title} {subtitle} trailing={value} action={side} />
+<Row
+	{href}
+	{glyph}
+	title={item.title}
+	{subtitle}
+	trailing={value}
+	action={item.suggestion === null ? undefined : side}
+/>

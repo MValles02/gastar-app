@@ -83,7 +83,7 @@
 		>
 			<Group outlineErrors>
 				<li data-invalid={!!error || undefined}>
-					<fieldset disabled={data.running}>
+					<fieldset class="m-0 min-w-0 border-0 p-0" disabled={data.running}>
 						<DatePicker
 							name="from"
 							label={es.profile.links.importFrom}
