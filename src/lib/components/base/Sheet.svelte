@@ -2,7 +2,12 @@
 	import { getContext, setContext, untrack, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { Drawer as DrawerPrimitive } from 'vaul-svelte';
-	import { DESKTOP_QUERY, DRAWER_CLOSE_MS, SHEET_KEYBOARD_MS } from '#lib/constants.ts';
+	import {
+		DESKTOP_QUERY,
+		DRAWER_CLOSE_MS,
+		SHEET_KEYBOARD_MS,
+		SWIPE_ASK_PX
+	} from '#lib/constants.ts';
 	import { drawers } from '#lib/drawer-open.svelte.ts';
 	import { es } from '#lib/copy/es.ts';
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
@@ -21,6 +26,8 @@
 		onopen,
 		onclose,
 		onclosed,
+		blocked = () => false,
+		onblocked,
 		nested = insideSheet,
 		variant = 'auto',
 		bare = false,
@@ -35,6 +42,9 @@
 		onclose?: () => void;
 		/** Runs once the close animation has ended (focus is back on the trigger by then). */
 		onclosed?: () => void;
+		/** While true, the X, the scrim, a swipe and Escape call `onblocked` and the sheet stays open. */
+		blocked?: () => boolean;
+		onblocked?: () => void;
 		/** Stacks over the sheet this one is rendered inside (vaul nested drawer): the one below stays put. Default: whether it is inside one. */
 		nested?: boolean;
 		/** `auto` hugs its content (capped); `tall` is a fixed tall sheet. */
@@ -107,6 +117,38 @@
 		};
 	});
 
+	/** Stops a close event while `blocked`, before vaul handles it: vaul undoes its page styles even if `open` stays true. */
+	function intercept(e: Event) {
+		if (e.defaultPrevented || !blocked()) return;
+		e.preventDefault();
+		onblocked?.();
+	}
+
+	/** End of a drag while `blocked`: puts the sheet back, so vaul reads no swipe and does not close it. */
+	function release() {
+		const el = drawerEl;
+		// vaul's class for a drag under way: a pointer event while the sheet slides in or out is not one.
+		if (!el?.classList.contains('vaul-dragging') || !blocked()) return;
+		const from = getComputedStyle(el).transform;
+		const { m41, m42 } = new DOMMatrix(from);
+		const swiped = direction === 'right' ? m41 : m42;
+		if (swiped <= 0) return;
+		// No transition: vaul reads the computed position right after this. The way back is animated once it has.
+		const rest = 'translate3d(0, 0, 0)';
+		el.style.transition = 'none';
+		el.style.transform = rest;
+		if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+			queueMicrotask(() =>
+				el.animate([{ transform: from }, { transform: rest }], {
+					duration: SHEET_KEYBOARD_MS,
+					easing: getComputedStyle(el).getPropertyValue('--ease-drawer')
+				})
+			);
+		const overlay = el.previousElementSibling;
+		if (overlay instanceof HTMLElement) overlay.style.opacity = '1';
+		if (swiped > SWIPE_ASK_PX) onblocked?.();
+	}
+
 	// untrack: the effect must depend on `open` only, not on the counter it writes.
 	$effect(() => {
 		if (!open) return;
@@ -129,7 +171,12 @@
 		}}
 		onInteractOutside={(e) => {
 			if ((e.target as Element | null)?.closest?.('[data-sonner-toast]')) e.preventDefault();
+			else intercept(e);
 		}}
+		onEscapeKeydown={intercept}
+		onpointerup={release}
+		onpointerout={release}
+		oncontextmenu={release}
 	>
 		<!-- The title centred between the X and an equal empty column (the ::before); a long one wraps. -->
 		<header class="flex items-center px-4 py-3 before:size-control before:flex-none">
@@ -140,7 +187,17 @@
 			</Drawer.Title>
 			<Drawer.Close>
 				{#snippet child({ props })}
-					<CircleButton {...props} icon="close" tone="ghost" label={es.ui.close} />
+					<CircleButton
+						{...props}
+						onkeydown={undefined}
+						onclick={(e: MouseEvent) => {
+							intercept(e);
+							if (!e.defaultPrevented) (props.onclick as (e: MouseEvent) => void)(e);
+						}}
+						icon="close"
+						tone="ghost"
+						label={es.ui.close}
+					/>
 				{/snippet}
 			</Drawer.Close>
 		</header>

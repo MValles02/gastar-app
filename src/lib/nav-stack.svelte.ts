@@ -1,6 +1,7 @@
 import type { ActionResult } from '$app/forms';
 /* eslint-disable svelte/prefer-svelte-reactivity -- URLs here are parsed and compared, never mutated or rendered */
 import { goto, refreshAll, type AfterNavigate } from '$app/navigation';
+import { popHistory } from '#lib/components/forms/discard.svelte.ts';
 import { POP_TIMEOUT_MS } from '#lib/constants.ts';
 import { isModifiedClick } from '#lib/open-shallow.ts';
 
@@ -143,7 +144,7 @@ function pop(to: number) {
 		popping = false;
 		afterPop = null;
 	}, POP_TIMEOUT_MS);
-	history.go(to - index);
+	popHistory(to - index);
 }
 
 /** `onclick` for an "up" link that keeps its `href` (no-JS, new tab) but pops when it can. */

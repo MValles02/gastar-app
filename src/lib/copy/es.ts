@@ -744,6 +744,13 @@ const ui = {
 	cancel: 'Cancelar',
 	save: 'Guardar',
 	saveFailed: 'No se pudo guardar.',
+	/** Closing a form drawer with unsaved changes. */
+	discard: {
+		title: '¿Descartar los cambios?',
+		body: 'Se pierde lo que no guardaste.',
+		keep: 'Seguir',
+		confirm: 'Descartar'
+	},
 	notifications: 'Avisos',
 	amount: 'Monto',
 	done: 'Listo',

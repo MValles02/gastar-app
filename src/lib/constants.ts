@@ -36,6 +36,8 @@ export const DUR_REDUCED = 100;
 export const DRAWER_CLOSE_MS = 500;
 /** The sheet's lift above the iOS keyboard (WAAPI duration). */
 export const SHEET_KEYBOARD_MS = 250;
+/** A swipe longer than this on a form drawer with unsaved changes asks to discard them; a shorter one snaps back. */
+export const SWIPE_ASK_PX = 48;
 /** A navigation shows the progress bar only after this long. */
 export const NAV_PROGRESS_DELAY_MS = 150;
 /** The pull-to-refresh spinner shows at least this long. */

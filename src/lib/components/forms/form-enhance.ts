@@ -2,6 +2,7 @@ import { getContext, setContext, tick } from 'svelte';
 import { toast } from 'svelte-sonner';
 import { refreshAll } from '$app/navigation';
 import { es } from '#lib/copy/es.ts';
+import type { DiscardGuard } from './discard.svelte.ts';
 
 /** After a failed submit, focus the first invalid field (inputs, or picker triggers showing an error). */
 export function focusFirstError(root: ParentNode = document) {
@@ -25,6 +26,8 @@ type FormScreenContext = {
 	onclose?: () => void;
 	/** Drawer: the action redirected to `location` (the save succeeded). */
 	onsaved?: (location: string) => unknown;
+	/** Drawer: asks before unsaved changes are lost. */
+	guard?: DiscardGuard;
 };
 
 const FORM_SCREEN = Symbol('form-screen');
