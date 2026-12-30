@@ -15,7 +15,7 @@ import {
 import { listAccounts } from '../accounts/queries';
 import { listCategories } from '../categories/queries';
 import { memoPerRequest } from '../request-memo';
-import { HISTORY_MONTHS, UPCOMING_MONTHS } from '#lib/server/constants.ts';
+import { HISTORY_MONTHS, SUGGESTION_MAX_CHANGE, UPCOMING_MONTHS } from '#lib/server/constants.ts';
 import { lastFullMonths, monthHeading, monthLabel, shortMonthYear } from '../month';
 import {
 	listRecurring,
@@ -286,8 +286,15 @@ export async function ruleDueThisMonth(userId: string, rule: RecurringRule) {
 	return { status: s.status, label: dueLabel(s, rule.type) };
 }
 
+/** Each month's amount is within `SUGGESTION_MAX_CHANGE` percent of the month before: raises pass, day-to-day spending does not. */
+const isSteady = (amounts: number[]) =>
+	amounts.every(
+		(a, i) =>
+			i === 0 || Math.abs(a - amounts[i - 1]) * 100 <= amounts[i - 1] * SUGGESTION_MAX_CHANGE
+	);
+
 /**
- * Outcomes that repeat every month and have no rule yet, as pre-filled values for a new rule. `id` is
+ * Outcomes that repeat once a month for a steady amount and have no rule yet, as pre-filled values for a new rule. `id` is
  * the group's latest movement, an opaque handle (the /plan/recurring/new link carries it, not the data).
  */
 export async function recurringSuggestions(userId: string) {
@@ -300,6 +307,7 @@ export async function recurringSuggestions(userId: string) {
 	// Inactive rules count too: a deactivated rule is not suggested again.
 	const ruleNames = new Set(rules.map((r) => `${r.type}|${r.description.trim().toLowerCase()}`));
 	return candidates
+		.filter((c) => isSteady(c.amounts))
 		.map((c) => ({ ...c, description: c.description.slice(0, DESCRIPTION_MAX_LENGTH) }))
 		.filter((c) => c.categoryId && !ruleNames.has(`outcome|${c.description.trim().toLowerCase()}`))
 		.map((c) => ({
@@ -307,7 +315,7 @@ export async function recurringSuggestions(userId: string) {
 			description: c.description,
 			currency: c.currency,
 			// Averages are not always whole; ARS rules are whole pesos.
-			amount: roundToStep(c.amount, c.currency),
+			amount: roundToStep(c.amounts.reduce((a, n) => a + n, 0) / c.amounts.length, c.currency),
 			dayOfMonth: Math.min(Math.max(c.dayOfMonth, 1), MAX_DAY_OF_MONTH),
 			accountId: c.accountId,
 			categoryId: c.categoryId!,

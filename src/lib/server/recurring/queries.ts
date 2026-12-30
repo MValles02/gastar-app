@@ -143,8 +143,9 @@ export function deleteRecurring(userId: string, id: string) {
 }
 
 /**
- * Unlinked outcomes that happened in each of the `HISTORY_MONTHS` months of `range` with the same
- * description, account and category: likely recurring. `id` is the group's most recent movement.
+ * Unlinked outcomes that happened exactly once in each of the `HISTORY_MONTHS` months of `range` with
+ * the same description, account and category: likely recurring. `id` is the group's most recent
+ * movement; `amounts` go from the oldest month to the latest.
  */
 export function recurringCandidates(userId: string, range: Range) {
 	return ownedMovements(userId, {
@@ -152,10 +153,7 @@ export function recurringCandidates(userId: string, range: Range) {
 		// Ties broken by id: the drawer looks the suggestion up again and must get the same one.
 		id: sql<string>`(array_agg(${movements.id} order by ${movements.occurredAt} desc, ${movements.id} desc))[1]`,
 		description: sql<string>`min(trim(${movements.description}))`,
-		amount:
-			sql<number>`round(sum(${movements.amount})::numeric / count(distinct ${localMonth}))`.mapWith(
-				Number
-			),
+		amounts: sql<number[]>`json_agg(${movements.amount} order by ${movements.occurredAt})`,
 		dayOfMonth:
 			sql<number>`extract(day from max(${movements.occurredAt}) at time zone ${appTz})`.mapWith(
 				Number
@@ -177,5 +175,7 @@ export function recurringCandidates(userId: string, range: Range) {
 			movements.categoryId,
 			financialAccounts.currency
 		)
-		.having(sql`count(distinct ${localMonth}) >= ${HISTORY_MONTHS}`);
+		.having(
+			sql`count(*) = ${HISTORY_MONTHS} and count(distinct ${localMonth}) = ${HISTORY_MONTHS}`
+		);
 }
