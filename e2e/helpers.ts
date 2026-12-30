@@ -58,7 +58,13 @@ async function waitForDrawer(page: Page) {
 	const dialog = page.getByRole('dialog').last();
 	await dialog.waitFor();
 	// Its own animations only: one inside it (a spinner) may never finish. allSettled: a cancelled one rejects.
-	await dialog.evaluate((el) => Promise.allSettled(el.getAnimations().map((a) => a.finished)));
+	// Two frames first: a drawer that has just mounted is visible before its animation exists.
+	await dialog.evaluate(async (el) => {
+		const frame = () => new Promise(requestAnimationFrame);
+		await frame();
+		await frame();
+		await Promise.allSettled(el.getAnimations().map((a) => a.finished));
+	});
 }
 
 /**
