@@ -94,7 +94,7 @@ test('outcomes that do not repeat once a month for 3 months, vary over 30 %, or 
 	await expect(row(page, 'Archivada sug e2e')).toHaveCount(0);
 });
 
-test('grouping is case-insensitive, any category kind is suggested, the amount averages the months and prefills the rule', async ({
+test('grouping is case-insensitive, any category kind is suggested, the latest amount prefills the rule', async ({
 	page
 }) => {
 	// One movement per month, each with different casing: only one group has 3 months.
@@ -109,13 +109,13 @@ test('grouping is case-insensitive, any category kind is suggested, the amount a
 	await suggestions(page);
 	await expect(row(page, 'sug e2e').filter({ hasText: /mayus/i })).toHaveCount(1);
 	await expect(row(page, 'Mixta sug e2e')).toHaveCount(1);
-	await expect(row(page, 'Aumento sug e2e')).toContainText('13.000');
+	await expect(row(page, 'Aumento sug e2e')).toContainText('16.000');
 
 	await gotoHydrated(page, '/plan/setup?step=2');
 	await row(page, 'Aumento sug e2e').click();
 	const drawer = page.getByRole('dialog', { name: 'Nuevo pago fijo' });
 	await expect(drawer.locator('input[name="description"]')).toHaveValue('Aumento sug e2e');
-	await expect(drawer.locator('input[name="amount"]')).toHaveValue('13.000');
+	await expect(drawer.locator('input[name="amount"]')).toHaveValue('16.000');
 	await expect(drawer.getByRole('button', { name: /^Cuenta/ })).toContainText('Caja sug e2e');
 	await expect(drawer.getByRole('button', { name: /^Categoría/ })).toContainText('Comida sug e2e');
 });
