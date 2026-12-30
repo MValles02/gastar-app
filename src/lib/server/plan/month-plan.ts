@@ -314,8 +314,8 @@ export async function recurringSuggestions(userId: string) {
 			id: c.id,
 			description: c.description,
 			currency: c.currency,
-			// Averages are not always whole; ARS rules are whole pesos.
-			amount: roundToStep(c.amounts.reduce((a, n) => a + n, 0) / c.amounts.length, c.currency),
+			// The latest payment, as a rule follows its latest linked one; ARS rules are whole pesos.
+			amount: roundToStep(c.amounts.at(-1)!, c.currency),
 			dayOfMonth: Math.min(Math.max(c.dayOfMonth, 1), MAX_DAY_OF_MONTH),
 			accountId: c.accountId,
 			categoryId: c.categoryId!,
