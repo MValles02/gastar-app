@@ -77,7 +77,7 @@
 						{/if}
 					{/snippet}
 				</SectionLabel>
-				<Amount size="hero" as="p" cents={s.available} currency={PLAN_CURRENCY} tone="neutral" />
+				<Amount size="hero" as="p" cents={s.available} currency={PLAN_CURRENCY} />
 			</section>
 
 			<div class="grid grid-cols-2 gap-3 lg:col-span-full lg:grid-cols-5">
