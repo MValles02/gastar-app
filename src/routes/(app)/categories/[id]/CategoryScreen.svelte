@@ -21,6 +21,9 @@
 
 	const c = $derived(data.category);
 	const path = $derived(resolve(`categories/${c.id}`));
+	const movementsQuery = $derived(
+		data.movementsRange ? `from=${data.movementsRange.from}&to=${data.movementsRange.to}` : 'all=1'
+	);
 	const monthHref = (ym: string) => resolve(`categories/${c.id}?month=${ym}`);
 </script>
 
@@ -77,7 +80,7 @@
 				unarchive: es.lifecycle.unarchive,
 				deleteTitle: es.lifecycle.category.deleteTitle
 			}}
-			movementsHref={resolve(`movements?category=${c.id}&all=1`)}
+			movementsHref={resolve(`movements?category=${c.id}&${movementsQuery}`)}
 		/>
 	</div>
 </FormScreen>

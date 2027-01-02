@@ -310,7 +310,11 @@ const plan = {
 		savingsAmountWhole: `Revisá “Monto a ahorrar”: ${common.amount.arsWhole}`
 	},
 	/** The /plan status pill. */
-	status: { ok: 'Vas bien', over: 'Te pasaste' },
+	status: {
+		ok: 'Vas bien',
+		over: 'Te pasaste',
+		limitsOver: (n: number) => countOf(n, 'límite pasado', 'límites pasados')
+	},
 	savings: {
 		title: 'Ahorro',
 		drawerTitle: (monthName: string) => `Ahorro de ${monthName}`,
@@ -469,7 +473,6 @@ const imports = {
 		/** "Descartar" or "Dejar" of an alert missing from its statement failed. */
 		unmatchedFailed: { discard: 'No se pudo descartar.', keep: 'No se pudo guardar.' },
 		alreadyReviewed: 'Ese movimiento ya fue revisado.',
-		review: 'Revisar',
 		approve: 'Aprobar',
 		cuotas: (n: number, amount: FormattedAmount) => `${n} cuotas de ${amount}`,
 		approveSuggested: (n: number) => `Aprobar ${countOf(n, 'sugerido', 'sugeridos')}`,
@@ -745,6 +748,13 @@ const ui = {
 	cancel: 'Cancelar',
 	save: 'Guardar',
 	saveFailed: 'No se pudo guardar.',
+	/** Closing a form drawer with unsaved changes. */
+	discard: {
+		title: '¿Descartar los cambios?',
+		body: 'Se pierde lo que no guardaste.',
+		keep: 'Seguir',
+		confirm: 'Descartar'
+	},
 	notifications: 'Avisos',
 	amount: 'Monto',
 	done: 'Listo',
@@ -898,6 +908,7 @@ export const es = {
 		greeting: (name: string) => `Hola, ${name}`,
 		pending: (n: number) => countOf(n, 'movimiento pendiente', 'movimientos pendientes'),
 		available: 'Disponible',
+		availableInPesos: 'Disponible en pesos',
 		noPlan: 'Sin plan este mes',
 		balance: 'Saldo total',
 		result: 'Resultado',

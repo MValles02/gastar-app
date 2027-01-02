@@ -59,7 +59,7 @@
 		<div class="flex items-center justify-between lg:col-span-full [&>:last-child]:ms-auto">
 			{#if data.hasCurrencyAccount && data.plan?.summary}<SectionLabel
 					id="available-heading"
-					text={es.home.available}
+					text={data.currency === 'ARS' ? es.home.available : es.home.availableInPesos}
 				/>{/if}
 			<CurrencyTabs value={data.currency} />
 		</div>

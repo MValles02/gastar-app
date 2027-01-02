@@ -56,11 +56,14 @@ const addOutcomes = (mv: Mv, backs = [2, 3, 4], recurring_id: string | null = nu
 const suggestions = (page: Page) => page.goto('/plan/setup?step=2');
 const row = (page: Page, text: string) => page.getByRole('link', { name: new RegExp(text) });
 
-test('outcomes that do not repeat 3 months, or are linked or archived are not suggested', async ({
+test('outcomes that do not repeat once a month for 3 months, vary over 30 %, or are linked or archived are not suggested', async ({
 	page
 }) => {
 	await addOutcomes({ description: 'Dos meses sug e2e' }, [2, 3]);
 	await addOutcomes({ description: 'Tres meses sug e2e' });
+	await addOutcomes({ description: 'Dos veces sug e2e' }, [2, 2, 3, 4]);
+	await addOutcomes({ description: 'Variable sug e2e', amount: 10_000_00 }, [3, 4]);
+	await addOutcomes({ description: 'Variable sug e2e', amount: 13_100_00 }, [2]);
 	// The rule has another name, so only the link (not the rule-name rule) can hide the group.
 	const [rule] = await insert('recurring_movements', [
 		{
@@ -81,6 +84,8 @@ test('outcomes that do not repeat 3 months, or are linked or archived are not su
 	await expect(row(page, 'Tres meses sug e2e')).toHaveCount(1);
 	await expect(row(page, 'Archivada sug e2e')).toHaveCount(1);
 	await expect(row(page, 'Dos meses sug e2e')).toHaveCount(0);
+	await expect(row(page, 'Dos veces sug e2e')).toHaveCount(0);
+	await expect(row(page, 'Variable sug e2e')).toHaveCount(0);
 	await expect(row(page, 'Vinculado sug e2e')).toHaveCount(0);
 	await expect(row(page, 'Dolar sug e2e')).toHaveCount(1);
 
@@ -89,7 +94,7 @@ test('outcomes that do not repeat 3 months, or are linked or archived are not su
 	await expect(row(page, 'Archivada sug e2e')).toHaveCount(0);
 });
 
-test('grouping is case-insensitive, any category kind is suggested, the amount averages per-month sums and prefills the rule', async ({
+test('grouping is case-insensitive, any category kind is suggested, the latest amount prefills the rule', async ({
 	page
 }) => {
 	// One movement per month, each with different casing: only one group has 3 months.
@@ -97,21 +102,20 @@ test('grouping is case-insensitive, any category kind is suggested, the amount a
 	await addOutcomes({ description: 'MAYUS SUG E2E' }, [3]);
 	await addOutcomes({ description: 'mayus sug e2e' }, [4]);
 	await addOutcomes({ description: 'Mixta sug e2e', category: ids.both });
-	// Month 2 has two movements (10.000 + 5.000), months 3 and 4 one of 15.000: per-month sums are
-	// 15.000 each. A plain average over the 4 movements would give 11.250.
-	await addOutcomes({ description: 'Suma sug e2e', amount: 10_000_00 }, [2]);
-	await addOutcomes({ description: 'Suma sug e2e', amount: 5_000_00 }, [2]);
-	await addOutcomes({ description: 'Suma sug e2e', amount: 15_000_00 }, [3, 4]);
+	// Raises of 30 % and 23 %: each step is within the limit, though the whole change is 60 %.
+	await addOutcomes({ description: 'Aumento sug e2e', amount: 10_000_00 }, [4]);
+	await addOutcomes({ description: 'Aumento sug e2e', amount: 13_000_00 }, [3]);
+	await addOutcomes({ description: 'Aumento sug e2e', amount: 16_000_00 }, [2]);
 	await suggestions(page);
 	await expect(row(page, 'sug e2e').filter({ hasText: /mayus/i })).toHaveCount(1);
 	await expect(row(page, 'Mixta sug e2e')).toHaveCount(1);
-	await expect(row(page, 'Suma sug e2e')).toContainText('15.000');
+	await expect(row(page, 'Aumento sug e2e')).toContainText('16.000');
 
 	await gotoHydrated(page, '/plan/setup?step=2');
-	await row(page, 'Suma sug e2e').click();
+	await row(page, 'Aumento sug e2e').click();
 	const drawer = page.getByRole('dialog', { name: 'Nuevo pago fijo' });
-	await expect(drawer.locator('input[name="description"]')).toHaveValue('Suma sug e2e');
-	await expect(drawer.locator('input[name="amount"]')).toHaveValue('15.000');
+	await expect(drawer.locator('input[name="description"]')).toHaveValue('Aumento sug e2e');
+	await expect(drawer.locator('input[name="amount"]')).toHaveValue('16.000');
 	await expect(drawer.getByRole('button', { name: /^Cuenta/ })).toContainText('Caja sug e2e');
 	await expect(drawer.getByRole('button', { name: /^Categoría/ })).toContainText('Comida sug e2e');
 });

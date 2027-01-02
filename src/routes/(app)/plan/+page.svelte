@@ -19,7 +19,7 @@
 	import { limitFlag } from '#lib/toast-flags.ts';
 	import { formatMoney } from '#lib/money.ts';
 	import { openShallow } from '#lib/open-shallow.ts';
-	import { PLAN_CURRENCY, PLAN_TONE } from '#lib/plan.ts';
+	import { PLAN_CURRENCY } from '#lib/plan.ts';
 	import LimitList from './LimitList.svelte';
 	import RecurringRow from './RecurringRow.svelte';
 	import type { PageData } from './$types';
@@ -72,12 +72,12 @@
 			<section class="flex flex-col gap-2 lg:col-span-full" aria-labelledby="summary-heading">
 				<SectionLabel as="h2" id="summary-heading" text={es.plan.available}>
 					{#snippet aside()}
-						{#if data.plan.statusLabel}
-							<Status tone={PLAN_TONE[s.status]} label={data.plan.statusLabel} />
+						{#if data.plan.pill}
+							<Status {...data.plan.pill} />
 						{/if}
 					{/snippet}
 				</SectionLabel>
-				<Amount size="hero" as="p" cents={s.available} currency={PLAN_CURRENCY} tone="neutral" />
+				<Amount size="hero" as="p" cents={s.available} currency={PLAN_CURRENCY} />
 			</section>
 
 			<div class="grid grid-cols-2 gap-3 lg:col-span-full lg:grid-cols-5">

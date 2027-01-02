@@ -44,7 +44,7 @@ Where a rule lives in code, the file is named so it can be checked. When this pa
 - New and detail screens (a movement, an account, a limit…) open as **drawers** over the current screen. On desktop they slide in from the right as a side panel beside the screen. Loading a drawer URL directly opens the parent with the drawer on top. Drawers need JavaScript.
 - Back and the system back gesture return to the previous screen; screens change without custom page animations. In the installed iOS app, pulling a tab screen down from the top refreshes its data (Android and browsers have their own pull-to-refresh).
 - A URL that matches no screen, or a screen that fails to load, shows "No encontrado" or "Algo salió mal" with a button back to Inicio.
-- Detail drawers are also the editors: they show the same form as the "new" drawer, filled in, and **Guardar** saves every change at once, closes the drawer and toasts "Guardado." (no undo). What can't change (an account's currency, a fixed payment's type, a limit's category and currency) is shown locked. Archivar / Desactivar and Eliminar sit below the form.
+- Detail drawers are also the editors: they show the same form as the "new" drawer, filled in, and **Guardar** saves every change at once, closes the drawer and toasts "Guardado." (no undo). Closing any form drawer with unsaved changes (the X, a tap outside, a swipe, Escape, the back button or gesture, or its **Movimientos** link) asks "¿Descartar los cambios?" first; without changes it closes right away. The delete-account form never asks. What can't change (an account's currency, a fixed payment's type, a limit's category and currency) is shown locked. Archivar / Desactivar and Eliminar sit below the form.
 
 ## Inicio
 
@@ -52,7 +52,7 @@ Where a rule lives in code, the file is named so it can be checked. When this pa
 
 `/`. Greets the user, then works on one currency at a time (**Pesos | Dólares** tabs, kept in the `currency` cookie):
 
-- **Disponible**: the plan's available amount for the month, always in pesos, with a day-by-day chart of variable spending against an even pace. Without a plan: "Sin plan este mes".
+- **Disponible**: the plan's available amount for the month, always in pesos (on Dólares its label reads "Disponible en pesos"), with a day-by-day chart of variable spending against an even pace. Without a plan: "Sin plan este mes".
 - **Saldo total**: the sum of every account in the currency, archived ones included. Links to [Cuentas](#cuentas).
 - **Resultado**: this month's income minus outcomes in the currency; transfers do not count.
 - **Pagos fijos pagados**: "$paid de $total" for this month's active fixed payments in the currency, with a ring. Hidden when there are none.
@@ -129,7 +129,7 @@ Code: `src/lib/server/accounts/card-pending.ts`.
 
 `/categories`, reached from Perfil. Categories are grouped under Gastos, Ingresos and Ambos, each row with its net for the current month per currency. Search and a Filtros drawer ("Mostrar archivadas", kind Todas, Gastos or Ingresos, and currency Ambas, Pesos or Dólares, which changes the amounts shown, not the rows). The **+** in the top bar opens the **Nueva categoría** drawer; with no categories yet, the empty screen offers **Crear categoría** instead.
 
-A category has a unique name (case-insensitive), icon, color and a kind: Gasto, Ingreso or Ambos (no kind). The category picker has a search box and groups categories by kind, the movement's own kind first, then the Ambos ones. Categories are shared by both currencies. The detail drawer shows the category's net for a month (with month arrows) and edits name, icon, color and kind with **Guardar**; a kind that some of its movements don't fit is disabled ("Tiene movimientos, solo se puede cambiar a Ambos.").
+A category has a unique name (case-insensitive), icon, color and a kind: Gasto, Ingreso or Ambos (no kind). The category picker has a search box and groups categories by kind, the movement's own kind first, then the Ambos ones. Categories are shared by both currencies. The detail drawer shows the category's net for a month (with month arrows), links to the category's movements (every date, or only the month when it was opened from Reportes or picked with the arrows) and edits name, icon, color and kind with **Guardar**; a kind that some of its movements don't fit is disabled ("Tiene movimientos, solo se puede cambiar a Ambos.").
 
 **Archive vs delete**, for categories and accounts alike: **Archivar** hides it from the pickers ("Deja de aparecer al registrar movimientos") and can be undone; **Eliminar** is offered only while no movement uses it (invariant 4 in [data-model.md](data-model.md#invariants)). Code: `src/lib/server/lifecycle.ts`.
 
@@ -141,7 +141,7 @@ A category has a unique name (case-insensitive), icon, color and a kind: Gasto, 
 
 Tiles:
 
-- **Disponible** = Ingresos − Ahorro − Gastado − Por pagar.
+- **Disponible** = Ingresos − Ahorro − Gastado − Por pagar. Below zero it shows in red, like every negative amount. Beside it, a status: "Te pasaste" when it is below zero; else how many limits are over ("2 límites pasados"); else "Vas bien", or nothing when spending runs faster than the month. Code: `planPill` in `src/lib/plan.ts`.
 - **Ingresos**: per currency and category, the active fixed incomes or what came in this month, whichever is higher. A salary not collected yet counts as planned, one collected in parts counts once, and extra income (an aguinaldo, a freelance job) adds up as soon as it is recorded. When it differs from the fixed incomes, the tile shows them below ("Fijos $X"). What came in is every income linked to a fixed income (counted in that fixed income's category) plus the unlinked incomes in categories of kind Ingresos; an unlinked income in an Ambos category is a reimbursement (see Gastado), and transfers never count.
 - **Por pagar**: active fixed payments not paid yet this month.
 - **Ahorro**: a fixed amount or a percent of Ingresos (extra income included); opens the savings drawer.
@@ -195,7 +195,7 @@ Code: `src/lib/server/recurring/`.
 - **Ahorro** (`/plan/savings`): "Monto" (whole pesos) or "% del ingreso".
 - Without a plan, Plan shows "Sin plan" with **Crear plan** above the fixed incomes and payments; when a one-month plan has ended it first says "Tu plan de {mes} terminó.".
 - **Crear plan** (`/plan/setup?step=N`): a 5-step wizard. Ingresos, Pagos fijos, Ahorro (this step creates the plan), Límites ("Usar sugeridos" fills averages for every category without a limit) and Resumen (Ingresos, as in the plan's tile, and every Pagos fijos of the month), where "Usar este plan todos los meses" decides whether the plan repeats or covers only this month.
-- **Detectamos que se repiten** (step 2): outcomes with the same description, account and category in each of the last 3 full months, not linked to a fixed payment and with no fixed payment of that description (inactive ones included), are suggested with their average amount and latest day. Tapping one opens Nuevo pago fijo filled in with them. Code: `recurringSuggestions` in `src/lib/server/plan/month-plan.ts`.
+- **Detectamos que se repiten** (step 2): outcomes with the same description, account and category exactly once in each of the last 3 full months, whose amount changes at most 30 % from one month to the next (raises pass, everyday spending does not), not linked to a fixed payment and with no fixed payment of that description (inactive ones included), are suggested with their latest amount and day. Tapping one opens Nuevo pago fijo filled in with them. Code: `recurringSuggestions` in `src/lib/server/plan/month-plan.ts`.
 - "Eliminar plan" deletes the plan and its limits, never the fixed rules.
 
 ## Reportes
@@ -209,7 +209,7 @@ Code: `src/lib/server/recurring/`.
   - Only outcomes with no linked fixed payment count, and refunds don't lower them. Each currency is compared on its own, with no inflation adjustment.
   - Nothing is shown when the month before has no such spending in those days.
 - **Últimos 6 meses**: income and outcome bars ending at the selected month.
-- **Por categoría**: every category with positive net spending, with its share (percentages always add up to 100) and amount, each linking to the category.
+- **Por categoría**: every category with positive net spending, with its share (percentages always add up to 100) and amount, each linking to the category for that month.
 
 Code: `src/lib/server/dashboard/reports.ts`, `src/lib/server/categories/spending.ts`.
 

@@ -1,5 +1,5 @@
 <script lang="ts" generics="Failure extends Record<string, unknown>">
-	import type { Snippet } from 'svelte';
+	import { onMount, tick, type Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { hydrated } from '#lib/hydrated.svelte.ts';
@@ -15,6 +15,7 @@
 	 * (`errors` refocuses the first invalid field). `drawer`: a redirect calls `onsaved` (follows it
 	 * when unset), a failure hands its data to `onfailure` and refocuses, anything else toasts
 	 * `errorToast`. The bar is the full-width submit, disabled once hydrated until `canSave`.
+	 * In a drawer, closing it asks before losing changes (not on a `danger` form).
 	 * `variant` and `onsaved` default to the enclosing FormScreen's; an explicit prop wins.
 	 */
 	let {
@@ -77,6 +78,15 @@
 
 	$effect(() => {
 		if (errors && Object.values(errors).some(Boolean)) focusFirstError(form);
+	});
+
+	const values = () => JSON.stringify([...new FormData(form)]);
+	onMount(() => {
+		if (danger || !screen.guard) return;
+		let initial: string | undefined;
+		// After a tick: the fields have put their first values in their inputs by then.
+		void tick().then(() => form && (initial = values()));
+		return screen.guard.watch(() => !!form && initial !== undefined && values() !== initial);
 	});
 
 	const submit: SubmitFunction = ({ cancel }) => {

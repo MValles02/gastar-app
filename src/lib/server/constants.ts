@@ -57,6 +57,8 @@ export const RECENT_MOVEMENTS_LIMIT = 6;
 
 /** Full months of history behind suggested rules and limits; a suggested rule appears in each of them. */
 export const HISTORY_MONTHS = 3;
+/** A suggested rule's amount changes at most this much (percent) from one month to the next. */
+export const SUGGESTION_MAX_CHANGE = 30;
 
 /** Categories ranked on Inicio. */
 export const HOME_TOP_CATEGORIES = 3;
