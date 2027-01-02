@@ -149,6 +149,17 @@
 		if (swiped > SWIPE_ASK_PX) onblocked?.();
 	}
 
+	/**
+	 * A press while the sheet slides in (or out) is no swipe: on desktop vaul reads the slide's own offset as one and
+	 * closes the sheet on a plain click. Its opt-out attribute, set for that press only.
+	 */
+	function press() {
+		const sliding = drawerEl
+			?.getAnimations()
+			.some((a) => a instanceof CSSAnimation && a.playState === 'running');
+		drawerEl?.toggleAttribute('data-vaul-no-drag', !!sliding);
+	}
+
 	// untrack: the effect must depend on `open` only, not on the counter it writes.
 	$effect(() => {
 		if (!open) return;
@@ -174,6 +185,7 @@
 			else intercept(e);
 		}}
 		onEscapeKeydown={intercept}
+		onpointerdown={press}
 		onpointerup={release}
 		onpointerout={release}
 		oncontextmenu={release}
