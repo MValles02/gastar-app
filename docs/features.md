@@ -141,7 +141,7 @@ A category has a unique name (case-insensitive), icon, color and a kind: Gasto, 
 
 Tiles:
 
-- **Disponible** = Ingresos − Ahorro − Gastado − Por pagar. Beside it, a status: "Te pasaste" when it is below zero; else how many limits are over ("2 límites pasados"); else "Vas bien", or nothing when spending runs faster than the month. Code: `planPill` in `src/lib/plan.ts`.
+- **Disponible** = Ingresos − Ahorro − Gastado − Por pagar. Below zero it shows in red, like every negative amount. Beside it, a status: "Te pasaste" when it is below zero; else how many limits are over ("2 límites pasados"); else "Vas bien", or nothing when spending runs faster than the month. Code: `planPill` in `src/lib/plan.ts`.
 - **Ingresos**: per currency and category, the active fixed incomes or what came in this month, whichever is higher. A salary not collected yet counts as planned, one collected in parts counts once, and extra income (an aguinaldo, a freelance job) adds up as soon as it is recorded. When it differs from the fixed incomes, the tile shows them below ("Fijos $X"). What came in is every income linked to a fixed income (counted in that fixed income's category) plus the unlinked incomes in categories of kind Ingresos; an unlinked income in an Ambos category is a reimbursement (see Gastado), and transfers never count.
 - **Por pagar**: active fixed payments not paid yet this month.
 - **Ahorro**: a fixed amount or a percent of Ingresos (extra income included); opens the savings drawer.
